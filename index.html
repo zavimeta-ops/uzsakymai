@@ -529,8 +529,23 @@ function wireLogin(){const b=$('#l_ok');if(!b)return;const m=$('#l_m');
  b.onclick=go;document.querySelectorAll('.login input').forEach(i=>i.onkeydown=e=>{if(e.key=='Enter')go()})}
 function acct(){if(!CL.user)return;const d=$('#dlg');
  d.innerHTML=`<h3>Paskyra</h3><p>Prisijungta: <b>${esc(CL.user.email)}</b></p><p class="note">Būsena: ${esc($('#cloudb').textContent.replace('☁ ',''))}. Duomenys išsaugomi automatiškai. Be interneto galite dirbti toliau: pakeitimai bus išsiųsti, kai telefonas prisijungs.</p>
- <div class="bt"><button class="g" id="a_out">Atsijungti</button><span style="flex:1"></span><button onclick="$('#dlg').close()">Uždaryti</button></div>`;
- d.onclose=null;d.showModal();$('#a_out').onclick=()=>{const go=()=>{d.close();FB.signOut(FB.auth)};CL.pend?ask('Dar ne visi pakeitimai išsiųsti. Jei atsijungsite, jie gali dingti. Atsijungti?',go,'Atsijungti'):go()}}
+ <div class="bt"><button class="g" id="a_out">Atsijungti</button><span style="flex:1"></span><button class="g" id="a_pw">Pakeisti slaptažodį</button><button onclick="$('#dlg').close()">Uždaryti</button></div>`;
+ d.onclose=null;d.showModal();$('#a_pw').onclick=pwDlg;$('#a_out').onclick=()=>{const go=()=>{d.close();FB.signOut(FB.auth)};CL.pend?ask('Dar ne visi pakeitimai išsiųsti. Jei atsijungsite, jie gali dingti. Atsijungti?',go,'Atsijungti'):go()}}
+
+/* Slaptažodžio keitimas: reikia dabartinio slaptažodžio (Firebase reikalauja neseniai patvirtinti tapatybę) */
+function pwDlg(){const d=$('#dlg');
+ d.innerHTML=`<h3>Pakeisti slaptažodį</h3><p class="note" style="margin-top:-6px">${esc(CL.user.email)}</p>
+ <label>Dabartinis slaptažodis<input id="pw_o" type="password" autocomplete="current-password"></label>
+ <label>Naujas slaptažodis (bent 6 simboliai)<input id="pw_n" type="password" autocomplete="new-password"></label>
+ <label>Pakartokite naują slaptažodį<input id="pw_n2" type="password" autocomplete="new-password"></label>
+ <p class="msg red" id="pw_m"></p>
+ <div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="pw_ok">Pakeisti</button></div>`;
+ const M=t=>{$('#pw_m').textContent=t};
+ $('#pw_ok').onclick=()=>{const o=$('#pw_o').value,n=$('#pw_n').value;if(!o)return M('Įrašykite dabartinį slaptažodį.');if(n.length<6)return M('Naujas slaptažodis per trumpas: bent 6 simboliai.');if(n!==$('#pw_n2').value)return M('Nauji slaptažodžiai nesutampa.');if(n===o)return M('Naujas slaptažodis turi skirtis nuo dabartinio.');
+  const b=$('#pw_ok');b.disabled=true;
+  FB.reauthenticateWithCredential(CL.user,FB.EmailAuthProvider.credential(CL.user.email,o)).then(()=>FB.updatePassword(CL.user,n)).then(()=>{d.close();toast('Slaptažodis pakeistas. Kitą kartą prisijunkite su nauju.')},e=>{b.disabled=false;const c=(e&&e.code)||'';M(c=='auth/invalid-credential'||c=='auth/wrong-password'?'Neteisingas dabartinis slaptažodis.':authMsg(e))})};
+ d.querySelectorAll('input').forEach(x=>x.onkeydown=e=>{if(e.key=='Enter')$('#pw_ok').click()});
+ d.onclose=null;if(!d.open)d.showModal()}
 
 /* ---- Ekranai ---- */
 function render(){
@@ -575,7 +590,7 @@ try{
  const a=app.initializeApp({apiKey:"AIzaSyAcjrDZY_doO45ocYxmvQUJpjsLctXwZqg",authDomain:"zavimeta-71a0c.firebaseapp.com",projectId:"zavimeta-71a0c",storageBucket:"zavimeta-71a0c.firebasestorage.app",messagingSenderId:"684330875388",appId:"1:684330875388:web:e716a077a7648ea9d79a79"});
  let f;try{f=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){f=fs.getFirestore(a)}
  window.FB={auth:au.getAuth(a),fs:f,doc:fs.doc,collection:fs.collection,query:fs.query,where:fs.where,onSnapshot:fs.onSnapshot,writeBatch:fs.writeBatch,
-  onAuthStateChanged:au.onAuthStateChanged,signInWithEmailAndPassword:au.signInWithEmailAndPassword,createUserWithEmailAndPassword:au.createUserWithEmailAndPassword,sendPasswordResetEmail:au.sendPasswordResetEmail,signOut:au.signOut};
+  onAuthStateChanged:au.onAuthStateChanged,signInWithEmailAndPassword:au.signInWithEmailAndPassword,createUserWithEmailAndPassword:au.createUserWithEmailAndPassword,sendPasswordResetEmail:au.sendPasswordResetEmail,signOut:au.signOut,updatePassword:au.updatePassword,reauthenticateWithCredential:au.reauthenticateWithCredential,EmailAuthProvider:au.EmailAuthProvider};
  dispatchEvent(new Event('fbready'));
 }catch(e){console.error(e);dispatchEvent(new Event('fbfail'))}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
