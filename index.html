@@ -93,7 +93,7 @@ main{padding-bottom:90px}
 .out{font-size:14px;color:var(--mu)}
 @media(max-width:640px){dialog{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;margin:0;border-radius:0}}
 </style></head><body>
-<header><h1 id="ttl">Užsakymai</h1><div id="tabs"></div><button class="g" id="cloudb" onclick="acct()">☁ …</button></header>
+<header><h1 id="ttl">Užsakymai</h1><div id="tabs"></div><button class="g" id="cloudb" onclick="acct()">☁ …</button><button class="g" id="acctb" onclick="acct()" hidden>👤 Paskyra</button></header>
 <main id="main"><div class="empty">Kraunama…</div></main><dialog id="dlg"></dialog>
 <script>
 /* Technikų programėlė. Šiame faile nėra jokių laboratorijos duomenų: klientai, kainynas ir užsakymai
@@ -482,7 +482,7 @@ document.addEventListener('close',e=>{if(e.target&&e.target.id=='dlg'&&CL.later)
 function stat(){const b=$('#cloudb');let t,c='';
  if(!window.FB)t=CL.loadErr?'☁ Nepasiekiama':'☁ …';else if(!CL.user)t='☁ Neprisijungta';else if(CL.err=='denied'){t='☁ Nėra prieigos';c='red'}
  else if(CL.err){t='☁ Klaida';c='red'}else if(!CL.on)t='☁ Kraunama';else if(!navigator.onLine)t='☁ Be interneto';else if(CL.pend)t='☁ Siunčiama…';else t='☁ Išsaugota';
- b.textContent=t;b.className='g '+c}
+ b.textContent=t;b.className='g '+c;const ab=$('#acctb');if(ab)ab.hidden=!CL.user}
 addEventListener('online',stat);addEventListener('offline',stat);
 function unsubData(){CL.unsub.forEach(f=>{try{f()}catch(e){}});CL.unsub=[];CL.on=false}
 function unsubAll(){unsubData();CL.unsubU.forEach(f=>{try{f()}catch(e){}});CL.unsubU=[];CL.me=null}
