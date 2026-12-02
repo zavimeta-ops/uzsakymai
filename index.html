@@ -455,7 +455,9 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape')dpClose()});
 new MutationObserver(dpWire).observe(document.body,{childList:true,subtree:true});
 
 /* ---- Šios programėlės dalys ---- */
-var CL={user:null,me:null,R:{},synced:{},loaded:{},unsub:[],unsubU:[],pend:0,err:'',later:false,sum:{},cat:null,on:false};
+var CL={user:null,me:null,R:{},synced:{},loaded:{},unsub:[],unsubU:[],pend:0,err:'',later:false,sums:{},cat:null,on:false};
+let vt='';/* kurio techniko kalendorius ir darbai rodomi (meistrui su darbuotojais) */
+const curT=()=>myTechs().includes(vt)?vt:myTechs()[0];
 let tab='orders',ofl='act',q='',tw=0;
 const myTechs=()=>CL.me?CL.me.techs||[]:[];
 const tList=()=>db.techs.filter(t=>myTechs().includes(t.id));
@@ -487,18 +489,19 @@ addEventListener('online',stat);addEventListener('offline',stat);
 function unsubData(){CL.unsub.forEach(f=>{try{f()}catch(e){}});CL.unsub=[];CL.on=false}
 function unsubAll(){unsubData();CL.unsubU.forEach(f=>{try{f()}catch(e){}});CL.unsubU=[];CL.me=null}
 function fail(e){const c=(e&&e.code)||'';CL.err=c=='permission-denied'?'denied':(c||'klaida');if(c=='permission-denied')unsubData();stat();render()}
-function ready(){if(!(CL.loaded.cat&&CL.loaded.orders&&CL.loaded.sum))return;CL.on=true;rebuild();if(autoAdvance())save();stat();redraw()}
+function ready(){const T=myTechs();if(!(CL.loaded.cat&&T.every(t=>CL.loaded['o:'+t]&&CL.loaded['s:'+t])))return;CL.on=true;rebuild();if(autoAdvance())save();stat();redraw()}
 function listen(){const em=mail(CL.user.email);
  CL.unsubU.push(FB.onSnapshot(FB.doc(FB.fs,'users',em),s=>{
   if(!s.exists()||s.data().role!='tech'||!(s.data().techs||[]).length){unsubData();CL.me=null;CL.err='denied';stat();return render()}
   const me=s.data();if(JSON.stringify(me)==JSON.stringify(CL.me))return;CL.me=me;CL.err='';unsubData();CL.R={};CL.synced={};CL.loaded={};render();
-  const T=me.techs[0];
   CL.unsub.push(FB.onSnapshot(FB.doc(FB.fs,'pub','catalog'),s=>{CL.cat=s.exists()?JSON.parse(s.data().j):null;CL.loaded.cat=true;if(CL.on){rebuild();redraw()}else ready()},fail));
-  CL.unsub.push(FB.onSnapshot(FB.query(FB.collection(FB.fs,'orders'),FB.where('techId','==',T)),s=>{let remote=false;
-   s.docChanges().forEach(ch=>{const id=ch.doc.id,p='orders/'+id;if(!ch.doc.metadata.hasPendingWrites)remote=true;
-    if(ch.type=='removed'){delete CL.R[id];delete CL.synced[p]}else{const v=ch.doc.data();CL.R[id]=v;CL.synced[p]=canon(v)}});
-   CL.loaded.orders=true;if(CL.on){if(remote){rebuild();redraw()}}else ready()},fail));
-  CL.unsub.push(FB.onSnapshot(FB.doc(FB.fs,'summaries',sid(T)),s=>{CL.sum=s.exists()?JSON.parse(s.data().j):{};CL.loaded.sum=true;if(CL.on)redraw();else ready()},fail));
+  /* Kiekvienam technikui atskira užklausa (taip leidžia saugumo taisyklės) */
+  me.techs.forEach(T=>{
+   CL.unsub.push(FB.onSnapshot(FB.query(FB.collection(FB.fs,'orders'),FB.where('techId','==',T)),s=>{let remote=false;
+    s.docChanges().forEach(ch=>{const id=ch.doc.id,p='orders/'+id;if(!ch.doc.metadata.hasPendingWrites)remote=true;
+     if(ch.type=='removed'){if(CL.R[id]&&CL.R[id].techId!=T)return;delete CL.R[id];delete CL.synced[p]}else{const v=ch.doc.data();CL.R[id]=v;CL.synced[p]=canon(v)}});
+    CL.loaded['o:'+T]=true;if(CL.on){if(remote){rebuild();redraw()}}else ready()},fail));
+   CL.unsub.push(FB.onSnapshot(FB.doc(FB.fs,'summaries',sid(T)),s=>{CL.sums[T]=s.exists()?JSON.parse(s.data().j):{};CL.loaded['s:'+T]=true;if(CL.on)redraw();else ready()},fail))});
  },fail))}
 function init(){if(!window.FB||CL.inited)return;CL.inited=true;
  FB.onAuthStateChanged(FB.auth,u=>{CL.user=u;CL.err='';unsubAll();CL.R={};CL.synced={};CL.loaded={};CL.cat=null;rebuild();if(u)listen();render();stat()});stat()}
@@ -556,26 +559,31 @@ function render(){
   return wireLogin()}
  h.textContent=CL.me.name||'Mano užsakymai';
  $('#tabs').innerHTML=TB.map(([k,l])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('');
- const me=db.techs.find(t=>t.id==myTechs()[0]);
- $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>techCal(me),mine:vMine}[tab])()+(tab!='mine'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
+ const me=db.techs.find(t=>t.id==curT());
+ $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>tchips()+techCal(me),mine:()=>tchips()+vMine()}[tab])()+(tab!='mine'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
 }
 const mine=()=>db.orders.filter(o=>myTechs().includes(o.techId));
+const multi=()=>myTechs().length>1;
+/* Techniko pasirinkimas (rodomas tik meistrui su darbuotojais) */
+const tchips=()=>multi()?`<div class="seg">${tList().map(t=>`<button class="${t.id==curT()?'':'g'}" onclick="vt='${t.id}';tw=0;render()">${esc(t.name)}</button>`).join('')}</div>`:'';
 function card(o){const l=lastH(o);
  return `<div class="oc ${late(o)?'lt':''} ${o.id==lastNew?'nw':''}"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${eur(total(o))}</b></div>
- <div class="w">${esc(cno(o))}</div><div>${esc(worksTxt(o))}</div>
+ <div class="w">${esc(cno(o))}${multi()?' · <b>'+esc(tn(o.techId))+'</b>':''}</div><div>${esc(worksTxt(o))}</div>
  <div class="w">${stCell(o)}${labSt(o.status)&&o.due?` · <b class="${late(o)?'red':''}">terminas ${o.due}${o.dueTime?' '+esc(o.dueTime):''}</b>`:''}</div>
  ${o.notes?`<div class="w">📝 ${esc(o.notes)}</div>`:''}
  <div class="a">${o.invoiceId?'<span class="out">Įtraukta į ataskaitą klinikai, keisti negalima.</span>':actBtn(o)+`<button class="g" onclick="editOrder('${o.id}')">Atidaryti</button>`}</div></div>`}
-function vOrders(){const A=mine().filter(o=>!o.invoiceId),grp=o=>labSt(o.status)?0:o.status=='Pas kliniką'?1:2;
+let otf='';
+function vOrders(){const A=mine().filter(o=>!o.invoiceId&&(!otf||o.techId==otf)),grp=o=>labSt(o.status)?0:o.status=='Pas kliniką'?1:2;
  const F={act:['Gaminama',o=>labSt(o.status)],cl:['Pas kliniką',o=>o.status=='Pas kliniką'],late:['Vėluoja',late],done:['Atlikta',o=>done(o.status)],all:['Visi',()=>true]};
  const k=nz(q).trim(),L=A.filter(F[ofl][1]).filter(o=>!k||nz(cno(o)+' '+o.patient+' '+o.num+' '+worksTxt(o)).includes(k)).sort((a,b)=>((b.id==lastNew)-(a.id==lastNew))||(grp(a)-grp(b))||((a.due||'9')>(b.due||'9')?1:-1));
  return `<div class="seg">${Object.entries(F).map(([key,[l,f]])=>`<button class="${ofl==key?'':'g'}" onclick="ofl='${key}';render()">${l} ${A.filter(f).length}</button>`).join('')}</div>
+ ${multi()?`<div class="seg"><button class="${otf?'g':''}" onclick="otf='';render()">Visi</button>${tList().map(t=>`<button class="${otf==t.id?'':'g'}" onclick="otf='${t.id}';render()">${esc(t.name.split(' ')[0])}</button>`).join('')}</div>`:''}
  <div class="bar"><input id="qs" placeholder="Paieška: pacientas, klinika, nr." value="${esc(q)}" oninput="q=this.value;clearTimeout(window.qt);qt=setTimeout(()=>{render();const i=$('#qs');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)" style="flex:1"></div>
  ${L.length?L.map(card).join(''):'<div class="empty">Užsakymų nėra.</div>'}`}
 let mym=today().slice(0,7);
 const mAdd=(m,k)=>{const d=new Date(m+'-15');d.setMonth(d.getMonth()+k);return d.toISOString().slice(0,7)};
-function vMine(){const L=mine(),D=L.filter(o=>done(o.status)&&(o.doneAt||'').slice(0,7)==mym).sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1),W=L.filter(o=>!done(o.status));
- const P=((CL.sum||{}).pay||[]).find(x=>x.m==mym),plate=((CL.sum||{}).pay||[]).length>0;
+function vMine(){const L=mine().filter(o=>o.techId==curT()),D=L.filter(o=>done(o.status)&&(o.doneAt||'').slice(0,7)==mym).sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1),W=L.filter(o=>!done(o.status));
+ const SM=CL.sums[curT()]||{},P=(SM.pay||[]).find(x=>x.m==mym),plate=(SM.pay||[]).length>0;
  return `<div class="bar"><button class="g" onclick="mym=mAdd(mym,-1);render()">‹</button><label>Mėnuo <input type="month" value="${mym}" onchange="mym=this.value||mym;render()"></label><button class="g" onclick="mym=mAdd(mym,1);render()">›</button></div>
  <div class="cards"><div><b>${D.length}</b><span>Atlikta užsakymų</span></div><div><b>${eur(sum(D))}</b><span>Atliktų darbų suma</span></div><div><b>${W.length}</b><span>Dabar gaminama (${eur(sum(W))})</span></div>
  ${plate?(P?`<div><b>${P.n} / ${P.q}</b><span>Plokštelės / norma</span></div><div><b class="${P.over?'':'mu'}">${P.over?'+'+P.over:'trūksta '+P.left}</b><span>${P.over?'Virš normos':'Iki normos'}</span></div><div><b>${eur(P.bonus)}</b><span>Priedas (prieš mokesčius)</span></div>`:'<div><b>—</b><span>Plokštelės: šio mėnesio ataskaitų klinikoms dar nėra</span></div>'):''}</div>
