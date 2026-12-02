@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b6e6e">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png">
 <title>Užsakymai</title>
 <style>
 :root{--bg:#eef1f3;--card:#fff;--tx:#18232c;--mu:#64727e;--ac:#0b6e6e;--acx:#fff;--bd:#d5dce1;--red:#b3261e;--warn:#fdf0e1}
@@ -76,6 +76,24 @@ table.rt th,table.rt td{border:1px solid var(--bd);padding:6px 8px}table.rt{bord
 .lpan{margin-top:14px;border-top:1px solid var(--bd);padding-top:4px}.lpan h4{margin:10px 0 4px}table.led td{white-space:normal}table.led .lsg{width:28px;text-align:center;font-weight:700;color:var(--mu)}table.led tr.ltot td{border-top:2px solid var(--tx);background:var(--bg)}table.led tr.mu td{color:var(--mu)}
 .wrap td a{color:var(--ac);text-decoration:none}.wrap td a:hover{text-decoration:underline}
 body.techm .adm{display:none}
+.extw{display:flex;align-items:stretch;margin-top:3px}.extw .extp{display:flex;align-items:center;padding:0 8px;background:var(--bg);border:1px solid var(--bd);border-right:0;border-radius:6px 0 0 6px;color:var(--tx);font-weight:600;font-size:15px}.extw input{margin-top:0!important;border-radius:0 6px 6px 0}.extw .extp+input{flex:1}
+tr.gh td{background:var(--bg);padding:7px 12px;font-size:14px;border-top:2px solid var(--bd)}tr.gh td small{font-weight:400}
+/* Viršutinė juosta: skiltys grupėmis pagal darbo eigą, rečiau naudojami veiksmai – meniu */
+header{flex-wrap:nowrap;gap:10px;padding:8px 16px;position:sticky;top:0;z-index:30}
+header h1{margin:0 6px 0 0;white-space:nowrap}
+#tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;align-items:center;gap:2px;min-width:0}
+#tabs button{white-space:nowrap;padding:8px 10px;flex:none}
+#tabs .tsep{flex:none;width:1px;height:22px;background:var(--bd);margin:0 6px}
+.hr{display:flex;gap:6px;align-items:center;flex:none;margin-left:auto}
+.mw{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 28px #0003;padding:6px;width:300px;z-index:60}
+.menu button{display:block;width:100%;text-align:left;background:none;color:var(--tx);border:0;border-radius:6px;padding:8px 10px;font-weight:600}
+.menu button:hover,.menu button:focus-visible{background:var(--bg)}
+.menu button small{display:block;font-weight:400;color:var(--mu);font-size:12px;margin-top:1px}
+.menu button.dz{color:var(--red)}.menu hr{border:0;border-top:1px solid var(--bd);margin:6px 0}
+@media(max-width:1280px){#tabs button{padding:7px 7px;font-size:14px}#tabs .tsep{margin:0 3px}header{gap:6px;padding:8px 10px}}
+@media(max-width:1200px) and (min-width:641px){header h1{display:none}}
+@media(max-width:640px){header{flex-wrap:wrap}header h1{flex:1 1 auto}#tabs{order:3;flex:1 1 100%}}
 .qs{display:flex;gap:3px;align-items:center}.qs input{text-align:center;min-width:0;width:100%;padding:6px 2px}.it .qs button,.qs button{flex:none;width:34px;height:36px;padding:0;font-size:18px;line-height:1}@media(max-width:640px){.it .qs button{width:40px;height:44px}.qs input{height:44px}}
 </style>
 <style>
@@ -288,7 +306,7 @@ function editOrder(id){
  const o=id?JSON.parse(JSON.stringify(db.orders.find(x=>x.id==id))):{id:uid(),num:'',clientId:db.clients[0].id,techId:(myTechs()||[])[0]||'',patient:'',date:today(),due:'',status:ST[0],stage:'',hist:[],implantId:'',items:[{name:'',qty:1,price:0}],notes:'',paid:false,isNew:true};
  o.hist=o.hist||[];o.stage=o.stage||'';
  const d=$('#dlg');let oth=false,touched=false;
- const sync=()=>{o.clientId=$('#f_c').value;{const x=$('#f_sub');o.subK=x?x.value:''}{const x=$('#f_pay');o.pay=x?x.value:''}o.techId=$('#f_t').value;o.num=$('#f_no').value;o.patient=$('#f_p').value;o.date=$('#f_d').value;o.status=$('#f_s').value;o.notes=$('#f_n').value;
+ const sync=()=>{o.clientId=$('#f_c').value;{const x=$('#f_extn'),dd=$('#f_d');if(x){const v=x.value.trim();o.extNo=v?(x.dataset.full?v:extPfxOf(o.clientId,dd?dd.value:o.date)+v):''}else if(!cl(o.clientId).extPfx)o.extNo=''}{const x=$('#f_sub');o.subK=x?x.value:''}{const x=$('#f_pay');o.pay=x?x.value:''}o.techId=$('#f_t').value;o.num=$('#f_no').value;o.patient=$('#f_p').value;o.date=$('#f_d').value;o.status=$('#f_s').value;o.notes=$('#f_n').value;
   const fu=$('#f_u');if(fu){if(labSt(o.status)){const ft=$('#f_ut');applyDue(o,fu.value,ft?ft.value:o.dueTime)}else{o.due=fu.value;delete o.appt;o.dueTime=''}}
   const dn=$('#f_dn');if(dn)o.doneAt=dn.value;if(done(o.status)){o.doneAt=o.doneAt||today()}else delete o.doneAt;
   const ss=$('#f_st');if(ss){if(ss.value=='__o'){oth=true;const so=$('#f_so');o.stage=so?so.value:o.stage}else{oth=false;o.stage=ss.value}}
@@ -323,7 +341,8 @@ function editOrder(id){
   d.innerHTML=`<h3>${id?'Užsakymas '+esc(o.num):'Naujas užsakymas'}</h3>
   <div class="g2"><label>Klientas<select id="f_c">${db.clients.map(c=>`<option value="${c.id}" ${c.id==o.clientId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${subsOf(o.clientId).length?`<label>Kam (atskiros sąskaitos)<select id="f_sub"><option value="">Pasirinkite…</option>${subsOf(o.clientId).map(s=>`<option value="${esc(s.k)}" ${s.k==o.subK?'selected':''}>${esc(s.name)} (${esc(s.k)})</option>`).join('')}</select></label>`:''}${payOpt(o.clientId)?`<label>Apmokėjimas<select id="f_pay"><option value="">Pasirinkite…</option>${payOptsHtml(o.clientId,o.pay)}</select></label>`:''}
   <label>Pacientas<input id="f_p" value="${esc(o.patient)}"></label>
-  <label>Užsakymo nr.<input id="f_no" placeholder="Automatinis" value="${esc(o.num)}"></label>
+  ${cl(o.clientId).extPfx?(()=>{const pre=extPfxOf(o.clientId,o.date),full=o.extNo&&!o.extNo.startsWith(pre);return `<label>Klinikos užsakymo nr. *<span class="extw">${full?'':`<span class="extp">${esc(pre)}</span>`}<input id="f_extn" ${full?'data-full="1"':'inputmode="numeric"'} autocomplete="off" placeholder="${full?'':'numeris'}" value="${esc(full?o.extNo:String(o.extNo||'').slice(pre.length))}"></span></label>`})():''}
+  <label>Mūsų užsakymo nr.<input id="f_no" placeholder="Automatinis" value="${esc(o.num)}"></label>
   <label>Dantų technikas<select id="f_t">${o.techId?'':'<option value="">Pasirinkite…</option>'}${tList().map(t=>`<option value="${t.id}" ${t.id==o.techId?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
   <label>Gavimo data<input id="f_d" type="date" value="${o.date}"></label>
   <label>Statusas<select id="f_s">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></label>
@@ -342,7 +361,7 @@ function editOrder(id){
   d.querySelectorAll('.q,.p').forEach(e=>{e.oninput=live;e.onchange=()=>sync()});
   d.querySelectorAll('.n').forEach(e=>e.onchange=()=>{const r=e.closest('.it'),nm=e.value.trim().replace(JAW_RE,''),pr=db.prices.find(x=>x.name==nm)||db.prices.find(x=>x.name==nm.replace(IMP_RE,''));if(pr&&!r.dataset.base)r.querySelector('.p').value=pr.price;sync();live();const st=d.scrollTop;draw();d.scrollTop=st});
   $('#f_t').onchange=()=>{sync();drawDeps()};$('#f_c').onchange=()=>{sync();draw()};
-  $('#f_s').onchange=()=>{sync();draw()};
+  $('#f_s').onchange=()=>{sync();draw()};{const fd=$('#f_d');if(fd&&$('#f_extn'))fd.addEventListener('change',()=>{sync();const st=d.scrollTop;draw();d.scrollTop=st})}
   bindDeps();
   $('#ok').onclick=()=>{sync();o.items=o.items.filter(i=>String(i.name).trim());
    if(!o.items.length)return alert('Įrašykite bent vieną darbą.');if(o.items.some(i=>!i.base&&/implant/i.test(i.name))&&!db.implants.some(x=>x.id==o.implantId))return alert('Pasirinkite implantų sistemą.');
@@ -350,10 +369,11 @@ function editOrder(id){
    if(!o.date)o.date=today();
    if(labSt(o.status)){o.stage=String(o.stage||'').trim();if(!o.stage)return alert('Pasirinkite arba įrašykite etapą.');const m=cl(o.clientId).dueMode;if(o.due&&(m=='ampm'||m=='hour')&&!o.dueTime)return alert(m=='ampm'?'Pasirinkite: ryte ar po pietų.':'Įrašykite valandą.')}else o.stage='';
    if(subsOf(o.clientId).length&&!subsOf(o.clientId).some(s=>s.k==o.subK))return alert('Pasirinkite, kam skirtas užsakymas: '+subsOf(o.clientId).map(s=>s.name).join(' ar ')+'.');if(!subsOf(o.clientId).length)o.subK='';if(payOpt(o.clientId)&&!PAYT[o.pay])return alert('Pasirinkite apmokėjimą: '+payLbl(o.clientId,'inv')+' ar '+payLbl(o.clientId,'cash')+'.');if(!payOpt(o.clientId))o.pay='';
+   if(cl(o.clientId).extPfx){if(!o.extNo)return alert('Įveskite klinikos užsakymo numerį ('+extPfxOf(o.clientId,o.date)+'…). Jo reikia, kad mėnesio pabaigoje darbus būtų galima sutikrinti su klinikos sąrašu.');const dup=db.orders.find(x=>x.id!=o.id&&x.clientId==o.clientId&&extNorm(x.extNo)==extNorm(o.extNo));if(dup)return alert('Klinikos užsakymo nr. '+o.extNo+' jau įvestas užsakyme '+dup.num+' ('+dup.patient+').')}
    o.num=o.num.trim()||genNum(o.clientId,o.techId,o.subK);
    if(db.orders.some(x=>x.id!=o.id&&x.num==o.num))return alert('Numeris '+o.num+' jau naudojamas.');
-   const wasNew=!!o.isNew;if(o.isNew){delete o.isNew;db.orders.push(o)}else db.orders[db.orders.findIndex(x=>x.id==o.id)]=o;
-   lastNew=o.id;save();d.close();render();toTop();if(wasNew){toast('Įvestas užsakymas '+o.num+'. Jis rodomas pirmoje eilutėje.');const w=$('#tbl');if(w)w.scrollTop=0;window.scrollTo(0,0)}};
+   const wasNew=!!o.isNew;if(o.isNew){delete o.isNew;o.createdAt=new Date().toISOString();db.orders.push(o)}else db.orders[db.orders.findIndex(x=>x.id==o.id)]=o;
+   lastNew=o.id;save();d.close();render();toTop();if(wasNew){toast('Įvestas užsakymas '+o.num+'. Jis rodomas viršuje, tarp paskutinių įvestų.');const w=$('#tbl');if(w)w.scrollTop=0;window.scrollTo(0,0)}};
   if(id)$('#del').onclick=()=>{ask('Ištrinti užsakymą '+o.num+'?',()=>{db.orders=db.orders.filter(x=>x.id!=o.id);save();d.close();render()})};
  };
  window.qpick=pid=>{const p=db.prices.find(x=>x.id==pid);if(!p)return;sync();const st=d.scrollTop;const ex=o.items.find(i=>!i.base&&i.name==p.name&&i.price==p.price);
@@ -387,6 +407,8 @@ const subsOf=cid=>cl(cid).subs||[];
 const subName=(cid,k)=>(subsOf(cid).find(s=>s.k==k)||{}).name||'';
 const subTxt=(cid,k)=>k&&subName(cid,k)?' ('+subName(cid,k)+')':'';
 const cno=o=>cn(o.clientId)+subTxt(o.clientId,o.subK)+payTxt2(o.clientId,o.pay);
+const extPfxOf=(cid,d)=>String(cl(cid).extPfx||'').replace(/\{yy\}/gi,String(d||today()).slice(2,4));
+const extNorm=x=>String(x||'').toUpperCase().replace(/\s+/g,'');
 const JAWS=['VŽ','AŽ','VŽ + AŽ'];
 const JAW_RE=/,\s*(VŽ \+ AŽ|VŽ|AŽ)\s*$/;
 const jawOf=n=>(String(n).match(JAW_RE)||[])[1]||'';
@@ -573,7 +595,7 @@ const plTxt=n=>n+' plokšt.';
 /* Techniko pasirinkimas (rodomas tik meistrui su darbuotojais) */
 const tchips=()=>multi()?`<div class="seg">${tList().map(t=>`<button class="${t.id==curT()?'':'g'}" onclick="vt='${t.id}';tw=0;render()">${esc(t.name)}</button>`).join('')}</div>`:'';
 function card(o){const l=lastH(o);
- return `<div class="oc ${late(o)?'lt':''} ${o.id==lastNew?'nw':''}"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${noMoney()?(plQ(o)?plTxt(plQ(o)):''):eur(total(o))}</b></div>
+ return `<div class="oc ${late(o)?'lt':''} ${o.id==lastNew?'nw':''}"><div class="t"><b>${esc(o.num)}</b>${o.extNo?'<small class="mu">'+esc(o.extNo)+'</small>':''}<span>${esc(o.patient)}</span><span class="sp"></span><b>${noMoney()?(plQ(o)?plTxt(plQ(o)):''):eur(total(o))}</b></div>
  <div class="w">${esc(cno(o))}${multi()?' · <b>'+esc(tn(o.techId))+'</b>':''}</div><div>${esc(worksTxt(o))}</div>
  <div class="w">${stCell(o)}${labSt(o.status)&&o.due?` · <b class="${late(o)?'red':''}">terminas ${o.due}${o.dueTime?' '+esc(o.dueTime):''}</b>`:''}</div>
  ${o.notes?`<div class="w">📝 ${esc(o.notes)}</div>`:''}
@@ -581,7 +603,7 @@ function card(o){const l=lastH(o);
 let otf='';
 function vOrders(){const A=mine().filter(o=>!o.invoiceId&&(!otf||o.techId==otf)),grp=o=>labSt(o.status)?0:o.status=='Pas kliniką'?1:2;
  const F={act:['Gaminama',o=>labSt(o.status)],cl:['Pas kliniką',o=>o.status=='Pas kliniką'],late:['Vėluoja',late],done:['Atlikta',o=>done(o.status)],all:['Visi',()=>true]};
- const k=nz(q).trim(),L=A.filter(F[ofl][1]).filter(o=>!k||nz(cno(o)+' '+o.patient+' '+o.num+' '+worksTxt(o)).includes(k)).sort((a,b)=>((b.id==lastNew)-(a.id==lastNew))||(grp(a)-grp(b))||((a.due||'9')>(b.due||'9')?1:-1));
+ const k=nz(q).trim(),L=A.filter(F[ofl][1]).filter(o=>!k||nz(cno(o)+' '+o.patient+' '+o.num+' '+(o.extNo||'')+' '+worksTxt(o)).includes(k)).sort((a,b)=>((b.id==lastNew)-(a.id==lastNew))||(grp(a)-grp(b))||((a.due||'9')>(b.due||'9')?1:-1));
  return `<div class="seg">${Object.entries(F).map(([key,[l,f]])=>`<button class="${ofl==key?'':'g'}" onclick="ofl='${key}';render()">${l} ${A.filter(f).length}</button>`).join('')}</div>
  ${multi()?`<div class="seg"><button class="${otf?'g':''}" onclick="otf='';render()">Visi</button>${tList().map(t=>`<button class="${otf==t.id?'':'g'}" onclick="otf='${t.id}';render()">${esc(t.name.split(' ')[0])}</button>`).join('')}</div>`:''}
  <div class="bar"><input id="qs" placeholder="Paieška: pacientas, klinika, nr." value="${esc(q)}" oninput="q=this.value;clearTimeout(window.qt);qt=setTimeout(()=>{render();const i=$('#qs');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)" style="flex:1"></div>
