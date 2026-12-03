@@ -91,8 +91,8 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 .menu button:hover,.menu button:focus-visible{background:var(--bg)}
 .menu button small{display:block;font-weight:400;color:var(--mu);font-size:12px;margin-top:1px}
 .menu button.dz{color:var(--red)}.menu hr{border:0;border-top:1px solid var(--bd);margin:6px 0}
-@media(max-width:1280px){#tabs button{padding:7px 7px;font-size:14px}#tabs .tsep{margin:0 3px}header{gap:6px;padding:8px 10px}}
-@media(max-width:1200px) and (min-width:641px){header h1{display:none}}
+@media(max-width:1440px){#tabs button{padding:7px 6px;font-size:14px}#tabs .tsep{margin:0 3px}header{gap:6px;padding:8px 10px}}
+@media(max-width:1280px) and (min-width:641px){header h1{display:none}}
 @media(max-width:640px){header{flex-wrap:wrap}header h1{flex:1 1 auto}#tabs{order:3;flex:1 1 100%}}
 .qs{display:flex;gap:3px;align-items:center}.qs input{text-align:center;min-width:0;width:100%;padding:6px 2px}.it .qs button,.qs button{flex:none;width:34px;height:36px;padding:0;font-size:18px;line-height:1}@media(max-width:640px){.it .qs button{width:40px;height:44px}.qs input{height:44px}}
 </style>
@@ -112,7 +112,7 @@ body.nomoney .chip small,body.nomoney .aci small,body.nomoney .it label:has(.p),
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.seg button{padding:8px 12px}
 .out{font-size:14px;color:var(--mu)}
 @media(max-width:640px){dialog{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;margin:0;border-radius:0}}
-</style></head><body>
+.st{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;margin:8px 0;font-size:14px}.st th,.st td{padding:7px 8px;border-bottom:1px solid #eee;text-align:left}.st .r{text-align:right}.nw{white-space:nowrap}</style></head><body>
 <header><h1 id="ttl">Užsakymai</h1><div id="tabs"></div><button class="g" id="cloudb" onclick="acct()">☁ …</button><button class="g" id="acctb" onclick="acct()" hidden>👤 Paskyra</button></header>
 <main id="main"><div class="empty">Kraunama…</div></main><dialog id="dlg"></dialog>
 <script>
@@ -480,7 +480,7 @@ new MutationObserver(dpWire).observe(document.body,{childList:true,subtree:true}
 
 /* ---- Šios programėlės dalys ---- */
 var CL={user:null,me:null,R:{},synced:{},loaded:{},unsub:[],unsubU:[],pend:0,err:'',later:false,sums:{},cat:null,on:false};
-let vt='';/* kurio techniko kalendorius ir darbai rodomi (meistrui su darbuotojais) */
+let vt='*';/* kurio techniko kalendorius ir darbai rodomi (meistrui su darbuotojais) */
 const curT=()=>myTechs().includes(vt)?vt:myTechs()[0];
 let tab='orders',ofl='act',q='',tw=0;
 const myTechs=()=>CL.me?CL.me.techs||[]:[];
@@ -584,7 +584,7 @@ function render(){
  h.textContent=CL.me.name||'Mano užsakymai';document.body.classList.toggle('nomoney',noMoney());
  $('#tabs').innerHTML=TB.map(([k,l])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('');
  const me=db.techs.find(t=>t.id==curT());
- $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>tchips()+techCal(me),mine:()=>tchips()+vMine()}[tab])()+(tab!='mine'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
+ $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>tchips()+techCal(me),mine:()=>tchips(1)+vMine()}[tab])()+(tab!='mine'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
 }
 const mine=()=>db.orders.filter(o=>myTechs().includes(o.techId));
 const multi=()=>myTechs().length>1;
@@ -593,7 +593,7 @@ const noMoney=()=>(((CL.sums[myTechs()[0]]||{}).pay)||[]).length>0;
 const plQ=o=>o.items.filter(i=>!i.base&&String(i.name).trim()&&catOf(i.name)=='plate').reduce((s,i)=>s+(+i.qty||0),0);
 const plTxt=n=>n+' plokšt.';
 /* Techniko pasirinkimas (rodomas tik meistrui su darbuotojais) */
-const tchips=()=>multi()?`<div class="seg">${tList().map(t=>`<button class="${t.id==curT()?'':'g'}" onclick="vt='${t.id}';tw=0;render()">${esc(t.name)}</button>`).join('')}</div>`:'';
+const tchips=all=>multi()?`<div class="seg">${all?`<button class="${vt=='*'?'':'g'}" onclick="vt='*';render()">Visi kartu</button>`:''}${tList().map(t=>`<button class="${t.id==curT()&&!(all&&vt=='*')?'':'g'}" onclick="vt='${t.id}';tw=0;render()">${esc(t.name)}</button>`).join('')}</div>`:'';
 function card(o){const l=lastH(o);
  return `<div class="oc ${late(o)?'lt':''} ${o.id==lastNew?'nw':''}"><div class="t"><b>${esc(o.num)}</b>${o.extNo?'<small class="mu">'+esc(o.extNo)+'</small>':''}<span>${esc(o.patient)}</span><span class="sp"></span><b>${noMoney()?(plQ(o)?plTxt(plQ(o)):''):eur(total(o))}</b></div>
  <div class="w">${esc(cno(o))}${multi()?' · <b>'+esc(tn(o.techId))+'</b>':''}</div><div>${esc(worksTxt(o))}</div>
@@ -610,13 +610,26 @@ function vOrders(){const A=mine().filter(o=>!o.invoiceId&&(!otf||o.techId==otf))
  ${L.length?L.map(card).join(''):'<div class="empty">Užsakymų nėra.</div>'}`}
 let mym=today().slice(0,7);
 const mAdd=(m,k)=>{const d=new Date(m+'-15');d.setMonth(d.getMonth()+k);return d.toISOString().slice(0,7)};
-function vMine(){if(noMoney())return vMinePl();const L=mine().filter(o=>o.techId==curT()),D=L.filter(o=>done(o.status)&&(o.doneAt||'').slice(0,7)==mym).sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1),W=L.filter(o=>!done(o.status));
+function vMine(){if(multi()&&vt=='*'&&!noMoney())return vMineAll();if(noMoney())return vMinePl();const L=mine().filter(o=>o.techId==curT()),D=L.filter(o=>done(o.status)&&(o.doneAt||'').slice(0,7)==mym).sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1),W=L.filter(o=>!done(o.status));
  const SM=CL.sums[curT()]||{},P=(SM.pay||[]).find(x=>x.m==mym),plate=(SM.pay||[]).length>0;
  return `<div class="bar"><button class="g" onclick="mym=mAdd(mym,-1);render()">‹</button><label>Mėnuo <input type="month" value="${mym}" onchange="mym=this.value||mym;render()"></label><button class="g" onclick="mym=mAdd(mym,1);render()">›</button></div>
  <div class="cards"><div><b>${D.length}</b><span>Atlikta užsakymų</span></div><div><b>${eur(sum(D))}</b><span>Atliktų darbų suma</span></div><div><b>${W.length}</b><span>Dabar gaminama (${eur(sum(W))})</span></div>
  ${plate?(P?`<div><b>${P.n} / ${P.q}</b><span>Plokštelės / norma</span></div><div><b class="${P.over?'':'mu'}">${P.over?'+'+P.over:'trūksta '+P.left}</b><span>${P.over?'Virš normos':'Iki normos'}</span></div><div><b>${eur(P.bonus)}</b><span>Priedas (prieš mokesčius)</span></div>`:'<div><b>—</b><span>Plokštelės: šio mėnesio ataskaitų klinikoms dar nėra</span></div>'):''}</div>
  ${plate?'<p class="note">Plokštelės skaičiuojamos pagal ataskaitas klinikoms (darbų mėnesį). Atnaujinama, kai išrašomos ataskaitos.</p>':''}
  ${D.length?D.map(o=>`<div class="oc"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${eur(total(o))}</b></div><div class="w">${esc(cno(o))} · atlikta ${o.doneAt||''} · ${o.invoiceId?'✓ ataskaitoje':'dar ne ataskaitoje'}</div><div>${esc(worksTxt(o))}</div></div>`).join(''):'<div class="empty">Šį mėnesį atliktų darbų nėra.</div>'}`}
+/* Meistrui: bendra visų jo technikų (savo ir darbuotojų) mėnesio santrauka */
+function vMineAll(){const T=tList(),L=mine(),inM=o=>done(o.status)&&(o.doneAt||'').slice(0,7)==mym;
+ const D=L.filter(inM).sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1),W=L.filter(o=>!done(o.status));
+ const row=t=>{const d=D.filter(o=>o.techId==t.id),w=W.filter(o=>o.techId==t.id),P=((CL.sums[t.id]||{}).pay||[]).find(x=>x.m==mym);
+  return {t,d,w,pl:d.reduce((a,o)=>a+plQ(o),0),P}};
+ const Rw=T.map(row);
+ return `<div class="bar"><button class="g" onclick="mym=mAdd(mym,-1);render()">‹</button><label>Mėnuo <input type="month" value="${mym}" onchange="mym=this.value||mym;render()"></label><button class="g" onclick="mym=mAdd(mym,1);render()">›</button></div>
+ <div class="cards"><div><b>${D.length}</b><span>Atlikta užsakymų (visi)</span></div><div><b>${eur(sum(D))}</b><span>Atliktų darbų suma (visi)</span></div><div><b>${W.length}</b><span>Dabar gaminama (${eur(sum(W))})</span></div><div><b>${D.reduce((a,o)=>a+plQ(o),0)}</b><span>Atlikta plokštelių</span></div></div>
+ <table class="st"><tr><th>Technikas</th><th class="r">Atlikta</th><th class="r">Suma</th><th class="r">Plokšt.</th><th class="r">Gaminama</th></tr>
+ ${Rw.map(x=>`<tr><td>${esc(x.t.name.split(' ')[0])}${x.P?`<br><small class="mu">norma ${x.P.n}/${x.P.q}${x.P.over?' · +'+x.P.over:''}</small>`:''}</td><td class="r">${x.d.length}</td><td class="r nw">${eur(sum(x.d))}</td><td class="r">${x.pl||''}</td><td class="r nw">${x.w.length}<br><small class="mu">${eur(sum(x.w))}</small></td></tr>`).join('')}
+ <tr><td><b>Iš viso</b></td><td class="r"><b>${D.length}</b></td><td class="r nw"><b>${eur(sum(D))}</b></td><td class="r"><b>${D.reduce((a,o)=>a+plQ(o),0)||''}</b></td><td class="r nw"><b>${W.length}</b><br><small>${eur(sum(W))}</small></td></tr></table>
+ <p class="note">„Atlikta“ – pagal atlikimo datą šį mėnesį. Rimos normą rodo pagal ataskaitas klinikoms (darbų mėnesį).</p>
+ ${D.length?D.map(o=>`<div class="oc"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${eur(total(o))}</b></div><div class="w"><b>${esc(tn(o.techId))}</b> · ${esc(cno(o))} · atlikta ${o.doneAt||''} · ${o.invoiceId?'✓ ataskaitoje':'dar ne ataskaitoje'}</div><div>${esc(worksTxt(o))}</div></div>`).join(''):'<div class="empty">Šį mėnesį atliktų darbų nėra.</div>'}`}
 /* Technikui, kuriam mokama pagal plokšteles: tik plokštelių skaičiai, be sumų */
 function vMinePl(){const L=mine().filter(o=>o.techId==curT()),D=L.filter(o=>done(o.status)&&(o.doneAt||'').slice(0,7)==mym).sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1),W=L.filter(o=>!done(o.status));
  const SM=CL.sums[curT()]||{},P=(SM.pay||[]).find(x=>x.m==mym),pd=D.reduce((a,o)=>a+plQ(o),0),pw=W.reduce((a,o)=>a+plQ(o),0);
