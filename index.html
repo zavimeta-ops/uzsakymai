@@ -292,7 +292,7 @@ function pickStage(id,mode){
   ${apptHtml(o.clientId,dv,pt,'p_d','p_tm')}</div>
   ${sv=='__o'?`<label>Etapo pavadinimas<input id="p_o" value="${esc(ot)}" placeholder="Įrašykite etapą"></label>`:''}
   ${stItemsHtml({...o,stage:sv=='__o'?ot:sv,stSel:psel},sv=='__o'?ot:sv,'psel=readSti()')}
-  ${loadHtml(tid,shiftD(dv,+cl(o.clientId).dueOff||0),o.id)}${histHtml(o)}
+  ${histHtml(o)}
   <div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="ok">Išsaugoti</button></div>`;
   $('#p_s').onchange=()=>{grab();psel=null;draw()};$('#p_t').onchange=()=>{grab();draw()};$('#p_d').onchange=()=>{grab();draw()};
   $('#ok').onclick=()=>{grab();const st=sv=='__o'?ot.trim():sv;if(!st)return alert('Pasirinkite arba įrašykite etapą.');if(!dv)return alert('Pasirinkite etapo terminą.');{const m=cl(o.clientId).dueMode;if((m=='ampm'||m=='hour')&&!pt)return alert(m=='ampm'?'Pasirinkite: ryte ar po pietų.':'Įrašykite valandą.')}
@@ -325,7 +325,7 @@ function editOrder(id){
   return lab?`<div class="pk"><b>${o.hist.length?'Kitas etapas':'Pirmas etapas'} ir terminas</b>
    <div class="g2" style="margin-top:8px"><label>Etapas<select id="f_st">${opts.map(x=>`<option ${!isOth&&x==o.stage?'selected':''}>${esc(x)}</option>`).join('')}<option value="__o" ${isOth?'selected':''}>Kitas…</option></select></label>${isOth?`<label>Etapo pavadinimas<input id="f_so" value="${esc(o.stage)}"></label>`:'<span></span>'}${apptHtml(o.clientId,apptOf(o),o.dueTime,'f_u','f_ut')}</div>
    ${stItemsHtml(o,o.stage,'eosel()')}
-   ${o.techId?loadHtml(o.techId,o.due,o.id):'<p class="note">Pasirinkite techniką, kad pamatytumėte jo darbų krūvį.</p>'}${histHtml(o)}</div>`
+   ${histHtml(o)}</div>`
    :o.status=='Pas kliniką'?`<div class="pk"><label>Numatomas grįžimas iš klinikos<input id="f_u" type="date" value="${o.due}"></label>${histHtml(o)}</div>`
    :`<div class="pk">${histHtml(o)||'<span class="note">Darbas užbaigtas.</span>'}</div>`;
  };
