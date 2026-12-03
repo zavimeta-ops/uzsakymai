@@ -112,7 +112,7 @@ body.nomoney .chip small,body.nomoney .aci small,body.nomoney .it label:has(.p),
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.seg button{padding:8px 12px}
 .out{font-size:14px;color:var(--mu)}
 @media(max-width:640px){dialog{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;margin:0;border-radius:0}}
-.st{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;margin:8px 0;font-size:14px}.st th,.st td{padding:7px 8px;border-bottom:1px solid #eee;text-align:left}.st .r{text-align:right}.nw{white-space:nowrap}</style></head><body>
+.st{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;margin:8px 0;font-size:13px;table-layout:fixed}.st th,.st td{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left;white-space:normal;overflow-wrap:anywhere}.st th:first-child,.st td:first-child{width:22%}.st th{font-size:12px}.st .r{text-align:right}.nw{white-space:nowrap}</style></head><body>
 <header><h1 id="ttl">Užsakymai</h1><div id="tabs"></div><button class="g" id="cloudb" onclick="acct()">☁ …</button><button class="g" id="acctb" onclick="acct()" hidden>👤 Paskyra</button></header>
 <main id="main"><div class="empty">Kraunama…</div></main><dialog id="dlg"></dialog>
 <script>
@@ -610,34 +610,57 @@ function vOrders(){const A=mine().filter(o=>!o.invoiceId&&(!otf||o.techId==otf))
  ${L.length?L.map(card).join(''):'<div class="empty">Užsakymų nėra.</div>'}`}
 let mym=today().slice(0,7);
 const mAdd=(m,k)=>{const d=new Date(m+'-15');d.setMonth(d.getMonth()+k);return d.toISOString().slice(0,7)};
-function vMine(){if(multi()&&vt=='*'&&!noMoney())return vMineAll();if(noMoney())return vMinePl();const L=mine().filter(o=>o.techId==curT()),D=L.filter(o=>done(o.status)&&(o.doneAt||'').slice(0,7)==mym).sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1),W=L.filter(o=>!done(o.status));
- const SM=CL.sums[curT()]||{},P=(SM.pay||[]).find(x=>x.m==mym),plate=(SM.pay||[]).length>0;
- return `<div class="bar"><button class="g" onclick="mym=mAdd(mym,-1);render()">‹</button><label>Mėnuo <input type="month" value="${mym}" onchange="mym=this.value||mym;render()"></label><button class="g" onclick="mym=mAdd(mym,1);render()">›</button></div>
- <div class="cards"><div><b>${D.length}</b><span>Atlikta užsakymų</span></div><div><b>${eur(sum(D))}</b><span>Atliktų darbų suma</span></div><div><b>${W.length}</b><span>Dabar gaminama (${eur(sum(W))})</span></div>
- ${plate?(P?`<div><b>${P.n} / ${P.q}</b><span>Plokštelės / norma${P.use?' (iš jų '+P.use+' iš rezervo)':''}</span></div>${P.res?`<div><b>${P.res}</b><span>Plokštelių rezerve</span></div>`:''}<div><b class="${P.over?'':'mu'}">${P.over?'+'+P.over:'trūksta '+P.left}</b><span>${P.over?'Virš normos':'Iki normos'}</span></div><div><b>${eur(P.bonus)}</b><span>Priedas (prieš mokesčius)</span></div>`:'<div><b>—</b><span>Plokštelės: šio mėnesio ataskaitų klinikoms dar nėra</span></div>'):''}</div>
- ${plate?'<p class="note">Plokštelės skaičiuojamos pagal ataskaitas klinikoms (darbų mėnesį). Atnaujinama, kai išrašomos ataskaitos.</p>':''}
- ${D.length?D.map(o=>`<div class="oc"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${eur(total(o))}</b></div><div class="w">${esc(cno(o))} · atlikta ${o.doneAt||''} · ${o.invoiceId?'✓ ataskaitoje':'dar ne ataskaitoje'}</div><div>${esc(worksTxt(o))}</div></div>`).join(''):'<div class="empty">Šį mėnesį atliktų darbų nėra.</div>'}`}
-/* Meistrui: bendra visų jo technikų (savo ir darbuotojų) mėnesio santrauka */
-function vMineAll(){const T=tList(),L=mine(),inM=o=>done(o.status)&&(o.doneAt||'').slice(0,7)==mym;
- const D=L.filter(inM).sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1),W=L.filter(o=>!done(o.status));
- const row=t=>{const d=D.filter(o=>o.techId==t.id),w=W.filter(o=>o.techId==t.id),P=((CL.sums[t.id]||{}).pay||[]).find(x=>x.m==mym);
-  return {t,d,w,pl:d.reduce((a,o)=>a+plQ(o),0),P}};
- const Rw=T.map(row);
- return `<div class="bar"><button class="g" onclick="mym=mAdd(mym,-1);render()">‹</button><label>Mėnuo <input type="month" value="${mym}" onchange="mym=this.value||mym;render()"></label><button class="g" onclick="mym=mAdd(mym,1);render()">›</button></div>
- <div class="cards"><div><b>${D.length}</b><span>Atlikta užsakymų (visi)</span></div><div><b>${eur(sum(D))}</b><span>Atliktų darbų suma (visi)</span></div><div><b>${W.length}</b><span>Dabar gaminama (${eur(sum(W))})</span></div><div><b>${D.reduce((a,o)=>a+plQ(o),0)}</b><span>Atlikta plokštelių</span></div></div>
- <table class="st"><tr><th>Technikas</th><th class="r">Atlikta</th><th class="r">Suma</th><th class="r">Plokšt.</th><th class="r">Gaminama</th></tr>
- ${Rw.map(x=>`<tr><td>${esc(x.t.name.split(' ')[0])}${x.P?`<br><small class="mu">norma ${x.P.n}/${x.P.q}${x.P.over?' · +'+x.P.over:''}</small>`:''}</td><td class="r">${x.d.length}</td><td class="r nw">${eur(sum(x.d))}</td><td class="r">${x.pl||''}</td><td class="r nw">${x.w.length}<br><small class="mu">${eur(sum(x.w))}</small></td></tr>`).join('')}
- <tr><td><b>Iš viso</b></td><td class="r"><b>${D.length}</b></td><td class="r nw"><b>${eur(sum(D))}</b></td><td class="r"><b>${D.reduce((a,o)=>a+plQ(o),0)||''}</b></td><td class="r nw"><b>${W.length}</b><br><small>${eur(sum(W))}</small></td></tr></table>
- <p class="note">„Atlikta“ – pagal atlikimo datą šį mėnesį. Rimos normą rodo pagal ataskaitas klinikoms (darbų mėnesį).</p>
- ${D.length?D.map(o=>`<div class="oc"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${eur(total(o))}</b></div><div class="w"><b>${esc(tn(o.techId))}</b> · ${esc(cno(o))} · atlikta ${o.doneAt||''} · ${o.invoiceId?'✓ ataskaitoje':'dar ne ataskaitoje'}</div><div>${esc(worksTxt(o))}</div></div>`).join(''):'<div class="empty">Šį mėnesį atliktų darbų nėra.</div>'}`}
-/* Technikui, kuriam mokama pagal plokšteles: tik plokštelių skaičiai, be sumų */
-function vMinePl(){const L=mine().filter(o=>o.techId==curT()),D=L.filter(o=>done(o.status)&&(o.doneAt||'').slice(0,7)==mym).sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1),W=L.filter(o=>!done(o.status));
- const SM=CL.sums[curT()]||{},P=(SM.pay||[]).find(x=>x.m==mym),pd=D.reduce((a,o)=>a+plQ(o),0),pw=W.reduce((a,o)=>a+plQ(o),0);
- return `<div class="bar"><button class="g" onclick="mym=mAdd(mym,-1);render()">‹</button><label>Mėnuo <input type="month" value="${mym}" onchange="mym=this.value||mym;render()"></label><button class="g" onclick="mym=mAdd(mym,1);render()">›</button></div>
- <div class="cards"><div><b>${pd}</b><span>Atlikta plokštelių (${D.length} užs.)</span></div><div><b>${pw}</b><span>Dabar gaminama plokštelių (${W.length} užs.)</span></div>
- ${P?`<div><b>${P.n} / ${P.q}</b><span>Įskaityta į normą / norma${P.use?' (iš jų '+P.use+' iš rezervo)':''}</span></div><div><b class="${P.over?'':'mu'}">${P.over?'+'+P.over:'trūksta '+P.left}</b><span>${P.over?'Virš normos':'Iki normos'}</span></div>`:'<div><b>—</b><span>Į normą: šio mėnesio ataskaitų klinikoms dar nėra</span></div>'}${P&&(P.res||P.keep)?`<div><b>${P.res}</b><span>Plokštelių rezerve${P.keep?' (+'+P.keep+' šį mėn.)':''}</span></div>`:''}</div>
- <p class="note">„Atlikta“ skaičiuojama pagal atlikimo datą. Į normą plokštelės įskaitomos, kai darbas įtraukiamas į ataskaitą klinikai (už tą darbų mėnesį). Skaičiuojami tik plokšteliniai protezai (VŽ + AŽ = 2), be šaukštų ir pataisų.</p>
- ${D.length?D.map(o=>`<div class="oc"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${plQ(o)?plTxt(plQ(o)):''}</b></div><div class="w">${esc(cno(o))} · atlikta ${o.doneAt||''} · ${o.invoiceId?'✓ ataskaitoje':'dar ne ataskaitoje'}</div><div>${esc(worksTxt(o))}</div></div>`).join(''):'<div class="empty">Šį mėnesį atliktų darbų nėra.</div>'}`}
+/* ---- Mano darbai ----
+   Gaminama ir „atlikta, dar neįtraukta į sąskaitą“ skaičiuojama iš užsakymų (visi mėnesiai kartu, nes neįtraukti darbai persikelia).
+   Išrašyta / apmokėta – iš laboratorijos santraukos: išrašyta pagal darbų mėnesį, apmokėta pagal apmokėjimo mėnesį (vėluojantis apmokėjimas persikelia į tą mėnesį, kai gautas). */
+const MN=['sausio','vasario','kovo','balandžio','gegužės','birželio','liepos','rugpjūčio','rugsėjo','spalio','lapkričio','gruodžio'];
+const MNv=['sausį','vasarį','kovą','balandį','gegužę','birželį','liepą','rugpjūtį','rugsėjį','spalį','lapkritį','gruodį'];
+const mN=m=>MN[+m.slice(5,7)-1],mV=m=>MNv[+m.slice(5,7)-1];
+const isPlateT=t=>(((CL.sums[t]||{}).pay)||[]).length>0;
+const wipOf=t=>mine().filter(o=>o.techId==t&&!o.invoiceId&&!done(o.status));
+const niOf=t=>mine().filter(o=>o.techId==t&&!o.invoiceId&&done(o.status));
+const plOut=o=>o.items.filter(i=>!i.base&&String(i.name).trim()&&catOf(i.name)=='plate'&&(done(o.status)||i.out)).reduce((s,i)=>s+(+i.qty||0),0);
+const plWip=o=>done(o.status)?0:o.items.filter(i=>!i.base&&String(i.name).trim()&&catOf(i.name)=='plate'&&!i.out).reduce((s,i)=>s+(+i.qty||0),0);
+const curM=()=>today().slice(0,7);
+const oldNI=L=>L.filter(o=>(o.doneAt||'').slice(0,7)<curM());
+const monBar=()=>`<div class="bar"><button class="g" onclick="mym=mAdd(mym,-1);render()">‹</button><label>Mėnuo <input type="month" value="${mym}" onchange="mym=this.value||mym;render()"></label><button class="g" onclick="mym=mAdd(mym,1);render()">›</button></div>`;
+function monOf(t){const M=(CL.sums[t]||{}).money;if(!M)return null;const pm=mAdd(mym,-1),I=M.inv[pm]||{t:0,p:0};return {pm,it:I.t,ip:I.p,iu:Math.round((I.t-I.p)*100)/100,got:M.paidM[mym]||0,un:M.un||0,at:M.at}}
+const niList=(L,pl)=>L.length?`<h4 style="margin:16px 0 6px">Atlikta, dar neįtraukta į sąskaitą (${L.length})</h4>`+L.sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1).map(o=>`<div class="oc"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${pl?(plQ(o)?plTxt(plQ(o)):''):eur(total(o))}</b></div><div class="w">${esc(cno(o))}${multi()&&vt=='*'?' · <b>'+esc(tn(o.techId))+'</b>':''} · atlikta ${o.doneAt||''}${(o.doneAt||'').slice(0,7)<curM()?' <b>(ankstesnis mėn.)</b>':''}</div><div>${esc(worksTxt(o))}</div></div>`).join(''):'';
+function vMine(){if(multi()&&vt=='*'&&!noMoney())return vMineAll();if(noMoney())return vMinePl(curT(),false);const t=curT();if(isPlateT(t))return vMinePl(t,true);return vMineMoney(t)}
+function vMineMoney(t){const W=wipOf(t),N=niOf(t),O=oldNI(N),m=monOf(t);
+ return monBar()+`<div class="cards">
+ <div><b>${eur(sum(W))}</b><span>Dabar gaminama (${W.length} užs.)</span></div>
+ <div><b>${eur(sum(N))}</b><span>Atlikta, dar neįtraukta į sąskaitą (${N.length} užs.)${O.length?`<br>iš jų ankstesnių mėn.: ${eur(sum(O))}`:''}</span></div>
+ ${m?`<div><b>${eur(m.it)}</b><span>Išrašyta už ${mN(m.pm)} darbus<br>✓ apmokėta ${eur(m.ip)}${m.iu?`<br><span class="red">laukiama ${eur(m.iu)}</span>`:''}</span></div>
+ <div><b>${eur(m.got)}</b><span>Gauta per ${mV(mym)}<br><small>pagal apmokėjimo datą</small></span></div>
+ <div><b class="${m.un?'red':''}">${eur(m.un)}</b><span>Iš viso laukiama apmokėjimo (visi mėn.)</span></div>`:'<div><b>—</b><span>Išrašymo ir apmokėjimo duomenys atsiras, kai laboratorijos programa bus atidaryta</span></div>'}</div>
+ <p class="note">Neįtraukti į sąskaitą darbai persikelia į kitą mėnesį ir sumuojasi. Jei sąskaita apmokama pavėluotai, suma pereina į tą mėnesį, kada gauti pinigai.${m?' Išrašymo duomenys atnaujinti '+esc(m.at)+'.':''}</p>`+niList(N,false)}
+/* Plokštelių darbuotojas: sau – tik plokštelės; meistrui – plokštelės ir sumos */
+function vMinePl(t,money){const W=wipOf(t),N=mine().filter(o=>o.techId==t&&!o.invoiceId&&plOut(o)),O=oldNI(N),SM=CL.sums[t]||{},P=(SM.pay||[]).find(x=>x.m==mym);
+ const pw=W.reduce((a,o)=>a+plWip(o),0),po=N.reduce((a,o)=>a+plOut(o),0),pold=O.reduce((a,o)=>a+plOut(o),0);
+ return monBar()+`<div class="cards">
+ <div><b>${pw}</b><span>Dabar gaminama plokštelių (${W.length} užs.)${money?'<br>suma su šaukštais: '+eur(sum(W)):''}</span></div>
+ <div><b>${po}</b><span>Atiduota plokštelių, dar neįtraukta į sąskaitą${pold?`<br>iš jų ankstesnių mėn.: ${pold}`:''}${money?'<br>suma: '+eur(sum(N)):''}</span></div>
+ ${P?`<div><b>${P.n} / ${P.q}</b><span>${mV(mym)[0].toUpperCase()+mV(mym).slice(1)} į normą / norma${P.use?' (iš jų '+P.use+' iš rezervo)':''}</span></div><div><b class="${P.over?'':'mu'}">${P.over?'+'+P.over:'trūksta '+P.left}</b><span>${P.over?'Virš normos':'Iki normos'}</span></div>${money&&P.bonus?`<div><b>${eur(P.bonus)}</b><span>Priedas (prieš mokesčius)</span></div>`:''}`:`<div><b>—</b><span>Į normą už ${mV(mym)}: ataskaitų klinikoms dar nėra</span></div>`}
+ ${P&&(P.res||P.keep)?`<div><b>${P.res}</b><span>Plokštelių rezerve${P.keep?' (+'+P.keep+' šį mėn.)':''}</span></div>`:''}</div>
+ <p class="note">Į normą plokštelės įskaitomos, kai darbas įtraukiamas į ataskaitą klinikai (už tą darbų mėnesį). Neįtrauktos persikelia į kitą mėnesį. Skaičiuojami tik plokšteliniai protezai (VŽ + AŽ = 2), be šaukštų ir pataisų.</p>`+niList(N,!money)}
+/* Meistrui: visų jo technikų santrauka */
+function vMineAll(){const T=tList();
+ const R=T.map(t=>{const W=wipOf(t.id),N=niOf(t.id),pl=isPlateT(t.id),P=((CL.sums[t.id]||{}).pay||[]).find(x=>x.m==mym);return {t,W,N,pl,P,m:pl?null:monOf(t.id),pw:W.reduce((a,o)=>a+plWip(o),0),po:mine().filter(o=>o.techId==t.id&&!o.invoiceId).reduce((a,o)=>a+plOut(o),0)}});
+ const S=f=>R.reduce((a,x)=>a+(f(x)||0),0),pm=mAdd(mym,-1),AN=R.flatMap(x=>x.N);
+ return monBar()+`<div class="cards">
+ <div><b>${eur(S(x=>sum(x.W)))}</b><span>Dabar gaminama (visi)</span></div>
+ <div><b>${eur(S(x=>sum(x.N)))}</b><span>Atlikta, dar neįtraukta į sąskaitą (visi)</span></div>
+ <div><b>${eur(S(x=>x.m&&x.m.it))}</b><span>Išrašyta už ${mN(pm)} darbus<br>✓ apmokėta ${eur(S(x=>x.m&&x.m.ip))}</span></div>
+ <div><b>${eur(S(x=>x.m&&x.m.got))}</b><span>Gauta per ${mV(mym)}</span></div>
+ <div><b class="${S(x=>x.m&&x.m.un)?'red':''}">${eur(S(x=>x.m&&x.m.un))}</b><span>Laukiama apmokėjimo (visi mėn.)</span></div></div>
+ <table class="st"><tr><th>Technikas</th><th class="r">Gaminama</th><th class="r">Neįtraukta</th><th class="r">Išrašyta ${esc(mN(pm))}</th><th class="r">Gauta ${esc(mV(mym))}</th></tr>
+ ${R.map(x=>`<tr><td>${esc(x.t.name.split(' ')[0])}${x.pl?`<br><small class="mu">${x.P?'norma '+x.P.n+'/'+x.P.q+(x.P.over?' · +'+x.P.over:''):'plokštelės'}</small>`:''}</td>
+  <td class="r nw">${eur(sum(x.W))}${x.pl?`<br><small class="mu">${x.pw} plokšt.</small>`:''}</td><td class="r nw">${eur(sum(x.N))}${x.pl?`<br><small class="mu">${x.po} plokšt.</small>`:''}</td>
+  <td class="r nw">${x.m?eur(x.m.it)+(x.m.iu?`<br><small class="red">laukiama ${eur(x.m.iu)}</small>`:''):'<span class="mu">—</span>'}</td><td class="r nw">${x.m?eur(x.m.got):'<span class="mu">—</span>'}</td></tr>`).join('')}
+ <tr><td><b>Iš viso</b></td><td class="r nw"><b>${eur(S(x=>sum(x.W)))}</b></td><td class="r nw"><b>${eur(S(x=>sum(x.N)))}</b></td><td class="r nw"><b>${eur(S(x=>x.m&&x.m.it))}</b></td><td class="r nw"><b>${eur(S(x=>x.m&&x.m.got))}</b></td></tr></table>
+ <p class="note">Rimos darbai atlyginimui skaičiuojami pagal plokšteles, todėl jos išrašymo ir apmokėjimo stulpeliai tušti. Apmokėjimas skaičiuojamas tą mėnesį, kada gauti pinigai.</p>`+niList(AN,false)}
+/* Technikui, kuriam mokama pagal plokšteles – senas pavadinimas paliktas suderinamumui */
 render();stat();
 </script>
 <script type="module">
