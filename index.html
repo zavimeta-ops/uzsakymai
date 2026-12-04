@@ -579,15 +579,29 @@ function pwDlg(){const d=$('#dlg');
 /* ---- Ekranai ---- */
 function render(){
  if(CL.on)autoAdvance();
- const h=$('#ttl'),TB=[['orders','Užsakymai'],['cal','Kalendorius'],['mine','Mano darbai']];
+ const h=$('#ttl'),TB=[['orders','Užsakymai'],['cal','Kalendorius'],['mine','Mano darbai'],...(myFin()?[['fin','Finansai']]:[])];if(tab=='fin'&&!myFin())tab='orders';
  if(!CL.user||CL.err=='denied'||!CL.on){h.textContent='Užsakymai';$('#tabs').innerHTML='';
   $('#main').innerHTML=!CL.user?vLogin():CL.err=='denied'?`<div class="login"><h2>Prieiga nesuteikta</h2><p>Paskyra <b>${esc(CL.user.email)}</b> dar neturi prieigos. Kreipkitės į laboratorijos vadovą, kad jis įrašytų šį el. paštą prie jūsų vardo.</p><div class="bt"><button class="g" onclick="FB.signOut(FB.auth)">Atsijungti</button></div></div>`:'<div class="empty">Kraunami duomenys…</div>';
   return wireLogin()}
  h.textContent=CL.me.name||'Mano užsakymai';document.body.classList.toggle('nomoney',noMoney());
  $('#tabs').innerHTML=TB.map(([k,l])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('');
  const me=db.techs.find(t=>t.id==curT());
- $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>tchips()+techCal(me),mine:()=>tchips(1)+vMine()}[tab])()+(tab!='mine'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
+ $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>tchips()+techCal(me),mine:()=>tchips(1)+vMine(),fin:vFin}[tab])()+(tab!='mine'&&tab!='fin'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
 }
+/* ---- Finansai: dalininko balansas (pagal Žanetos lentelę), matomas tik pačiam ---- */
+const myFin=()=>{const f=(CL.sums[myTechs()[0]]||{}).fin;return f&&f.m&&f.m.length?f:null};
+let finI=-1;
+function vFin(){const F=myFin(),L=F.m,i=finI<0||finI>=L.length?L.length-1:finI,x=L[i],cur=i==L.length-1;
+ const row=(l,v,sg)=>`<tr><td>${l}</td><td class="r nw">${eur((sg||1)*v)}</td></tr>`;
+ return `<div class="seg">${L.map((y,k)=>`<button class="${k==i?'':'g'}" onclick="finI=${k};render()">${mV(y.m)[0].toUpperCase()+mV(y.m).slice(1)}${k==L.length-1?' (dabar)':''}</button>`).join('')}</div>
+ <div class="cards">
+ <div><b class="${x.bal<0?'red':''}">${eur(x.bal)}</b><span>Balansas${cur?' – dabartinė situacija':' mėnesio pabaigoje'}</span></div>
+ <div><b>${eur(x.isimta)}</b><span>Išimta grynaisiais per metus</span></div>
+ <div><b>${eur(x.pct)}</b><span>Būsimi mokesčiai (32 % nuo išimtų)</span></div>
+ <div><b class="${x.lik<0?'red':''}">${eur(x.lik)}</b><span>Likutis po mokesčių</span></div></div>
+ <table class="st">${row('Likutis mėnesio pradžioje',x.open)}${x.sub?row('Subsidijos, įnešimai',x.sub):''}${row('Pajamos (gauti apmokėjimai)',x.inc)}${row('Išlaidos',x.exp,-1)}${row('Medžiagos',x.mat,-1)}${row('Bendros išlaidos (÷4)',x.vis,-1)}
+ <tr><td><b>Balansas</b></td><td class="r nw"><b>${eur(x.bal)}</b></td></tr>${row('Būsimi mokesčiai 32 %',x.pct,-1)}<tr><td><b>Likutis po mokesčių</b></td><td class="r nw"><b>${eur(x.lik)}</b></td></tr></table>
+ <p class="note">${x.zan?'Mėnuo patvirtintas buhalterės (Žanetos lentelė).':'Einamasis mėnuo: skaičiuojama pagal tai, kas jau įvesta laboratorijos programoje (banko išrašas, apmokėtos sąskaitos), todėl iki mėnesio pabaigos dar keisis.'} Pajamos skaičiuojamos pagal apmokėjimo datą. Duomenys atnaujinti ${esc(F.at)}.</p>`}
 const mine=()=>db.orders.filter(o=>myTechs().includes(o.techId));
 const multi=()=>myTechs().length>1;
 /* Ar prisijungęs technikas gauna atlyginimą pagal plokšteles: tada jam rodomos plokštelės, ne pinigai */
