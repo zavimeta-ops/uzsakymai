@@ -71,7 +71,9 @@ button:disabled{opacity:.4;cursor:default}#inv h4{margin:14px 0 4px}
 table.rt th,table.rt td{border:1px solid var(--bd);padding:6px 8px}table.rt{border-collapse:collapse}tr.grp td{background:var(--bg)}
 @media(max-width:640px){header{padding:10px 12px;gap:6px}header h1{font-size:16px;margin:0;flex:1 1 100%}#tabs{flex:1 1 100%;order:3;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}#tabs button{white-space:nowrap;padding:8px 10px;flex:none}main{padding:12px}.cards div{min-width:120px;flex:1}.bar{gap:6px}}
 @page{margin:0}@media print{#inv{-webkit-box-decoration-break:clone;box-decoration-break:clone}#inv table.rt th,#inv table.rt td{border:1px solid #000}#inv table.rt{border-collapse:collapse}#inv tr.grp td{background:#eee}body{background:#fff;color:#000}header,main,dialog{display:none!important}#inv{display:block;padding:14mm 14mm;font:13px/1.5 Arial,sans-serif}#inv table{width:100%;margin:12px 0}#inv th,#inv td{border-bottom:1px solid #999;color:#000}}
-@media(max-width:640px){.it>button{height:36px}.it .ls{padding-bottom:0}}.stit{display:flex;flex-direction:column;gap:4px;margin:10px 0 4px}.stit .ck{display:flex;gap:8px;align-items:center;font-weight:400;margin:0}.stit .ck input{width:auto;margin:0}.ev .sti{display:block;color:var(--mu);white-space:normal;overflow:visible}tr.newo td{background:#fff3b0!important;color:#000}tr.newo{scroll-margin-top:90px}tr.newo td:first-child{box-shadow:inset 4px 0 0 #e0a100}.cards .lc{flex:1;min-width:210px;cursor:pointer}.cards .lc:hover{border-color:var(--ac)}.cards .lc.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}.cards .lc span{display:block;font-size:13px}.cards .lc b{font-size:26px;margin:2px 0}.cards .lc small{display:block;color:var(--mu);font-size:13px}.cards .lc i{display:block;font-style:normal;color:var(--ac);font-size:12px;font-weight:600;margin-top:6px}
+@media(max-width:640px){.it>button{height:36px}.it .ls{padding-bottom:0}}
+/* iPhone: 16px laukeliuose, kad naršyklė nepriartintų ekrano (dėl to šokinėdavo sąrašai) */
+@media(max-width:640px){input,select,textarea{font-size:16px!important}.aci{padding:11px 12px}}.stit{display:flex;flex-direction:column;gap:4px;margin:10px 0 4px}.stit .ck{display:flex;gap:8px;align-items:center;font-weight:400;margin:0}.stit .ck input{width:auto;margin:0}.ev .sti{display:block;color:var(--mu);white-space:normal;overflow:visible}tr.newo td{background:#fff3b0!important;color:#000}tr.newo{scroll-margin-top:90px}tr.newo td:first-child{box-shadow:inset 4px 0 0 #e0a100}.cards .lc{flex:1;min-width:210px;cursor:pointer}.cards .lc:hover{border-color:var(--ac)}.cards .lc.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}.cards .lc span{display:block;font-size:13px}.cards .lc b{font-size:26px;margin:2px 0}.cards .lc small{display:block;color:var(--mu);font-size:13px}.cards .lc i{display:block;font-style:normal;color:var(--ac);font-size:12px;font-weight:600;margin-top:6px}
 .lbar{position:relative;height:14px;background:var(--bg);border:1px solid var(--bd);border-radius:7px;overflow:hidden}.lbar div{position:absolute;top:0;bottom:0;left:0}.lleg{display:flex;gap:14px;font-size:12px;color:var(--mu);margin:4px 0 0}.lleg .sp{flex:1}.lleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .lpan{margin-top:14px;border-top:1px solid var(--bd);padding-top:4px}.lpan h4{margin:10px 0 4px}table.led td{white-space:normal}table.led .lsg{width:28px;text-align:center;font-weight:700;color:var(--mu)}table.led tr.ltot td{border-top:2px solid var(--tx);background:var(--bg)}table.led tr.mu td{color:var(--mu)}
 .wrap td a{color:var(--ac);text-decoration:none}.wrap td a:hover{text-decoration:underline}
@@ -143,7 +145,7 @@ const chip=p=>`<button type="button" class="chip" onclick="qpick('${p.id}')">${e
 function pickerHtml(){
  const f=db.prices.filter(p=>p.fav),g=[...new Set(db.prices.map(p=>p.group||'Kita'))].sort((a,b)=>(GROUPS.indexOf(a)+1||99)-(GROUPS.indexOf(b)+1||99));
  return `<div class="pk">${f.length?`<div class="chips">${f.map(chip).join('')}</div>`:'<p class="note" style="margin:0">Skiltyje „Kainynas“ pažymėkite ★ dažniausias paslaugas, kad jos čia būtų po ranka.</p>'}
- <div class="ac" style="margin-top:10px"><input id="f_ps" autocomplete="off" placeholder="Rašykite pirmas raides (pvz. kap, cirk) arba spauskite, kad pasirinktumėte iš sąrašo…" style="width:100%" oninput="psearch(this.value)" onfocus="psearch(this.value)" onclick="psearch(this.value)" onkeydown="pkey(event)" onblur="$('#f_pr').hidden=true"><div id="f_pr" class="acl" hidden onmousedown="event.preventDefault()"></div></div></div>`;
+ <div class="ac" style="margin-top:10px"><input id="f_ps" autocomplete="off" placeholder="Rašykite pirmas raides (pvz. kap, cirk) arba spauskite, kad pasirinktumėte iš sąrašo…" style="width:100%" oninput="psearch(this.value)" onfocus="psearch(this.value)" onclick="psearch(this.value)" onkeydown="pkey(event)" onblur="setTimeout(()=>{const p=$('#f_pr');if(p&&document.activeElement!==$('#f_ps'))p.hidden=true},250)"><div id="f_pr" class="acl" hidden onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()"></div></div></div>`;
 }
 const resHtml=L=>L.length?L.map(chip).join(''):'<span class="note">Nieko nerasta.</span>';
 let pidx=-1;
@@ -158,7 +160,7 @@ function pmatches(v){
 function psearch(v){
  const el=$('#f_pr');if(!el)return;const L=pmatches(v),empty=!nz(v).trim();pidx=empty?-1:0;el.hidden=false;
  let h='',lg=null;
- L.forEach((p,i)=>{if(empty&&pgrp(p)!=lg){lg=pgrp(p);h+=`<div class="acg">${esc(lg)}</div>`}h+=`<div class="aci ${i==pidx?'on':''}" data-id="${p.id}" onmousedown="event.preventDefault();qpick('${p.id}')"><span>${esc(p.name)}</span><small>${pLabel(p)}</small></div>`});
+ L.forEach((p,i)=>{if(empty&&pgrp(p)!=lg){lg=pgrp(p);h+=`<div class="acg">${esc(lg)}</div>`}h+=`<div class="aci ${i==pidx?'on':''}" data-id="${p.id}" onclick="qpick('${p.id}')"><span>${esc(p.name)}</span><small>${pLabel(p)}</small></div>`});
  el.innerHTML=h||'<div class="acg">Nieko nerasta. Galite įrašyti darbą rankomis žemiau.</div>';
 }
 function pkey(e){
@@ -242,11 +244,21 @@ function loadHtml(tid,selD,ex){
 }
 const lastH=o=>(o.hist||[]).slice(-1)[0]||{};
 const atClinic=tid=>db.orders.filter(o=>!o.invoiceId&&o.techId==tid&&o.status=='Pas kliniką').sort((a,b)=>(lastH(a).d||'').localeCompare(lastH(b).d||''));
-const clinicEv=o=>{const l=lastH(o);return `<div class="ev" style="border-color:var(--mu)" onclick="pickStage('${o.id}','ret')" title="Spauskite, kai darbas grįžo iš klinikos"><b>${esc(o.num)}</b> <span class="mu">po: ${esc(l.s||'—')}</span><small>${esc(cno(o))} · ${esc(o.patient)}</small><small>${l.d?'atiduota '+l.d:''}${o.due?' · grįžta apie '+o.due:''}</small></div>`};
+const clinicEv=o=>{const l=lastH(o);return `<div class="ev" style="border-color:var(--mu)" onclick="evOpen('${o.id}')" title="Spauskite: grįžo iš klinikos arba keisti"><b>${esc(o.num)}</b> <span class="mu">po: ${esc(l.s||'—')}</span><small>${esc(cno(o))} · ${esc(o.patient)}</small><small>${l.d?'atiduota '+l.d:''}${o.due?' · grįžta apie '+o.due:''}</small></div>`};
 const isTray=i=>/sauk/.test(nz(i.name));
 const unitsOf=o=>stageItems(o).reduce((s,x)=>s+x.i.qty,0)||1;
 function calDays(n,off){const t=new Date();t.setHours(12,0,0,0);t.setDate(t.getDate()-(t.getDay()+6)%7+off*7);return Array.from({length:n},(_,i)=>{const x=new Date(t);x.setDate(t.getDate()+i);return{d:dstr(x),w:['Pr','An','Tr','Kt','Pn','Št','Sk'][i%7],n:x.getDate(),m:x.getMonth()+1,we:i%7>4}})}
-const ev=(o,showDate)=>`<div class="ev ${late(o)?'lt':''}" onclick="editOrder('${o.id}')" title="${esc(o.num+' · '+o.patient+' · '+cno(o))}"><b>${esc(o.stage||'Etapas nenustatytas')}</b>${stDesc2(o.stage)?` <span class="mu">${esc(stDesc2(o.stage))}</span>`:''} <span>${unitsOf(o)} vnt.</span><small class="sti">${esc(stItemsTxt(o))}</small>${showDate?` <span class="mu">${o.due||'be termino'}</span>`:''}<small>${o.dueTime?'<b>'+esc(o.dueTime)+'</b> · ':''}${esc(cno(o))}</small></div>`;
+const ev=(o,showDate)=>`<div class="ev ${late(o)?'lt':''}" onclick="evOpen('${o.id}')" title="${esc(o.num+' · '+o.patient+' · '+cno(o))}"><b>${esc(o.stage||'Etapas nenustatytas')}</b>${stDesc2(o.stage)?` <span class="mu">${esc(stDesc2(o.stage))}</span>`:''} <span>${unitsOf(o)} vnt.</span><small class="sti">${esc(stItemsTxt(o))}</small>${showDate?` <span class="mu">${o.due||'be termino'}</span>`:''}<small>${o.dueTime?'<b>'+esc(o.dueTime)+'</b> · ':''}${esc(cno(o))}</small></div>`;
+/* Paspaudus darbą kalendoriuje: trumpa kortelė su veiksmais (baigti etapą, keisti užsakymą) */
+function evOpen(id){const o=db.orders.find(x=>x.id==id);if(!o)return;const d=$('#dlg'),l=lastH(o);
+ const btn=labSt(o.status)&&o.stage?`<button onclick="evAct('${id}','done')">${o.stage==STG.DEL?'✓ Baigta (atiduota)':'✓ Etapas atiduotas klinikai'}</button>`
+  :o.status=='Pas kliniką'?`<button onclick="evAct('${id}','ret')">↩ Grįžo iš klinikos</button>`:done(o.status)?`<button class="g" onclick="evAct('${id}','corr')">Korekcija</button>`:'';
+ d.innerHTML=`<h3>${esc(o.num)} · ${esc(o.patient)}</h3><p class="note" style="margin-top:-6px">${esc(cno(o))}${o.extNo?' · '+esc(o.extNo):''} · ${esc(tn(o.techId))}</p>
+ <p style="margin:6px 0"><b>${esc(o.stage||'Etapas nenustatytas')}</b>${stDesc2(o.stage)?' <span class="mu">'+esc(stDesc2(o.stage))+'</span>':''}${o.due?` · terminas <b class="${late(o)?'red':''}">${o.due}${o.dueTime?' '+esc(o.dueTime):''}</b>`:''}</p>
+ <p style="margin:6px 0">${esc(stItemsTxt(o)||worksTxt(o))}</p>${o.notes?`<p class="note">📝 ${esc(o.notes)}</p>`:''}${l.s?`<p class="note">Ankstesnis etapas: ${esc(l.s)} (${l.d})</p>`:''}
+ <div class="bt" style="flex-wrap:wrap">${btn}<button class="g" onclick="evAct('${id}','edit')">Atidaryti / keisti</button><button class="g" onclick="$('#dlg').close()">Uždaryti</button></div>`;
+ d.onclose=null;if(!d.open)d.showModal()}
+function evAct(id,a){const d=$('#dlg');d.close();setTimeout(()=>{if(a=='done')stageDone(id);else if(a=='ret')pickStage(id,'ret');else if(a=='corr')pickStage(id,'corr');else editOrder(id)},0)}
 function techCal(t){
  const A=db.orders.filter(o=>inLab(o)&&o.techId==t.id),td=today(),lim=t.lim||5;
  const days=calDays(28,tw),last=days[27].d,first=days[0].d;
