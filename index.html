@@ -709,6 +709,11 @@ function vMineAll(){const T=tList();
  <p class="note">Rimos darbai atlyginimui skaičiuojami pagal plokšteles, todėl jos išrašymo ir apmokėjimo stulpeliai tušti. Apmokėjimas skaičiuojamas tą mėnesį, kada gauti pinigai.</p>`+niList(AN,false)}
 /* Technikui, kuriam mokama pagal plokšteles – senas pavadinimas paliktas suderinamumui */
 render();stat();
+/* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
+   Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
+const APPV='2026-12-07b';
+function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
 <script type="module">
 const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
