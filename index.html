@@ -504,9 +504,16 @@ const sid=k=>encodeURIComponent(String(k)).replace(/\./g,'%2E')||'_';
 const canon=v=>JSON.stringify(Object.keys(v).sort().map(k=>[k,v[k]]));
 const oDoc=x=>({j:JSON.stringify(x),techId:x.techId||'',inv:false});
 const mail=e=>String(e||'').trim().toLowerCase();
-function rebuild(){const c=CL.cat||{};
+/* Debesies duomenys sujungiami į esamus objektus, kad atidarytas langas („Grįžo“, etapas) keistų tikrus duomenis ir pakeitimas nedingtų */
+function adopt(a,b){const isO=x=>x&&typeof x=='object'&&!Array.isArray(x);if(a===b)return b;
+ if(Array.isArray(a)&&Array.isArray(b)){const key=x=>isO(x)?(x.id!=null?'i'+x.id:x.k!=null?'k'+x.k:null):null;if(!b.length||!b.every(x=>key(x)!=null))return b;
+  const M=new Map();a.forEach(x=>{const k=key(x);if(k!=null)M.set(k,x)});return b.map(x=>{const o=M.get(key(x));return o?adopt(o,x):x})}
+ if(isO(a)&&isO(b)){Object.keys(a).forEach(k=>{if(!(k in b))delete a[k]});Object.keys(b).forEach(k=>{a[k]=adopt(a[k],b[k])});return a}
+ return b}
+function rebuild(){const c=CL.cat||{};const old=db;
  db={clients:c.clients||[],prices:c.prices||[],implants:c.implants||[],techs:c.techs||[],next:c.next||{},
   orders:Object.values(CL.R).map(v=>{const x=JSON.parse(v.j);x.techId=v.techId;return x})};
+ if(old&&typeof old=='object')db=adopt(old,db);
  GROUPS=[...new Set(db.prices.map(p=>p.group||'Kita'))]}
 /* Išsaugojimas: į debesį siunčiami tik pasikeitę savo neišrašyti užsakymai. Be interneto jie laukia telefone ir išsiunčiami prisijungus. */
 function save(){if(!CL.on)return;const ops=[],T=myTechs();
@@ -546,7 +553,7 @@ function init(){if(!window.FB||CL.inited)return;CL.inited=true;
 addEventListener('fbready',init);addEventListener('fbfail',()=>{CL.loadErr=true;stat();render()});
 
 /* ---- Prisijungimas ---- */
-const AUTHMSG={'auth/invalid-credential':'Neteisingas el. paštas arba slaptažodis.','auth/wrong-password':'Neteisingas slaptažodis.','auth/user-not-found':'Tokios paskyros nėra. Spauskite „Pirmą kartą: sukurti paskyrą“.','auth/email-already-in-use':'Paskyra su šiuo el. paštu jau yra. Spauskite „Prisijungti“.','auth/weak-password':'Slaptažodis per trumpas: bent 6 simboliai.','auth/invalid-email':'Neteisingas el. pašto adresas.','auth/network-request-failed':'Nėra interneto ryšio.','auth/too-many-requests':'Per daug bandymų. Palaukite kelias minutes.','auth/operation-not-allowed':'Naujų paskyrų kūrimas išjungtas. Kreipkitės į laboratorijos vadovą.','auth/admin-restricted-operation':'Naujų paskyrų kūrimas išjungtas. Kreipkitės į laboratorijos vadovą.'};
+const AUTHMSG={'auth/invalid-credential':'Neteisingas el. paštas arba slaptažodis.','auth/wrong-password':'Neteisingas slaptažodis.','auth/user-not-found':'Tokios paskyros nėra. Kreipkitės į laboratorijos vadovą.','auth/email-already-in-use':'Paskyra su šiuo el. paštu jau yra. Spauskite „Prisijungti“.','auth/weak-password':'Slaptažodis per trumpas: bent 6 simboliai.','auth/invalid-email':'Neteisingas el. pašto adresas.','auth/network-request-failed':'Nėra interneto ryšio.','auth/too-many-requests':'Per daug bandymų. Palaukite kelias minutes.','auth/operation-not-allowed':'Naujų paskyrų kūrimas išjungtas. Kreipkitės į laboratorijos vadovą.','auth/admin-restricted-operation':'Naujų paskyrų kūrimas išjungtas. Kreipkitės į laboratorijos vadovą.'};
 const authMsg=e=>AUTHMSG[(e&&e.code)||'']||('Klaida: '+((e&&e.code)||e));
 let lmode='in';
 function vLogin(){
@@ -559,7 +566,7 @@ function vLogin(){
  ${up?'<label>Pakartokite slaptažodį<input id="l_p2" type="password" autocomplete="new-password"></label>':''}
  <p class="msg red" id="l_m"></p>
  <div class="bt"><button id="l_ok">${up?'Sukurti paskyrą':lmode=='reset'?'Siųsti nuorodą':'Prisijungti'}</button>
- ${lmode=='in'?`<a href="#" onclick="lmode='up';render();return false">Pirmą kartą: sukurti paskyrą</a><a href="#" onclick="lmode='reset';render();return false">Pamiršau slaptažodį</a>`:`<a href="#" onclick="lmode='in';render();return false">← Atgal į prisijungimą</a>`}</div></div>`}
+ ${lmode=='in'?`<a href="#" onclick="lmode='reset';render();return false">Pamiršau slaptažodį</a><span class="note" style="margin:0">Paskyros dar neturite? Kreipkitės į laboratorijos vadovą.</span>`:`<a href="#" onclick="lmode='in';render();return false">← Atgal į prisijungimą</a>`}</div></div>`}
 function wireLogin(){const b=$('#l_ok');if(!b)return;const m=$('#l_m');
  const go=()=>{const e=mail($('#l_e').value),p=$('#l_p')?$('#l_p').value:'';m.textContent='';m.className='msg red';
   if(!e.includes('@'))return m.textContent='Įrašykite el. paštą.';
@@ -571,7 +578,7 @@ function wireLogin(){const b=$('#l_ok');if(!b)return;const m=$('#l_m');
 function acct(){if(!CL.user)return;const d=$('#dlg');
  d.innerHTML=`<h3>Paskyra</h3><p>Prisijungta: <b>${esc(CL.user.email)}</b></p><p class="note">Būsena: ${esc($('#cloudb').textContent.replace('☁ ',''))}. Duomenys išsaugomi automatiškai. Be interneto galite dirbti toliau: pakeitimai bus išsiųsti, kai telefonas prisijungs.</p>
  <div class="bt"><button class="g" id="a_out">Atsijungti</button><span style="flex:1"></span><button class="g" id="a_pw">Pakeisti slaptažodį</button><button onclick="$('#dlg').close()">Uždaryti</button></div>`;
- d.onclose=null;d.showModal();$('#a_pw').onclick=pwDlg;$('#a_out').onclick=()=>{const go=()=>{d.close();FB.signOut(FB.auth)};CL.pend?ask('Dar ne visi pakeitimai išsiųsti. Jei atsijungsite, jie gali dingti. Atsijungti?',go,'Atsijungti'):go()}}
+ d.onclose=null;d.showModal();$('#a_pw').onclick=pwDlg;$('#a_out').onclick=()=>{const go=()=>{d.close();/* Atsijungus iš telefono atminties ištrinami užsakymai ir pacientų duomenys */FB.signOut(FB.auth).then(()=>FB.terminate(FB.fs)).then(()=>FB.clearIndexedDbPersistence(FB.fs)).catch(()=>{}).finally(()=>location.reload())};CL.pend?ask('Dar ne visi pakeitimai išsiųsti. Jei atsijungsite, jie gali dingti. Atsijungti?',go,'Atsijungti'):go()}}
 
 /* Slaptažodžio keitimas: reikia dabartinio slaptažodžio (Firebase reikalauja neseniai patvirtinti tapatybę) */
 function pwDlg(){const d=$('#dlg');
@@ -607,7 +614,7 @@ function vFin(){const F=myFin(),L=F.m,i=finI<0||finI>=L.length?L.length-1:finI,x
  const row=(l,v,sg)=>`<tr><td>${l}</td><td class="r nw">${eur((sg||1)*v)}</td></tr>`;
  return `<div class="seg">${L.map((y,k)=>`<button class="${k==i?'':'g'}" onclick="finI=${k};render()">${mV(y.m)[0].toUpperCase()+mV(y.m).slice(1)}${k==L.length-1?' (dabar)':''}</button>`).join('')}</div>
  <div class="cards">
- <div><b class="${x.bal<0?'red':''}">${eur(x.bal)}</b><span>Balansas${cur?' – dabartinė situacija':' mėnesio pabaigoje'}</span></div>
+ <div><b class="${x.bal<0?'red':''}">${eur(x.bal)}</b><span>Balansas${cur?(x.zan?' – dabartinė situacija':' – preliminarus, dar nesutikrinta su buhaltere'):' mėnesio pabaigoje'}</span></div>
  <div><b>${eur(x.isimta)}</b><span>Išimta grynaisiais per metus</span></div>
  <div><b>${eur(x.pct)}</b><span>Būsimi mokesčiai (32 % nuo išimtų)</span></div>
  <div><b class="${x.lik<0?'red':''}">${eur(x.lik)}</b><span>Likutis po mokesčių</span></div></div>
@@ -701,7 +708,7 @@ try{
  const app=await import(B+'firebase-app.js'),au=await import(B+'firebase-auth.js'),fs=await import(B+'firebase-firestore.js');
  const a=app.initializeApp({apiKey:"AIzaSyAcjrDZY_doO45ocYxmvQUJpjsLctXwZqg",authDomain:"zavimeta-71a0c.firebaseapp.com",projectId:"zavimeta-71a0c",storageBucket:"zavimeta-71a0c.firebasestorage.app",messagingSenderId:"684330875388",appId:"1:684330875388:web:e716a077a7648ea9d79a79"});
  let f;try{f=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){f=fs.getFirestore(a)}
- window.FB={auth:au.getAuth(a),fs:f,doc:fs.doc,collection:fs.collection,query:fs.query,where:fs.where,onSnapshot:fs.onSnapshot,writeBatch:fs.writeBatch,
+ window.FB={auth:au.getAuth(a),fs:f,doc:fs.doc,collection:fs.collection,query:fs.query,where:fs.where,onSnapshot:fs.onSnapshot,writeBatch:fs.writeBatch,terminate:fs.terminate,clearIndexedDbPersistence:fs.clearIndexedDbPersistence,
   onAuthStateChanged:au.onAuthStateChanged,signInWithEmailAndPassword:au.signInWithEmailAndPassword,createUserWithEmailAndPassword:au.createUserWithEmailAndPassword,sendPasswordResetEmail:au.sendPasswordResetEmail,signOut:au.signOut,updatePassword:au.updatePassword,reauthenticateWithCredential:au.reauthenticateWithCredential,EmailAuthProvider:au.EmailAuthProvider};
  dispatchEvent(new Event('fbready'));
 }catch(e){console.error(e);dispatchEvent(new Event('fbfail'))}
