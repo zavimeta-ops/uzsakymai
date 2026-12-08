@@ -102,12 +102,13 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 <button role="menuitem" onclick="menuTog();settings()">⚙ Nustatymai<small>laboratorija, šis kompiuteris, peržiūros prieiga, pakeitimų žurnalas</small></button>
 <button role="menuitem" onclick="menuTog();backup(true)">💾 Atsarginė kopija<small>išsaugoti visus duomenis į failą</small></button>
 <button role="menuitem" onclick="menuTog();$('#impo').click()">➕ Pridėti užsakymus iš failo<small>tik prideda, nieko nekeičia ir netrina</small></button>
+<button role="menuitem" onclick="menuTog();$('#impa').click()">🧾 Pridėti tiekėjų sąskaitas iš failo<small>Claude paruoštas failas iš nuotraukų; tik prideda, pasikartojančių nededa</small></button>
 <button role="menuitem" onclick="menuTog();$('#imps').click()">↩ Atkurti pasirinktus iš kopijos<small>grąžina tik pažymėtus užsakymus ar sąskaitas, kitų nekeičia</small></button>
 <hr><button role="menuitem" class="dz" onclick="menuTog();$('#imp').click()">⚠ Atkurti iš atsarginės kopijos<small>pakeičia VISUS dabartinius duomenis</small></button>
 </div></span></div>
 <input id="imp" type="file" accept=".json" hidden onchange="restore(this.files[0])">
 <input id="imps" type="file" accept=".json" hidden onchange="restoreSel(this.files[0]);this.value=''">
-<input id="impo" type="file" accept=".json" hidden onchange="addOrders(this.files[0]);this.value=''"></header>
+<input id="impo" type="file" accept=".json" hidden onchange="addOrders(this.files[0]);this.value=''"><input id="impa" type="file" accept=".json" hidden onchange="apImport(this.files[0]);this.value=''"></header>
 <main id="main"></main><dialog id="dlg"></dialog><div id="inv"></div>
 <script>
 const K='dentlab.v1';
@@ -1804,7 +1805,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-08b';
+const ADMV='2026-12-08c';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2239,7 +2240,7 @@ function vAp(){BKSAL=null;if(apMatch())save();
  <select onchange="apf.per=this.value;render()" title="Pagal sąskaitos datą">${SPER.filter(x=>x[0]!='cu').map(([v,l])=>`<option value="${v}" ${apf.per==v?'selected':''}>${l}</option>`).join('')}</select>
  <select onchange="apf.c=this.value;render()"><option value="">Visi tiekėjai</option>${sups.map(x=>`<option ${nz(apf.c)==nz(x)?'selected':''}>${esc(x)}</option>`).join('')}</select>
  <input placeholder="Paieška: tiekėjas, sąskaitos nr., rūšis" value="${esc(apf.q)}" oninput="apf.q=this.value;clearTimeout(window.apT2);apT2=setTimeout(()=>{render();const e=document.querySelector('[data-apq]');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},300)" data-apq="1">
- <span class="sp"></span><button class="g" ${L.length?'':'disabled'} onclick="apExport()" title="Failas Žanetai, kad sąskaitų nereikėtų vesti į Rivilę ranka">Eksportas Žanetai${apSel.size?' ('+apSel.size+')':''}</button><button onclick="apEdit()">+ Nauja tiekėjo sąskaita</button></div>
+ <span class="sp"></span><button class="g" ${L.length?'':'disabled'} onclick="apExport()" title="Failas Žanetai, kad sąskaitų nereikėtų vesti į Rivilę ranka">Eksportas Žanetai${apSel.size?' ('+apSel.size+')':''}</button><button class="g" onclick="$('#impa').click()" title="Failas, kurį Claude paruošia iš sąskaitų nuotraukų. Tik prideda, pasikartojančių nededa">🧾 Pridėti iš failo</button><button onclick="apEdit()">+ Nauja tiekėjo sąskaita</button></div>
  <div class="wrap big">${L.length?`<table><tr><th>${allCk(L,a=>apSel.has(a.id),'apSelAll()')}</th><th>Tiekėjas</th><th>Sąskaita</th><th>Data</th><th>Apmokėti iki</th><th class="r">Be PVM</th><th class="r">PVM</th><th class="r">Iš viso</th><th>Rūšis, kam tenka</th><th>Būsena</th><th>Žanetai</th><th></th></tr>${rows}<tr class="tot"><th colspan="5">Iš viso: ${L.length}</th><th class="r nw">${eur(L.reduce((x,a)=>x+(+a.net||0),0))}</th><th class="r nw">${eur(L.reduce((x,a)=>x+(+a.vat||0),0))}</th><th class="r nw">${eur(S(L))}</th><th colspan="4"></th></tr></table>`:`<div class="empty">${db.ap.length?'Pagal pasirinktus filtrus sąskaitų nėra.':'Tiekėjų sąskaitų dar nėra. Spauskite „+ Nauja tiekėjo sąskaita“.'}</div>`}</div>
  <p class="note" style="margin-top:8px">Įkėlus banko išrašą (skiltis „Bankas“), apmokėjimas randamas automatiškai pagal sumą ir tiekėją, o banko operacija paskirstoma dalims taip, kaip nurodyta sąskaitoje. Apskaitą Rivilėje ir toliau tvarko Žaneta: eksportas tik sutaupo suvedimą.</p>`}
 function apOwnDone(id){const a=db.ap.find(x=>x.id==id);if(!a)return;ask(`${a.payer} sumokėjo ${eur(a.total)} (${a.sup} ${a.no}). Pažymėti, kad Žaneta įskaitė į atskaitingus?`,()=>{a.ownDone=today();logAct('Įskaityta į atskaitingus',`${a.payer}: ${a.sup} ${a.no}, ${eur(a.total)}`);save();render()},'Įskaityta')}
@@ -2536,6 +2537,15 @@ function addOrders(f){if(!f)return;const r=new FileReader();r.onload=()=>{let x;
   save();tab='bill';ic=c.id;im=(x.date||'').slice(0,7);if(payOpt(c.id)){const ps=[...new Set(N.map(o=>pOf(o)||'none'))];ipay=ps.length==1?ps[0]:'none'}
   sel=new Set(db.orders.filter(o=>o.importKey&&o.importKey.startsWith(x.key+'#')&&!o.invoiceId).map(o=>o.id));render();
   alert(`Pridėta ${N.length} užsakymų. Jie pažymėti skiltyje „Išrašymas“: spauskite „Darbų sąrašas klinikai“, kad atspausdintumėte ataskaitą.`)},'Pridėti')};r.readAsText(f)}
+/* Tiekėjų sąskaitų failas (Claude paruošia iš nuotraukų): {type:'dentlab-ap',label,items:[{sup,code,no,date,due,net,vat,total,rate,cat,mark,note}]}.
+   Tik prideda; sąskaita su tuo pačiu numeriu (lyginama be tarpų ir brūkšnelių) praleidžiama. Paskirstymas – pagal užrašą (mark), kaip įvedant ranka. */
+function apImport(f){if(!f)return;const r=new FileReader();r.onload=()=>{let x;try{x=JSON.parse(r.result);if(x.type!='dentlab-ap'||!Array.isArray(x.items))throw 0}catch(e){return alert('Tai ne tiekėjų sąskaitų failas. Šis mygtukas skirtas tik Claude paruoštiems sąskaitų failams.')}
+ db.ap=db.ap||[];db.sup=db.sup||[];const nk=v=>nz(v).replace(/[^a-z0-9]/g,''),N=x.items.filter(i=>i&&i.no&&+i.total&&!db.ap.some(a=>nk(a.no)==nk(i.no)));
+ if(!N.length)return alert('Visos šio failo sąskaitos jau įvestos, nieko nepridėta.');
+ const tot=N.reduce((s,i)=>s+(+i.total||0),0);
+ ask(`Bus PRIDĖTA ${N.length} tiekėjų sąsk., iš viso ${eur(tot)}${x.label?' ('+x.label+')':''}.${x.items.length>N.length?`\n(${x.items.length-N.length} jau įvestos, jos bus praleistos.)`:''}\n\nEsamos sąskaitos ir kiti duomenys nebus keičiami ar trinami. Prieš pridedant bus išsaugota atsarginė kopija.\n\nTęsti?`,()=>{backup();
+  N.forEach(i=>{const a={id:uid(),due:'',who:'',split:{},sp:'man',...i};apApplyMark(a);if(a.code&&!db.sup.some(s=>s.code==a.code))db.sup.push({code:a.code,name:a.sup});db.ap.push(a)});
+  logAct('Įvestos tiekėjų sąskaitos',N.length+' sąsk. ('+(x.label||'failas')+')');save();render();toast('Pridėta '+N.length+' tiekėjų sąsk.')},'Pridėti')};r.readAsText(f)}
 function backup(manual){const name='laboratorija-'+today()+'-'+new Date().toTimeString().slice(0,5).replace(':','')+devSlug()+'.json',data=JSON.stringify(db);saveBk(name,data,manual)}
 /* Pasirinktas aplankas atsimenamas naršyklėje (IndexedDB) */
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('dentlab-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
