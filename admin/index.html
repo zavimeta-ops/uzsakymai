@@ -1540,9 +1540,14 @@ function balCalc(m){const K=BAL_P.map(n=>[n,bkWho(n)]),z={},E=()=>Object.fromEnt
   if(t.a>0){if(!R||R.cat=='Klinikų apmokėjimai'||(R.kind=='inc'&&R.sp=='none'))return;if(R.sp=='none'){r.un=Math.round((r.un+t.a)*100)/100;return}const o=bkAlloc(t);Object.entries(o).forEach(([k,v])=>add(r.sub,k,v));return}
   if(R&&R.sp=='none')return;const o=bkAlloc(t),mat=t.ov&&t.ov.zan?!!t.zmat:R&&R.cat=='Medžiagos',vis=t.vis||(R&&(R.sp=='zan'||R.sp=='eq4'&&!t.ov)?o:null);
   Object.entries(o).forEach(([k,v])=>{const w=vis&&vis[k]?Math.min(v,vis[k]):0;if(w)add(r.vis,k,w);if(v-w)add(mat?r.mat:r.exp,k,v-w)})});
- BAL_P.forEach(n=>{r.bal[n]=Math.round((r.open[n]+r.sub[n]+r.inc[n]-r.exp[n]-r.mat[n]-r.vis[n])*100)/100;
+ /* Avansinis pelno mokestis (sprendimas 2026-12-08): dalijamas pagal dalininkų 32 % atidėjimą (ZAN_BAL lapkritis), mažina ir balansą, ir atidėjimą – galutinis likutis nesikeičia.
+    Iki Žanetos patvirtinto mėnesio sumokėti (06-02, 09-19, 09-21) įskaitomi pirmą atvirą mėnesį. */
+ r.pm=E();{const Zp=ZAN_BAL[balStart].pct,T=BAL_P.reduce((a,n)=>a+(Zp[n]||0),0),first=mAdd(balStart,1);
+  if(T>0&&m>balStart){const V=(db.bank&&db.bank.tx||[]).filter(t=>t.ov&&t.ov.av&&t.a<0&&((t.d.slice(0,7)<=balStart?first:t.d.slice(0,7))==m)).reduce((a,t)=>a-t.a,0);
+   if(V){let left=Math.round(V*100);BAL_P.forEach((n,i)=>{const c=i==BAL_P.length-1?left:Math.round(V*100*(Zp[n]||0)/T);left-=c;r.pm[n]=c/100})}}}
+ BAL_P.forEach(n=>{r.bal[n]=Math.round((r.open[n]+r.sub[n]+r.inc[n]-r.exp[n]-r.mat[n]-r.vis[n]-r.pm[n])*100)/100;
   const i0=m<=balStart?ZAN_BAL[balStart].isimta[n]:(ZAN_BAL[prev]?ZAN_BAL[prev].isimta[n]:P.isimta[n])+(cashM[n]||0);r.isimta[n]=Math.round(i0*100)/100;
-  r.pct[n]=m<=balStart?ZAN_BAL[balStart].pct[n]:(ZAN_BAL[prev]?ZAN_BAL[prev].pct[n]:P.pct[n])+Math.round((cashM[n]||0)*0.32);r.lik[n]=Math.round((r.bal[n]-r.pct[n])*100)/100});
+  r.pct[n]=m<=balStart?ZAN_BAL[balStart].pct[n]:(ZAN_BAL[prev]?ZAN_BAL[prev].pct[n]:P.pct[n])+Math.round((cashM[n]||0)*0.32)-r.pm[n];r.pct[n]=Math.round(r.pct[n]*100)/100;r.lik[n]=Math.round((r.bal[n]-r.pct[n])*100)/100});
  return r}
 /* ---- Numatomi mokėjimai: priskaičiuoti, bet dar neišmokėti atlyginimai ir mokesčiai (Žanetos žiniaraštis) ----
    part: kam tenka ('*' – „Visų“, ÷4; '-' – įmonės mokėjimas, dalininkams nedalijamas, pvz. avansinis pelno mokestis). Įvykdytas, kai banke nuo 'from' randamas toks pat mokėjimas (gavėjas, suma). */
@@ -1612,7 +1617,7 @@ function payoutHtml(y){BKSAL=null;const T=(db.bank&&db.bank.tx||[]).filter(t=>t.
 /* Banko likutis datai e: paskutinio išrašo pradinis likutis + operacijos iki e (null, jei išrašų nėra) */
 function bankBalAt(e){const S0=((db.bank||{}).stmts||[]).filter(x=>x.open!=null&&x.from&&x.from<=e).sort((a,b)=>a.from<b.from?1:-1)[0];if(!S0)return null;const T0=(db.bank.tx||[]).filter(t=>t.d>=S0.from&&t.d<=e);return {v:rnd(S0.open+T0.reduce((a,t)=>a+t.a,0)),d:T0.map(t=>t.d).sort().pop()||S0.from}}
 function balHtml(m){if(m<balStart)return '';const r=balCalc(m),Z=ZAN_BAL[m],S=o=>BAL_P.reduce((a,n)=>a+(o[n]||0),0);
- const C=[['open','Buvo mėn. pradžioje'],['sub','Subsidijos, įnešimai'],['inc','Gauta pavedimais'],['exp','Išlaidos',-1],['mat','Medžiagos',-1],['vis','Bendros (÷4)',-1]];
+ const C=[['open','Buvo mėn. pradžioje'],['sub','Subsidijos, įnešimai'],['inc','Gauta pavedimais'],['exp','Išlaidos',-1],['mat','Medžiagos',-1],['vis','Bendros (÷4)',-1],['pm','Avansinis pelno mok. (iš 32 % atidėjimo)',-1]].filter(c=>c[0]!='pm'||BAL_P.some(n=>r.pm&&r.pm[n]));
  const cell=(k,n,sg)=>{const v=(sg||1)*(r[k][n]||0),zv=Z&&Z[k]?(sg||1)*(Z[k][n]||0):null,d=zv!=null&&Math.abs(v-zv)>0.009;return `<td class="r nw ${d?'red':''}" ${d?`title="Žanetos: ${eur(zv)}"`:''}>${eur(v)}${d?`<br><small>Žaneta: ${eur(zv)}</small>`:''}</td>`};
  const bal=n=>{const v=r.bal[n],zv=Z?Z.bal[n]:null,d=zv!=null&&Math.abs(v-zv)>0.009;return `<td class="r nw"><b>${eur(v)}</b>${d?`<br><small class="red">Žaneta: ${eur(zv)}</small>`:''}</td>`};
  return `<h3 style="margin:20px 0 8px">Einamasis balansas, ${esc(mLabel(m))}</h3><div class="wrap"><table><tr><th>Dalininkas</th>${C.map(c=>`<th class="r">${c[1]}</th>`).join('')}<th class="r">Einamasis balansas</th><th class="r">Paimta grynaisiais (nuo metų pr.)</th><th class="r">Atidėta mokesčiams (32 %)</th><th class="r">Likutis</th></tr>
@@ -1817,7 +1822,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-08g';
+const ADMV='2026-12-08h';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2169,7 +2174,7 @@ let ZAN_OLD={};
    2026-12-15 mokėtina 3 306 € įrašoma į numatomus mokėjimus; banke radus VMI mokėjimą 3 306 € (ar 2026-06-02 1 655,96 €) – rūšis „Pelno mokestis“, nedalijama. */
 function avpmFix(){db.flags=db.flags||{};const R=db.ref;
  if(R&&Array.isArray(R.PLANNED)&&!R.PLANNED.some(P=>/avansinis pelno/i.test(P.src))){R.PLANNED.push({src:'Avansinis pelno mokestis (VMI)',from:'2026-12-01',due:'2026-12-15',items:[['Avansinis pelno mokestis (įmonės, nedalijamas)','-',3306,'VMI']]});REFV=null;refLoad();if(!db.flags.avpm1)logAct('Įrašytas numatomas mokėjimas','Avansinis pelno mokestis 3 306 € VMI iki 2026-12-15');db.flags.avpm1=1}
- (db.bank.tx||[]).forEach(t=>{if(t.ov||!/VMI/.test(t.cp))return;if((t.d>='2026-12-01'&&Math.abs(t.a+3306)<0.01)||(t.d=='2026-06-02'&&Math.abs(t.a+1655.96)<0.01)){t.ov={cat:'Pelno mokestis',kind:'exp',sp:'none'};delete t.split;t.note='Avansinis pelno mokestis (įmonės, dalininkams neskirstoma – Žanetos lentelėje „AV.P.M“)';logAct('Pelno mokestis pažymėtas',t.d+' VMI '+eur(-t.a)+' → avansinis, nedalijamas')}})}
+ (db.bank.tx||[]).forEach(t=>{if(t.ov&&t.ov.cat=='Pelno mokestis'&&t.ov.sp=='none'&&!t.ov.av&&t.d!='2026-04-17')t.ov.av=1;if(t.ov||!/VMI/.test(t.cp))return;if((t.d>='2026-12-01'&&Math.abs(t.a+3306)<0.01)||(t.d=='2026-06-02'&&Math.abs(t.a+1655.96)<0.01)||(t.d=='2026-09-19'&&Math.abs(t.a+1500)<0.01)||(t.d=='2026-09-21'&&Math.abs(t.a+1806)<0.01)){t.ov={cat:'Pelno mokestis',kind:'exp',sp:'none',av:1};delete t.split;t.note='Avansinis pelno mokestis: dalininkams paskirstomas pagal jų 32 % mokesčių atidėjimą (sumažina ir balansą, ir atidėjimą)';logAct('Pelno mokestis pažymėtas',t.d+' VMI '+eur(-t.a)+' → avansinis, nedalijamas')}})}
 function pmFix(){db.flags=db.flags||{};if(db.flags.pm1)return;const t=(db.bank.tx||[]).find(t=>t.d=='2026-04-17'&&Math.abs(t.a+5000)<0.01&&/VMI/.test(t.cp));
  if(t){t.ov={cat:'Pelno mokestis',kind:'exp',sp:'eq4'};delete t.split;t.note='Pelno mokestis už 2025 m. (VMI kodas 1001), išskaičiuojamas iš dividendų po 1 250 €';logAct('Pelno mokestis pažymėtas','2026-04-17 VMI 5 000 € → po 1 250 € keturiems')}
  db.flags.pm1=1}
@@ -2360,7 +2365,7 @@ function techSummary(t){const o={pay:[]};if(+t.payQuota>0)for(let k=-3;k<=0;k++)
    const I=M.inv[pm]=M.inv[pm]||{t:0,p:0};I.t+=v;if(iv.paid){I.p+=v;const k=String(iv.paidAt||iv.date||'').slice(0,7);if(k)M.paidM[k]=(M.paidM[k]||0)+v}else{M.un+=v;M.unM[pm]=(M.unM[pm]||0)+v}});
   /* Dalininko finansai (Žanetos dalių balansas): tik jam pačiam */
   try{const nm=BAL_P.find(n=>bkWho(n)==t.id);if(nm){const F=[],cm=today().slice(0,7);for(let k=-1;k<=0;k++){const m=mAdd(cm,k);if(m<balStart)continue;const B=balCalc(m),Z=ZAN_BAL[m];
-   const g=f=>Z&&Z[f]&&Z[f][nm]!=null?Z[f][nm]:B[f][nm];F.push({m,open:g('open'),sub:g('sub'),inc:g('inc'),exp:g('exp'),mat:g('mat'),vis:g('vis'),bal:g('bal'),isimta:g('isimta'),pct:g('pct'),lik:Z?Math.round((g('bal')-g('pct'))*100)/100:B.lik[nm],zan:!!Z})}
+   const g=f=>Z&&Z[f]&&Z[f][nm]!=null?Z[f][nm]:B[f][nm];F.push({m,open:g('open'),sub:g('sub'),inc:g('inc'),exp:g('exp'),mat:g('mat'),vis:g('vis'),pm:B.pm?B.pm[nm]||0:0,bal:g('bal'),isimta:g('isimta'),pct:g('pct'),lik:Z?Math.round((g('bal')-g('pct'))*100)/100:B.lik[nm],zan:!!Z})}
    const un=plannedRows().filter(x=>!x.paid),pl=Math.round(un.reduce((a,x)=>a+(x.sp[nm]||0),0)*100)/100,D=divCalc()[nm];
    const RC=recCalc()[nm],AD=apDue();BKSAL=null;const _I=apInd(),apL=(db.ap||[]).filter(x=>!x.paid&&!x.inst&&!x.noDebt&&(!x.open||apOpenOk(x,_I))).map(x=>{const v=zanFix(bkAlloc(apT(x)))[bkWho(nm)]||0;return v>0.004?[String(x.sup||'').replace(/^(UAB|AB|MB)\s+|,?\s+(UAB|AB)$/g,'').replace(/["„“]/g,'')+(x.open?'':' '+(x.no||'')),x.due||x.date||'',Math.round(v*100)/100]:null}).filter(Boolean);
    if(F.length)o.fin={ap:AD[nm]||0,apL,at:today(),m:F,plan:pl,planL:un.filter(x=>x.sp[nm]).map(x=>[x.l,x.sp[nm]]),div:D,rec:{bank:RC.bank,cash:RC.cash,n:RC.n,L:db.invoices.filter(i=>!i.paid).map(i=>{const v=Math.round((invSplit(i)[bkWho(nm)]||0)*100)/100;return v>0?[i.rivNo||i.no,i.date||'',v,isCashInv(i)?1:0]:null}).filter(Boolean)}}}}catch(e){}

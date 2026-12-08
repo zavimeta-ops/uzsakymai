@@ -632,7 +632,7 @@ function vFin(){const F=myFin(),L=F.m,i=finI<0||finI>=L.length?L.length-1:finI,x
  ${cur&&(F.apL||[]).length?`<details><summary>2 · Neapmokėtos tiekėjų sąskaitos (${F.apL.length}) – ${eur(ap)}</summary><table class="st">${F.apL.map(([n,d,v])=>`<tr><td>${esc(n)}<br><small class="mu">${esc(d)}</small></td><td class="r nw">${eur(v)}</td></tr>`).join('')}</table></details>`:''}
  ${cur&&(F.planL||[]).length?`<details><summary>2 · Algos ir mokesčiai (${F.planL.length}) – ${eur(pl)}</summary><table class="st">${F.planL.map(([l,v])=>row(esc(l),v,-1)).join('')}</table></details>`:''}
  ${cur&&(R.L||[]).length?`<details><summary>Klinikų neapmokėtos sąskaitos (${R.L.length}) – ${eur(rc)}</summary><table class="st">${R.L.map(([n,d,v,c])=>`<tr><td>${esc(n)}<br><small class="mu">${esc(d)}${c?' · grynaisiais':''}</small></td><td class="r nw">${eur(v)}</td></tr>`).join('')}</table></details>`:''}
- <details><summary>1 · Iš ko susideda einamasis balansas</summary><table class="st">${row('Likutis mėnesio pradžioje',x.open)}${x.sub?row('Subsidijos, įnešimai',x.sub):''}${row('Pajamos (gauti apmokėjimai)',x.inc)}${row('Išlaidos',x.exp,-1)}${row('Medžiagos',x.mat,-1)}${row('Bendros išlaidos (÷4)',x.vis,-1)}<tr><td><b>Einamasis balansas</b></td><td class="r nw"><b>${eur(x.bal)}</b></td></tr></table></details>
+ <details><summary>1 · Iš ko susideda einamasis balansas</summary><table class="st">${row('Likutis mėnesio pradžioje',x.open)}${x.sub?row('Subsidijos, įnešimai',x.sub):''}${row('Pajamos (gauti apmokėjimai)',x.inc)}${row('Išlaidos',x.exp,-1)}${row('Medžiagos',x.mat,-1)}${row('Bendros išlaidos (÷4)',x.vis,-1)}${x.pm?row('Avansinis pelno mokestis (iš 32 % atidėjimo)',x.pm,-1):''}<tr><td><b>Einamasis balansas</b></td><td class="r nw"><b>${eur(x.bal)}</b></td></tr></table></details>
  ${F.div?`<h4 style="margin:16px 0 6px">Dividendai</h4><table class="st">${row('Priklauso',F.div.due)}${row('Išskaita',F.div.ded,-1)}${F.div.np?row('EBITUM įmokos (sumokėtos '+F.div.np+')',F.div.lp,-1):''}<tr><td><b>Liko išmokėti</b></td><td class="r nw"><b>${eur(F.div.left)}</b></td></tr>${F.div.nf?row('Dar numatytos EBITUM įmokos ('+F.div.nf+')',F.div.lf,-1)+`<tr><td>Liko po visų įmokų</td><td class="r nw ${F.div.after<0?'red':''}">${eur(F.div.after)}</td></tr>`:''}</table>`:''}
  <p class="note">${x.zan?'Mėnuo patvirtintas buhalterės (Žanetos lentelė).':'Einamasis mėnuo: skaičiuojama pagal tai, kas jau įvesta laboratorijos programoje (banko išrašas, apmokėtos sąskaitos), todėl iki mėnesio pabaigos dar keisis.'} Pajamos skaičiuojamos pagal apmokėjimo datą. Duomenys atnaujinti ${esc(F.at)}.</p>`}
 const mine=()=>db.orders.filter(o=>myTechs().includes(o.techId));
@@ -715,7 +715,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-08b';
+const APPV='2026-12-08c';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
