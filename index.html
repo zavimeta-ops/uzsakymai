@@ -242,7 +242,7 @@ function loadHtml(tid,selD,ex){
  const t=db.techs.find(x=>x.id==tid)||{},lim=t.lim||5,td=today(),days=weekDays(14);
  const A=db.orders.filter(o=>inLab(o)&&o.techId==tid&&o.id!=ex);
  const cnt=d=>A.filter(o=>o.due==d).length;
- const lt=A.filter(o=>o.due&&o.due<td).length,nd=A.filter(o=>!o.due).length;
+ const lt=A.filter(late).length,nd=A.filter(o=>!o.due).length;
  const row=(a,l)=>`<div class="wk"><small>${l}</small>${days.slice(a,a+7).map(x=>{const c=cnt(x.d);return `<div class="ch ${x.we?'we':''} ${c>lim?'hot':c==lim?'full':''} ${x.d==td?'tdy':''} ${x.d==selD?'sel':''}"><small>${x.w} ${x.n}</small><b>${c}</b></div>`}).join('')}</div>`;
  return `<div class="load"><div class="lh"><b>${esc(t.name)}</b> dabar laboratorijoje turi ${A.length} darb.${lt?`, <span class="red">vėluoja ${lt}</span>`:''}${nd?`, be termino ${nd}`:''}. Dienos riba: ${lim}.</div>${row(0,'Ši savaitė')}${row(7,'Kita savaitė')}${selD?`<div class="sl">Pasirinkta ${selD}: jau ${cnt(selD)} darb.</div>`:''}</div>`;
 }
@@ -266,7 +266,7 @@ function evAct(id,a){const d=$('#dlg');d.close();setTimeout(()=>{if(a=='done')st
 function techCal(t){
  const A=db.orders.filter(o=>inLab(o)&&o.techId==t.id),td=today(),lim=t.lim||5;
  const days=calDays(28,tw),last=days[27].d,first=days[0].d;
- const lt=A.filter(o=>o.due&&o.due<td),nd=A.filter(o=>!o.due),later=A.filter(o=>o.due>last).length;
+ const lt=A.filter(late),nd=A.filter(o=>!o.due),later=A.filter(o=>o.due>last).length;
  let weeks='';
  for(let w=0;w<4;w++){
   const ws=days.slice(w*7,w*7+7);
@@ -715,7 +715,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-08a';
+const APPV='2026-12-08b';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>

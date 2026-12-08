@@ -281,12 +281,12 @@ function loadHtml(tid,selD,ex){
  const t=db.techs.find(x=>x.id==tid)||{},lim=t.lim||5,td=today(),days=weekDays(14);
  const A=db.orders.filter(o=>inLab(o)&&o.techId==tid&&o.id!=ex);
  const cnt=d=>A.filter(o=>o.due==d).length;
- const lt=A.filter(o=>o.due&&o.due<td).length,nd=A.filter(o=>!o.due).length;
+ const lt=A.filter(late).length,nd=A.filter(o=>!o.due).length;
  const row=(a,l)=>`<div class="wk"><small>${l}</small>${days.slice(a,a+7).map(x=>{const c=cnt(x.d);return `<div class="ch ${x.we?'we':''} ${c>lim?'hot':c==lim?'full':''} ${x.d==td?'tdy':''} ${x.d==selD?'sel':''}"><small>${x.w} ${x.n}</small><b>${c}</b></div>`}).join('')}</div>`;
  return `<div class="load"><div class="lh"><b>${esc(t.name)}</b> dabar laboratorijoje turi ${A.length} darb.${lt?`, <span class="red">vėluoja ${lt}</span>`:''}${nd?`, be termino ${nd}`:''}. Dienos riba: ${lim}.</div>${row(0,'Ši savaitė')}${row(7,'Kita savaitė')}${selD?`<div class="sl">Pasirinkta ${selD}: jau ${cnt(selD)} darb.</div>`:''}</div>`;
 }
 function vTechsAll(){
- const A=db.orders.filter(inLab),td=today(),C=db.orders.filter(o=>!o.invoiceId&&o.status=='Pas kliniką'),lt=A.filter(o=>o.due&&o.due<td),nd=A.filter(o=>!o.due),units=A.reduce((s,o)=>s+unitsOf(o),0);
+ const A=db.orders.filter(inLab),td=today(),C=db.orders.filter(o=>!o.invoiceId&&o.status=='Pas kliniką'),lt=A.filter(late),nd=A.filter(o=>!o.due),units=A.reduce((s,o)=>s+unitsOf(o),0);
  const tcd=(f,v,l)=>tglCard('tcf',tcf,f,v,l),TL={lab:[A,'laboratorijoje'],cl:[C,'pas kliniką'],late:[lt,'vėluoja'],nd:[nd,'be termino']};
  return `<div class="cards">${tcd('lab',A.length,`Darbų laboratorijoje (${units} vnt.)`)}${tcd('cl',C.length,'Pas kliniką, laukiama grįžtant')}${tcd('late',lt.length,'Vėluoja')}${tcd('nd',nd.length,'Be termino')}</div>
  ${tcf&&TL[tcf]?ordList(TL[tcf][0],'Visi technikai · '+TL[tcf][1],"tcf=''"):''}
@@ -449,7 +449,7 @@ function vTechs(){
 function techCal(t){
  const A=db.orders.filter(o=>inLab(o)&&o.techId==t.id),td=today(),lim=t.lim||5;
  const days=calDays(28,tw),last=days[27].d,first=days[0].d;
- const lt=A.filter(o=>o.due&&o.due<td),nd=A.filter(o=>!o.due),later=A.filter(o=>o.due>last).length;
+ const lt=A.filter(late),nd=A.filter(o=>!o.due),later=A.filter(o=>o.due>last).length;
  let weeks='';
  for(let w=0;w<4;w++){
   const ws=days.slice(w*7,w*7+7);
@@ -1817,7 +1817,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-08e';
+const ADMV='2026-12-08f';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
