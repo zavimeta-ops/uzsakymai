@@ -140,7 +140,11 @@ const inv=id=>db.invoices.find(i=>i.id==id);
 const invOrders=id=>db.orders.filter(o=>o.invoiceId==id);
 const paid=o=>o.invoiceId?!!(inv(o.invoiceId)||{}).paid:!!o.paid;
 const inLab=o=>!o.invoiceId&&(o.status=='Gauta'||o.status=='Gamyboje');
-const late=o=>!o.invoiceId&&!done(o.status)&&o.due&&o.due<today();
+/* Vėluoja: termino diena praėjo, arba šiandien jau praėjo nurodytas laikas (11:00, „iki 19:00“; „ryte“ = iki 12:00, „po pietų“ = iki 18:00) */
+const dueHM=o=>{const t=String(o.dueTime||''),m=t.match(/(\d{1,2})[:.](\d{2})/);return m?m[1].padStart(2,'0')+':'+m[2]:/ryte/.test(t)?'12:00':/piet/.test(t)?'18:00':''};
+const late=o=>{if(o.invoiceId||done(o.status)||!o.due)return false;const td=today();if(o.due<td)return true;if(o.due>td||!labSt(o.status))return false;const h=dueHM(o);return !!h&&new Date().toTimeString().slice(0,5)>=h};
+/* Kas minutę: jei atsirado naujų vėluojančių, ekranas atnaujinamas (tik kai niekas neįvedinėjama ir nėra atidaryto lango) */
+let LATEN=-1;if(!/jsdom/.test(navigator.userAgent))setInterval(()=>{try{const n=(db.orders||[]).filter(late).length;if(LATEN<0){LATEN=n;return}if(n!=LATEN){LATEN=n;const a=document.activeElement;if(!document.querySelector('dialog[open]')&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}}catch(e){}},60000);
 const monthList=m=>db.orders.filter(o=>done(o.status)&&(o.doneAt||'').slice(0,7)==m);
 const applySt=(o,v)=>{o.status=v;if(done(v))o.doneAt=o.doneAt||today();else delete o.doneAt};
 let ipay='inv',isub='',tab='orders',q='',fs='',rm=today().slice(0,7),ic='',im='',sel=new Set(),aq='',acard='';
@@ -1813,7 +1817,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-08d';
+const ADMV='2026-12-08e';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
