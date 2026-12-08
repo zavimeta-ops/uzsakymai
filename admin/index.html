@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="lt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Žavimeta</title>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e6e">">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e6e">
 <style>
 :root{--bg:#eef1f3;--card:#fff;--tx:#18232c;--mu:#64727e;--ac:#0b6e6e;--acx:#fff;--bd:#d5dce1;--red:#b3261e;--warn:#fdf0e1}
 @media(prefers-color-scheme:dark){:root{--bg:#12181d;--card:#1b242b;--tx:#e6ecf0;--mu:#93a1ac;--ac:#4cc9c0;--acx:#0b1418;--bd:#2e3b45;--red:#ff8a80;--warn:#3a2c1a}}
@@ -94,8 +94,9 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 @media(max-width:1280px) and (min-width:641px){header h1{display:none}}
 @media(max-width:640px){header{flex-wrap:wrap}header h1{flex:1 1 auto}#tabs{order:3;flex:1 1 100%}}
 .qs{display:flex;gap:3px;align-items:center}.qs input{text-align:center;min-width:0;width:100%;padding:6px 2px}.it .qs button,.qs button{flex:none;width:34px;height:36px;padding:0;font-size:18px;line-height:1}@media(max-width:640px){.it .qs button{width:40px;height:44px}.qs input{height:44px}}
+header{flex-wrap:wrap;row-gap:0}#tabs{flex:1 1 auto}#tabs button.ng{font-size:15px;padding:8px 14px}#sub{order:9;flex:1 1 100%;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:2px -16px -8px;padding:0 16px;border-top:1px solid var(--bd);background:var(--bg)}#sub[hidden]{display:none}#sub button{background:none;color:var(--mu);border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px 12px;font-weight:600;white-space:nowrap;flex:none;font-size:14px}#sub button.on{color:var(--ac);border-color:var(--ac)}#sub button:hover,#tabs button:hover{color:var(--tx)}@media(max-width:1440px){#sub{margin:2px -10px -8px;padding:0 10px}}@media(max-width:640px){#sub{margin:4px -12px -10px;padding:0 12px}}
 </style></head><body>
-<header><h1>Žavimeta</h1><nav id="tabs"></nav>
+<header><h1>Žavimeta</h1><nav id="tabs" aria-label="Skyriai"></nav>
 <div class="hr"><button class="g" id="cloudb" onclick="cloudDlg()">☁ …</button>
 <span class="mw adm"><button class="g" id="menub" onclick="menuTog(event)" aria-haspopup="true" aria-expanded="false">☰ Meniu</button>
 <div id="menu" class="menu" hidden role="menu">
@@ -108,7 +109,7 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 </div></span></div>
 <input id="imp" type="file" accept=".json" hidden onchange="restore(this.files[0])">
 <input id="imps" type="file" accept=".json" hidden onchange="restoreSel(this.files[0]);this.value=''">
-<input id="impo" type="file" accept=".json" hidden onchange="addOrders(this.files[0]);this.value=''"><input id="impa" type="file" accept=".json" hidden onchange="apImport(this.files[0]);this.value=''"></header>
+<input id="impo" type="file" accept=".json" hidden onchange="addOrders(this.files[0]);this.value=''"><input id="impa" type="file" accept=".json" hidden onchange="apImport(this.files[0]);this.value=''"><nav id="sub" aria-label="Puslapiai"></nav></header>
 <main id="main"></main><dialog id="dlg"></dialog><div id="inv"></div>
 <script>
 const K='dentlab.v1';
@@ -247,12 +248,19 @@ function autoAdvance(){const td=today();let n=0;
  db.orders.forEach(o=>{if(o.invoiceId||!labSt(o.status)||!o.stage||o.stage==STG.DEL||!o.due||o.due>=td)return;
   finishStage(o,o.due);o.hist[o.hist.length-1].auto=true;n++});
  if(n)save();return n}
+const NAVG=['Gamyba','Klinikos','Pinigai'];let NAVT=[];
+function navGo(k){const T=NAVT[k]||[];let t=T[0];try{const L=JSON.parse(localStorage.getItem('dentlab.nav')||'{}');if(T.includes(L[k]))t=L[k]}catch(e){}if(t){tab=t;render()}}
 function render(){
  refLoad();autoAdvance();
  {const h=$('header h1'),v=dev().role=='view';h.innerHTML=(CL.mode=='tech'?esc((CL.me||{}).name||'Mano užsakymai'):'Žavimeta')+(CL.mode=='view'?' <small class="red">· peržiūra: pakeitimai neišsaugomi</small>':'')+(v?' <small class="red" title="Čia įvesti pakeitimai nepateks į pagrindinį kompiuterį ir dings atkuriant kopiją. Keisti: ☰ Meniu → Nustatymai.">· peržiūros kompiuteris</small>':'')}
- const TM=CL.mode=='tech',TB=TM?[['orders','Užsakymai'],['techs','Kalendorius'],['mine','Mano darbai']]:[['orders','Užsakymai','Gaminami ir atlikti, dar neišrašyti darbai'],['techs','Technikai','Darbų srautas: kas kur yra, kas liko padaryti, kalendorius ir krūvis'],['plan','Mėnesio planas','Kiekvieno dalininko (su darbuotojais) mėnesio planas, prognozė ir nuostolio riba'],'|',['bill','Išrašymas','Atliktų darbų sąrašai klinikoms ir jų užfiksavimas'],['arch','Sąskaitos klinikoms','Išrašytos sąskaitos klinikoms ir jų apmokėjimai'],['rep','Gamybos ataskaitos','Mėnesio ataskaitos klinikoms, gamyba, darbuotojų plokštelės'],'|','#Pinigai',['fin','Dalininkai','Kiek pinigų turi kiekvienas dalininkas ir kiek jam liks'],['inc','Pajamos','Kiek gavome, iš ko ir kas dar skolingas; 300 000 € riba'],['exp','Išlaidos','Kiek išleidome, kam ir kieno; kuras, Telia, maitinimas'],['ap','Tiekėjų sąskaitos','Ką ir iki kada mokėti tiekėjams; eksportas Žanetai'],['bank','Bankas','Banko išrašų įkėlimas ir operacijų priskyrimas'],['chk','Patikra'+(()=>{try{const n=chkCount();return n?' <b class="red">'+n+'</b>':' ✓'}catch(e){return ''}})(),'Duomenų patikra: neatitikimai ir ką sutvarkyti'],'|',['all','Darbų bazė','Visi darbai su filtrais'],['clients','Klientai'],['prices','Kainynas']];
+ const TM=CL.mode=='tech',TB=TM?[['orders','Užsakymai'],['techs','Kalendorius'],['mine','Mano darbai']]:[['orders','Užsakymai','Gaminami ir atlikti, dar neišrašyti darbai'],['techs','Technikai','Darbų srautas: kas kur yra, kas liko padaryti, kalendorius ir krūvis'],['plan','Mėnesio planas','Kiekvieno dalininko (su darbuotojais) mėnesio planas, prognozė ir nuostolio riba'],['rep','Gamybos ataskaitos','Mėnesio ataskaitos klinikoms, gamyba, darbuotojų plokštelės'],['all','Darbų bazė','Visi darbai su filtrais'],'|',['bill','Išrašymas','Atliktų darbų sąrašai klinikoms ir jų užfiksavimas'],['arch','Sąskaitos klinikoms','Išrašytos sąskaitos klinikoms ir jų apmokėjimai'],['clients','Klientai'],['prices','Kainynas'],'|',['fin','Dalininkai','Kiek pinigų turi kiekvienas dalininkas ir kiek jam liks'],['inc','Pajamos','Kiek gavome, iš ko ir kas dar skolingas; 300 000 € riba'],['exp','Išlaidos','Kiek išleidome, kam ir kieno; kuras, Telia, maitinimas'],['ap','Tiekėjų sąskaitos','Ką ir iki kada mokėti tiekėjams; eksportas Žanetai'],['bank','Bankas','Banko išrašų įkėlimas ir operacijų priskyrimas'],['chk','Patikra'+(()=>{try{const n=chkCount();return n?' <b class="red">'+n+'</b>':' ✓'}catch(e){return ''}})(),'Duomenų patikra: neatitikimai ir ką sutvarkyti']];
  if(!TB.some(x=>Array.isArray(x)&&x[0]==tab))tab='orders';document.body.classList.toggle('techm',TM);
- $('#tabs').innerHTML=TB.map(x=>x=='|'?'<span class="tsep" aria-hidden="true"></span>':typeof x=='string'?`<span class="tgrp">${x.slice(1)}</span>`:`<button class="${tab==x[0]?'on':''}" ${x[2]?`title="${x[2]}"`:''} onclick="tab='${x[0]}';render()">${x[1]}</button>`).join('');{const b=$('#tabs .on');if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'nearest'})}
+ {const isB=x=>Array.isArray(x),G=[];if(TM)G.push(['',TB.filter(isB)]);else{let c=null;TB.forEach(x=>{if(x=='|'){c=null;return}if(typeof x=='string')return;if(!c){c=[NAVG[G.length]||'',[]];G.push(c)}c[1].push(x)})}
+  const gi=Math.max(0,G.findIndex(g=>g[1].some(x=>x[0]==tab))),btn=x=>`<button class="${tab==x[0]?'on':''}" ${x[2]?`title="${x[2]}"`:''} onclick="tab='${x[0]}';render()">${x[1]}</button>`;
+  try{const L=JSON.parse(localStorage.getItem('dentlab.nav')||'{}');if(L[gi]!=tab){L[gi]=tab;localStorage.setItem('dentlab.nav',JSON.stringify(L))}}catch(e){}
+  if(TM){$('#tabs').innerHTML=G[0][1].map(btn).join('');$('#sub').innerHTML='';$('#sub').hidden=true}
+  else{$('#tabs').innerHTML=G.map((g,k)=>{const badge=g[1].map(x=>(x[1].match(/<b class="red">.*?<\/b>/)||[''])[0]).join('');return `<button class="ng${k==gi?' on':''}" title="${g[1].map(x=>x[1].replace(/<[^>]+>/g,'').trim()).join(' · ')}" onclick="navGo(${k})">${g[0]}${badge?' '+badge:''}</button>`}).join('');$('#sub').hidden=false;$('#sub').innerHTML=G[gi][1].map(btn).join('');NAVT=G.map(g=>g[1].map(x=>x[0]))}
+  {const b=$('#sub .on');if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'nearest'})}}
  $('#main').innerHTML=(TM?'':refBanner())+{orders:vOrders,techs:vTechs,bill:vBill,arch:vArch,all:vAll,clients:vClients,prices:vPrices,rep:vRep,plan:planHtml,fin:vFin,inc:vInc,ap:vAp,exp:vExp,bank:vBank,mine:vMine,chk:vChk}[tab]();
  fitWraps();
 }
@@ -1805,7 +1813,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-08c';
+const ADMV='2026-12-08d';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
