@@ -1545,12 +1545,12 @@ function balCalc(m){const K=BAL_P.map(n=>[n,bkWho(n)]),z={},E=()=>Object.fromEnt
   r.pct[n]=m<=balStart?ZAN_BAL[balStart].pct[n]:(ZAN_BAL[prev]?ZAN_BAL[prev].pct[n]:P.pct[n])+Math.round((cashM[n]||0)*0.32);r.lik[n]=Math.round((r.bal[n]-r.pct[n])*100)/100});
  return r}
 /* ---- Numatomi mokėjimai: priskaičiuoti, bet dar neišmokėti atlyginimai ir mokesčiai (Žanetos žiniaraštis) ----
-   part: kam tenka ('*' – „Visų“, ÷4). Įvykdytas, kai banke nuo 'from' randamas toks pat mokėjimas (gavėjas, suma). */
+   part: kam tenka ('*' – „Visų“, ÷4; '-' – įmonės mokėjimas, dalininkams nedalijamas, pvz. avansinis pelno mokestis). Įvykdytas, kai banke nuo 'from' randamas toks pat mokėjimas (gavėjas, suma). */
 let PLANNED=[];
 function plannedRows(){const used=new Set(),out=[];PLANNED.forEach(P=>P.items.forEach(([l,part,v,who])=>{
  const t=(db.bank&&db.bank.tx||[]).find(t=>!used.has(t.k)&&t.a<0&&t.d>=P.from&&Math.abs(-t.a-v)<0.05&&nz(t.cp+' '+(t.r||'')).includes(nz(who)));if(t)used.add(t.k);
  const sp={};const addp=(n,x)=>{if(n=='*')BAL_P.forEach(b=>sp[b]=Math.round(((sp[b]||0)+x/4)*100)/100);else sp[n]=Math.round(((sp[n]||0)+x)*100)/100};
- if(typeof part=='string')addp(part,v);else Object.entries(part).forEach(([n,x])=>addp(n,x));
+ if(part=='-'){}else if(typeof part=='string')addp(part,v);else Object.entries(part).forEach(([n,x])=>addp(n,x));
  out.push({src:P.src,due:P.due,l,v,sp,paid:t?t.d:''})}));return out}
 /* ---- Dividendai ir EBITUM paskola (Žanetos skaičiavimas) ---- */
 let DIV={profit:0,share:{},ded:[],loan:{no:'',sum:0,rot:[],sched:[]}};
@@ -1817,7 +1817,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-08f';
+const ADMV='2026-12-08g';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -1835,7 +1835,7 @@ function refBanner(){if(REFOK||typeof CL=='undefined'||CL.mode!='admin'||!CL.on)
 function seedBank(){const ok=refLoad();db.sup=db.sup||[];db.ap=db.ap||[];db.flags=db.flags||{};if(ok)seedSup();seedRes1();db.bank=db.bank||{};db.bank.tx=db.bank.tx||[];db.bank.stmts=db.bank.stmts||[];
  if(!db.bank.rules)db.bank.rules=BK_DEF.map((r,i)=>({id:'r'+(i+1),...r}));
  db.fin=db.fin||{};if(!db.fin.w5)db.fin.w5=[{from:'2026-01',w:{Matas:2,Tadas:1,'Mečislovas':1,Vitoldas:1}}];
- if(ok){seedFuel();seedTel();apSeed1();zanApply('2026-11');}if(!db.flags.zan4){if(db.fin&&db.fin.zanMode=='by5')db.fin.zanMode='by4';db.flags.zan4=1}if(ok){apSeedB('apSeed2',AP_SEED2,'Varžtų pasaulis');apSeedB('apSeed3',AP_SEED3,'Žanetos neapmokėtos, rugpjūtis');apSeedB('apSeed4',AP_SEED4,'Žanetos neapmokėtos, rugsėjis');apSeedB('apSeed5',AP_SEED5,'Žanetos neapmokėtos, spalis');apSeedB('apSeed6',AP_SEED6,'Žanetos neapmokėtos, lapkritis');apSeedB('apSeed7',AP_SEED7,'Maistas dabar, rugsėjis–spalis');mdbFix();apSeedB('apSeed8',AP_SEED8,'Balcia KASKO likusios įmokos per Aon');balciaFix();apSeedB('apSeed9',AP_SEED9,'ERGO KASKO Audi Q5 likusios įmokos');ergoFix();postFix();signedaFix();gsFix();zanOldFix();ebSmallFix();pmFix();}if(!db.fin.eq3)db.fin.eq3=[{from:'2026-01',n:['Matas','Tadas','Mečislovas']}];if(!db.fin.zanMode)db.fin.zanMode='by4';
+ if(ok){seedFuel();seedTel();apSeed1();zanApply('2026-11');}if(!db.flags.zan4){if(db.fin&&db.fin.zanMode=='by5')db.fin.zanMode='by4';db.flags.zan4=1}if(ok){apSeedB('apSeed2',AP_SEED2,'Varžtų pasaulis');apSeedB('apSeed3',AP_SEED3,'Žanetos neapmokėtos, rugpjūtis');apSeedB('apSeed4',AP_SEED4,'Žanetos neapmokėtos, rugsėjis');apSeedB('apSeed5',AP_SEED5,'Žanetos neapmokėtos, spalis');apSeedB('apSeed6',AP_SEED6,'Žanetos neapmokėtos, lapkritis');apSeedB('apSeed7',AP_SEED7,'Maistas dabar, rugsėjis–spalis');mdbFix();apSeedB('apSeed8',AP_SEED8,'Balcia KASKO likusios įmokos per Aon');balciaFix();apSeedB('apSeed9',AP_SEED9,'ERGO KASKO Audi Q5 likusios įmokos');ergoFix();postFix();signedaFix();gsFix();zanOldFix();ebSmallFix();pmFix();avpmFix();}if(!db.fin.eq3)db.fin.eq3=[{from:'2026-01',n:['Matas','Tadas','Mečislovas']}];if(!db.fin.zanMode)db.fin.zanMode='by4';
  if(!db.flags.rulesZ1){const R=db.bank.rules,i=R.findIndex(r=>r.cat=='Medžiagos');if(i>=0)R[i].p=R[i].p.replace(/\|Dabrika|\|Ertona/g,'');
   if(!R.some(r=>/Dabrika/.test(r.p)))R.splice(Math.max(0,i),0,{id:'rz1',dir:'out',f:'cp',p:'Dabrika',cat:'Paskola Dabrika',kind:'exp',sp:'eq4'});db.flags.rulesZ1=1}}
 const BKRE=new Map();const bkRe=p=>{if(!BKRE.has(p)){let r;try{r=new RegExp(p,'i')}catch(e){r=/$^/}BKRE.set(p,r)}return BKRE.get(p)};
@@ -2165,6 +2165,11 @@ function signedaFix(){db.flags=db.flags||{};if(db.flags.sig1||!db.bank||!(db.ban
 let ZAN_OLD={};
 /* Kredito unijos EBITUM smulkūs mokėjimai (ne grafiko įmokos, iki 100 €) – visada dalinami lygiai keturiems (Mato sprendimas 2026-12-08). Didelės grafiko įmokos – kaip anksčiau. */
 /* 2026-04-17 VMI 5 000 € (įmokos kodas 1001) – pelno mokestis už 2025 m., sumokėtas iš įmonės; dalininkams po lygiai (išskaičiuojama iš dividendų) */
+/* Avansinis pelno mokestis: įmonės mokėjimas, Žaneta jo dalininkams neskirsto (jos lentelėje eilutė „AV.P.M“). 
+   2026-12-15 mokėtina 3 306 € įrašoma į numatomus mokėjimus; banke radus VMI mokėjimą 3 306 € (ar 2026-06-02 1 655,96 €) – rūšis „Pelno mokestis“, nedalijama. */
+function avpmFix(){db.flags=db.flags||{};const R=db.ref;
+ if(R&&Array.isArray(R.PLANNED)&&!R.PLANNED.some(P=>/avansinis pelno/i.test(P.src))){R.PLANNED.push({src:'Avansinis pelno mokestis (VMI)',from:'2026-12-01',due:'2026-12-15',items:[['Avansinis pelno mokestis (įmonės, nedalijamas)','-',3306,'VMI']]});REFV=null;refLoad();if(!db.flags.avpm1)logAct('Įrašytas numatomas mokėjimas','Avansinis pelno mokestis 3 306 € VMI iki 2026-12-15');db.flags.avpm1=1}
+ (db.bank.tx||[]).forEach(t=>{if(t.ov||!/VMI/.test(t.cp))return;if((t.d>='2026-12-01'&&Math.abs(t.a+3306)<0.01)||(t.d=='2026-06-02'&&Math.abs(t.a+1655.96)<0.01)){t.ov={cat:'Pelno mokestis',kind:'exp',sp:'none'};delete t.split;t.note='Avansinis pelno mokestis (įmonės, dalininkams neskirstoma – Žanetos lentelėje „AV.P.M“)';logAct('Pelno mokestis pažymėtas',t.d+' VMI '+eur(-t.a)+' → avansinis, nedalijamas')}})}
 function pmFix(){db.flags=db.flags||{};if(db.flags.pm1)return;const t=(db.bank.tx||[]).find(t=>t.d=='2026-04-17'&&Math.abs(t.a+5000)<0.01&&/VMI/.test(t.cp));
  if(t){t.ov={cat:'Pelno mokestis',kind:'exp',sp:'eq4'};delete t.split;t.note='Pelno mokestis už 2025 m. (VMI kodas 1001), išskaičiuojamas iš dividendų po 1 250 €';logAct('Pelno mokestis pažymėtas','2026-04-17 VMI 5 000 € → po 1 250 € keturiems')}
  db.flags.pm1=1}
