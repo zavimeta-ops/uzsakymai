@@ -347,6 +347,28 @@ function cashFlow(days){days=days||90;BKSAL=null;const td=today(),cm=td.slice(0,
  apU.filter(a=>!H[a.cat||'Kita']).forEach(a=>ev(a.due||addD(a.date||td,14),-(+a.total||0),'Tiekėjas: '+String(a.sup||'').replace(/["„“]/g,'')+' '+(a.no||''),'ap'));
  EV.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:b.v-a.v);let bal=B.v,min={v:bal,d:td};EV.forEach(e=>{bal=rnd(bal+e.v);e.bal=bal;if(bal<min.v)min={v:bal,d:e.d}});
  return {start:B,EV,min,end:bal,lag:lagAll,cashShare}}
+/* ---- Pajamų riba 300 000 € (lengvatinis pelno mokesčio tarifas mažoms įmonėms) ----
+   Skaičiuojama pagal sąskaitų datą (kaip Rivilėje): Rivilės pardavimai iki nurodytos datos + programoje išrašytos sąskaitos po jos (be grynųjų sąskaitų, kurios neįtraukiamos į Rivilės pardavimus). */
+const REV_LIM=300000;
+function revCalc(){const R=(db.fin&&db.fin.riv)||null;if(!R)return null;const y=R.to.slice(0,4);
+ const L=db.invoices.filter(i=>i.date>R.to&&i.date.slice(0,4)==y&&i.payPlan!='cash'&&i.payType!='cash').map(i=>({i,v:invTot(i),no:i.rivNo||''}));
+ const prog=Math.round(L.reduce((a,x)=>a+x.v,0)*100)/100,tot=Math.round((R.v+prog)*100)/100;
+ const nums=L.map(x=>+((x.no.match(/\/(\d+)$/)||[])[1]||0)).filter(Boolean),lo=R.last||0,hi=Math.max(lo,...nums),miss=[];for(let n=lo+1;n<hi;n++)if(!nums.includes(n))miss.push(n);
+ const unn=L.filter(x=>!x.no).length;return {R,L,prog,tot,left:Math.round((REV_LIM-tot)*100)/100,miss:miss.length>unn?miss:[],unn,y}}
+function revHtml(){const X=revCalc();if(!X)return '';const pc=Math.min(100,X.tot/REV_LIM*100),over=X.left<0,warn=!over&&X.left<REV_LIM*0.08;
+ return `<h3 style="margin:18px 0 8px">Pajamų riba ${X.y} m.: 300 000 €</h3>
+ <div class="cards"><div><b>${eur(X.tot)}</b><span>Išrašyta per ${X.y} m. (pagal sąskaitų datą)</span></div><div><b class="${over||warn?'red':''}">${over?'viršyta '+eur(-X.left):eur(X.left)}</b><span>${over?'Riba viršyta':'Liko iki ribos'}</span></div>
+ <div><b>${eur(X.R.v)}</b><span>Rivilė iki ${esc(X.R.to)}${X.R.last?` (iki LAB${X.y.slice(2)}/${String(X.R.last).padStart(3,'0')})`:''}</span></div><div><b>${eur(X.prog)}</b><span>Programoje išrašyta po ${esc(X.R.to)} (${X.L.length} sąsk.)</span></div></div>
+ <div class="lbar" style="margin:2px 0 4px"><div style="width:${pc}%;background:${over?'var(--red)':warn?'#e0a100':'var(--ac)'}"></div></div>
+ ${X.miss.length?`<p class="red" style="margin:6px 0">Programoje nėra Rivilės sąskaitų: ${X.miss.map(n=>'LAB'+X.y.slice(2)+'/'+String(n).padStart(3,'0')).join(', ')}. ${X.unn?`${X.unn} programos sąskaita(-os) be Rivilės numerio, todėl gali būti, kad viena iš jų yra minėta. `:''}Trūkstamų sumos neįskaičiuotos – patikslinkite su Žaneta arba įveskite „Sąskaitos klinikoms → Įvesti sąskaitą be darbų“.</p>`:''}
+ <p class="cap">Riba skaičiuojama pagal sąskaitų išrašymo datą, ne pagal apmokėjimą. Grynųjų sąskaitos (ne Rivilėje) neįskaičiuotos. Ar į ribą įeina kitos pajamos (pvz. subsidijos), patikslinkite su buhaltere.
+ <a href="#" onclick="revEdit();return false">Atnaujinti Rivilės sumą</a></p>`}
+function revEdit(){const R=(db.fin&&db.fin.riv)||{to:today(),v:0},d=$('#dlg');
+ d.innerHTML=`<h3>Rivilės pardavimai per metus</h3><p class="note" style="margin-top:-6px">Iš Rivilės ataskaitos „Pardavimo operacijos“: galutinė suma ir paskutinė data. Programoje išrašytos sąskaitos po šios datos bus pridėtos automatiškai.</p>
+ <div class="g2"><label>Iki datos<input id="rv_d" type="date" value="${R.to}"></label><label>Suma, €<input id="rv_v" inputmode="decimal" value="${R.v}"></label><label>Paskutinės sąskaitos nr. (skaičius)<input id="rv_n" inputmode="numeric" value="${R.last||''}"></label></div>
+ <div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="rv_ok">Išsaugoti</button></div>`;
+ $('#rv_ok').onclick=()=>{const to=$('#rv_d').value,v=+String($('#rv_v').value).replace(/\s/g,'').replace(',','.');if(!/^\d{4}-\d{2}-\d{2}$/.test(to)||!(v>=0))return alert('Įveskite datą ir sumą.');
+  db.fin=db.fin||{};db.fin.riv={to,v:Math.round(v*100)/100,last:+$('#rv_n').value||0};logAct('Atnaujinta Rivilės pardavimų suma',to+': '+eur(v));save();d.close();render()};d.onclose=null;d.showModal()}
 function cfHtml(){const C=cashFlow(90);if(!C)return '<p class="note">Pinigų srauto prognozei reikia įkelti banko išrašą.</p>';const td=today();
  const old=(Date.parse(td)-Date.parse(C.start.d))/864e5>3;
  const W=[];for(let k=0;k<13;k++){const a=dstr(new Date(Date.parse(td+'T12:00')+k*7*864e5)),b=dstr(new Date(Date.parse(td+'T12:00')+(k*7+6)*864e5));const L=C.EV.filter(e=>e.d>=a&&e.d<=b);const prev=k?W[k-1].end:C.start.v;
@@ -405,6 +427,7 @@ function planHtml(){const cm=today().slice(0,7);if(!km)km=cm;const m=km,cur=m==c
   return `<h3 style="margin:16px 0 8px">Visa laboratorija – ${esc(mLabel(m))}</h3>
   <div class="cards"><div><b>${eur(fc)}</b><span>${cur?'Prognozė mėnesiui':'Išrašyta už mėnesį'}</span></div><div><b>${eur(be)}</b><span>Nuostolio riba (visų vid. išlaidos/mėn.)</span></div><div><b>${gl?eur(gl):'—'}</b><span>Tikslų suma</span></div><div><b class="${res<0?'red':''}">${res>=0?'+':''}${eur(res)}</b><span>${cur?'Mėnesio rezultatas pagal prognozę':'Rezultatas (išrašyta − riba)'}</span></div>${cur?`<div><b class="${need?'red':''}">${need?eur(need):'✓'}</b><span>${need?`Trūksta · ${wdLeft} d. d. (${eur(need/Math.max(1,wdLeft))}/d.)`:'Prognozė pasiekia ribą ir tikslus'}</span></div>`:''}</div>
   ${bar(fc,be,gl)}
+  ${revHtml()}
   <h3 style="margin:18px 0 8px">Pinigai dabar</h3>
   <div class="cards"><div class="clk" onclick="tab='bank';render()"><b>${bk?eur(bk.v):'—'}</b><span>Banke${bk?' ('+esc(bk.d)+')':''}</span></div><div class="clk" onclick="tab='fin';render()"><b>${eur(bal)}</b><span>Dalininkų einamieji balansai kartu</span></div><div class="clk" onclick="tab='fin';render()"><b>${eur(lik)}</b><span>Atėmus mokėtinus mokesčius (32 %)</span></div><div class="clk" onclick="tab='inc';render()"><b>${eur(rec)}</b><span>Klinikos dar skolingos</span></div><div class="clk" onclick="tab='ap';render()"><b>−${eur(ap)}</b><span>Skolingi tiekėjams</span></div></div>
   ${cfHtml()}
@@ -1822,7 +1845,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-08i';
+const ADMV='2026-12-08j';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -1840,7 +1863,7 @@ function refBanner(){if(REFOK||typeof CL=='undefined'||CL.mode!='admin'||!CL.on)
 function seedBank(){const ok=refLoad();db.sup=db.sup||[];db.ap=db.ap||[];db.flags=db.flags||{};if(ok)seedSup();seedRes1();db.bank=db.bank||{};db.bank.tx=db.bank.tx||[];db.bank.stmts=db.bank.stmts||[];
  if(!db.bank.rules)db.bank.rules=BK_DEF.map((r,i)=>({id:'r'+(i+1),...r}));
  db.fin=db.fin||{};if(!db.fin.w5)db.fin.w5=[{from:'2026-01',w:{Matas:2,Tadas:1,'Mečislovas':1,Vitoldas:1}}];
- if(ok){seedFuel();seedTel();apSeed1();zanApply('2026-11');}if(!db.flags.zan4){if(db.fin&&db.fin.zanMode=='by5')db.fin.zanMode='by4';db.flags.zan4=1}if(ok){apSeedB('apSeed2',AP_SEED2,'Varžtų pasaulis');apSeedB('apSeed3',AP_SEED3,'Žanetos neapmokėtos, rugpjūtis');apSeedB('apSeed4',AP_SEED4,'Žanetos neapmokėtos, rugsėjis');apSeedB('apSeed5',AP_SEED5,'Žanetos neapmokėtos, spalis');apSeedB('apSeed6',AP_SEED6,'Žanetos neapmokėtos, lapkritis');apSeedB('apSeed7',AP_SEED7,'Maistas dabar, rugsėjis–spalis');mdbFix();apSeedB('apSeed8',AP_SEED8,'Balcia KASKO likusios įmokos per Aon');balciaFix();apSeedB('apSeed9',AP_SEED9,'ERGO KASKO Audi Q5 likusios įmokos');ergoFix();postFix();signedaFix();gsFix();zanOldFix();ebSmallFix();pmFix();avpmFix();}if(!db.fin.eq3)db.fin.eq3=[{from:'2026-01',n:['Matas','Tadas','Mečislovas']}];if(!db.fin.zanMode)db.fin.zanMode='by4';
+ if(ok){seedFuel();seedTel();apSeed1();zanApply('2026-11');}if(!db.flags.zan4){if(db.fin&&db.fin.zanMode=='by5')db.fin.zanMode='by4';db.flags.zan4=1}if(ok){apSeedB('apSeed2',AP_SEED2,'Varžtų pasaulis');apSeedB('apSeed3',AP_SEED3,'Žanetos neapmokėtos, rugpjūtis');apSeedB('apSeed4',AP_SEED4,'Žanetos neapmokėtos, rugsėjis');apSeedB('apSeed5',AP_SEED5,'Žanetos neapmokėtos, spalis');apSeedB('apSeed6',AP_SEED6,'Žanetos neapmokėtos, lapkritis');apSeedB('apSeed7',AP_SEED7,'Maistas dabar, rugsėjis–spalis');mdbFix();apSeedB('apSeed8',AP_SEED8,'Balcia KASKO likusios įmokos per Aon');balciaFix();apSeedB('apSeed9',AP_SEED9,'ERGO KASKO Audi Q5 likusios įmokos');ergoFix();postFix();signedaFix();gsFix();zanOldFix();ebSmallFix();pmFix();avpmFix();rivFix();}if(!db.fin.eq3)db.fin.eq3=[{from:'2026-01',n:['Matas','Tadas','Mečislovas']}];if(!db.fin.zanMode)db.fin.zanMode='by4';
  if(!db.flags.rulesZ1){const R=db.bank.rules,i=R.findIndex(r=>r.cat=='Medžiagos');if(i>=0)R[i].p=R[i].p.replace(/\|Dabrika|\|Ertona/g,'');
   if(!R.some(r=>/Dabrika/.test(r.p)))R.splice(Math.max(0,i),0,{id:'rz1',dir:'out',f:'cp',p:'Dabrika',cat:'Paskola Dabrika',kind:'exp',sp:'eq4'});db.flags.rulesZ1=1}}
 const BKRE=new Map();const bkRe=p=>{if(!BKRE.has(p)){let r;try{r=new RegExp(p,'i')}catch(e){r=/$^/}BKRE.set(p,r)}return BKRE.get(p)};
@@ -1948,18 +1971,20 @@ function bkEdit(key){const t=db.bank.tx.find(x=>x.k==key);if(!t)return;BKSAL=nul
 /* CAMT053 failo skaitymas */
 function bkParse(txt){const x=new DOMParser().parseFromString(txt,'application/xml');if(x.getElementsByTagName('parsererror').length)throw new Error('xml');
  const g=(e,n)=>{const r=e&&e.getElementsByTagName(n)[0];return r?r.textContent.trim():''};
- const S=[...x.getElementsByTagName('Stmt')];if(!S.length)throw new Error('stmt');const out={tx:[],stmts:[]};
+ /* CAMT053 (Stmt – dienos/laikotarpio išrašas) ir CAMT052 (Rpt – išrašas iki šios akimirkos, be galutinio likučio) */
+ const S=[...x.getElementsByTagName('Stmt'),...x.getElementsByTagName('Rpt')];if(!S.length)throw new Error('stmt');const out={tx:[],stmts:[]};
  S.forEach(s=>{const bal={};[...s.getElementsByTagName('Bal')].forEach(b=>{let v=+g(b,'Amt');if(g(b,'CdtDbtInd')=='DBIT')v=-v;bal[g(b,'Cd')]={v,d:g(b,'Dt')}});
   const op=bal.OPBD||bal.OPAV||{},cl=bal.CLBD||bal.CLAV||{};
   const st={iban:g(s,'IBAN'),from:g(s,'FrDtTm').slice(0,10),to:g(s,'ToDtTm').slice(0,10),open:op.v,close:cl.v,closeD:cl.d,n:0,sum:0};
   [...s.getElementsByTagName('Ntry')].forEach(n=>{const cr=g(n,'CdtDbtInd')=='CRDT';let a=+g(n,'Amt');if(!cr)a=-a;a=Math.round(a*100)/100;
    const rp=n.getElementsByTagName('RltdPties')[0],p=rp&&rp.getElementsByTagName(cr?'Dbtr':'Cdtr')[0],cp=p?g(p,'Nm'):'';
-   const r=[...n.getElementsByTagName('Ustrd')].map(u=>u.textContent.trim()).join(' ').replace(/\s+/g,' ');
+   const r=([...n.getElementsByTagName('Ustrd')].map(u=>u.textContent.trim()).join(' ')||(g(n,'Ref')?'Įmokos kodas '+g(n,'Ref'):'')).replace(/\s+/g,' ');
    const d=g(n.getElementsByTagName('BookgDt')[0],'Dt'),id=g(n,'TxId')||g(n,'AcctSvcrRef');
    out.tx.push({k:id||(d+'|'+a+'|'+r.slice(0,60)),d,a,cp,fam:g(n.getElementsByTagName('Fmly')[0],'Cd'),r:r.slice(0,220)});st.n++;st.sum=Math.round((st.sum+a)*100)/100});
+  if(st.close==null&&st.open!=null){st.close=Math.round((st.open+st.sum)*100)/100;st.closeD=st.to;st.est=1}
   out.stmts.push(st)});
  return out}
-function bkImport(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{let X;try{X=bkParse(rd.result)}catch(e){return alert('Nepavyko perskaityti failo. Įkelkite Artea išrašą formatu ISO20022 CAMT053 (.xml).')}
+function bkImport(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{let X;try{X=bkParse(rd.result)}catch(e){return alert('Nepavyko perskaityti failo. Įkelkite Artea išrašą formatu ISO20022 CAMT053 arba CAMT052 (.xml).')}
  const have=new Set(db.bank.tx.map(t=>t.k)),N=X.tx.filter(t=>!have.has(t.k)),bad=X.stmts.filter(s=>s.open!=null&&s.close!=null&&Math.abs(s.open+s.sum-s.close)>0.01);
  const s0=X.stmts[0]||{};if(!N.length)return alert(`Visos šio išrašo operacijos (${X.tx.length}) jau įkeltos. Nieko nepridėta.`);
  ask(`Išrašas ${s0.from} – ${s0.to}${s0.iban?' ('+s0.iban+')':''}.\nBus PRIDĖTA ${N.length} naujų operacijų${X.tx.length>N.length?`, ${X.tx.length-N.length} jau buvo įkeltos ir bus praleistos`:''}.\nLikutis išrašo pabaigoje: ${eur(s0.close)}.${bad.length?'\n\n⚠ Išrašo likučiai nesutampa su operacijų suma. Patikrinkite, ar failas pilnas.':''}\n\nEsami duomenys nekeičiami. Prieš pridedant bus išsaugota atsarginė kopija.`,()=>{
@@ -2172,6 +2197,8 @@ let ZAN_OLD={};
 /* 2026-04-17 VMI 5 000 € (įmokos kodas 1001) – pelno mokestis už 2025 m., sumokėtas iš įmonės; dalininkams po lygiai (išskaičiuojama iš dividendų) */
 /* Avansinis pelno mokestis: įmonės mokėjimas, Žaneta jo dalininkams neskirsto (jos lentelėje eilutė „AV.P.M“). 
    2026-12-15 mokėtina 3 306 € įrašoma į numatomus mokėjimus; banke radus VMI mokėjimą 3 306 € (ar 2026-06-02 1 655,96 €) – rūšis „Pelno mokestis“, nedalijama. */
+/* Rivilės pardavimai 2026-01-01–10-31 (ataskaita 2062/S1, 2026-11-26): 268 835 €, paskutinė LAB26/106 */
+function rivFix(){db.fin=db.fin||{};db.flags=db.flags||{};if(!db.flags.riv1&&!db.fin.riv){db.fin.riv={to:'2026-10-31',v:268835,last:106};db.flags.riv1=1}}
 function avpmFix(){db.flags=db.flags||{};const R=db.ref;
  if(R&&Array.isArray(R.PLANNED)&&!R.PLANNED.some(P=>/avansinis pelno/i.test(P.src))){R.PLANNED.push({src:'Avansinis pelno mokestis (VMI)',from:'2026-12-01',due:'2026-12-15',items:[['Avansinis pelno mokestis (įmonės, nedalijamas)','-',3306,'VMI']]});REFV=null;refLoad();if(!db.flags.avpm1)logAct('Įrašytas numatomas mokėjimas','Avansinis pelno mokestis 3 306 € VMI iki 2026-12-15');db.flags.avpm1=1}
  (db.bank.tx||[]).forEach(t=>{if(t.ov&&t.ov.cat=='Pelno mokestis'&&t.ov.sp=='none'&&!t.ov.av&&t.d!='2026-04-17')t.ov.av=1;if(t.ov||!/VMI/.test(t.cp))return;if((t.d>='2026-12-01'&&Math.abs(t.a+3306)<0.01)||(t.d=='2026-06-02'&&Math.abs(t.a+1655.96)<0.01)||(t.d=='2026-09-19'&&Math.abs(t.a+1500)<0.01)||(t.d=='2026-09-21'&&Math.abs(t.a+1806)<0.01)){t.ov={cat:'Pelno mokestis',kind:'exp',sp:'none',av:1};delete t.split;t.note='Avansinis pelno mokestis: dalininkams paskirstomas pagal jų 32 % mokesčių atidėjimą (sumažina ir balansą, ir atidėjimą)';logAct('Pelno mokestis pažymėtas',t.d+' VMI '+eur(-t.a)+' → avansinis, nedalijamas')}})}
