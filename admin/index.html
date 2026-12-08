@@ -1845,7 +1845,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-08j';
+const ADMV='2026-12-08k';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -1907,7 +1907,7 @@ const bkSpTxt=t=>{const R=bkRule(t);if(!R)return '<span class="red">nepriskirta<
 let bper='',bq='',bf='',bcat='',bdir='';
 const bkPer=t=>bper.length==4?t.d.slice(0,4)==bper:t.d.slice(0,7)==bper;
 function vBank(){BKSAL=null;const T=db.bank.tx;
- const head=`<div class="bar"><button onclick="$('#bkf').click()">Įkelti banko išrašą (CAMT053)</button><input id="bkf" type="file" accept=".xml" hidden onchange="bkImport(this.files[0]);this.value=''">`;
+ const head=`<div class="bar"><button onclick="$('#bkf').click()">Įkelti banko išrašą (XML)</button><input id="bkf" type="file" accept=".xml" hidden onchange="bkImport(this.files[0]);this.value=''">`;
  if(!T.length)return head+`</div><div class="wrap"><div class="empty">Banko operacijų dar nėra.<br>Artea internetinėje bankininkystėje parsisiųskite sąskaitos išrašą formatu <b>ISO20022 CAMT053</b> (laikotarpis iki vakar dienos) ir įkelkite jį čia. Įkeliant tas pats laikotarpis du kartus nepasikartoja.</div></div>`;
  const ms=[...new Set(T.map(t=>t.d.slice(0,7)))].sort();if(!bper)bper=ms[ms.length-1];const ys=[...new Set(ms.map(m=>m.slice(0,4)))];
  const P=T.filter(bkPer),R=t=>bkRule(t)||{},sumK=(L,k)=>L.filter(t=>R(t).kind==k).reduce((s,t)=>s+t.a,0);
@@ -2496,7 +2496,7 @@ function clStat(){const b=$('#cloudb');if(!b)return;let t,c='';
  else if(!CL.on)t='☁ Laukiama';
  else if(!navigator.onLine)t='☁ Be interneto';
  else if(CL.pend)t='☁ Siunčiama…';
- else t=CL.mode=='view'?'☁ Peržiūra':'☁ Sinchronizuota';
+ else{t=CL.mode=='view'?'☁ Peržiūra':'☁ Sinchronizuota';CL.okAt=new Date()}
  b.textContent=t;b.className='g '+c;b.title=CL.user?'Prisijungta: '+CL.user.email:'Prisijungti prie debesies'}
 addEventListener('online',clStat);addEventListener('offline',clStat);
 function clInit(){if(!window.FB||CL.inited)return;CL.inited=true;
@@ -2518,9 +2518,12 @@ function cloudDlg(){const d=$('#dlg');
  if(!window.FB){alert(CL.loadErr?'Nepavyko pasiekti debesies (nėra interneto arba blokuojama). Programa veikia šiame kompiuteryje kaip anksčiau.':'Debesis dar kraunasi, pabandykite po kelių sekundžių.');return}
  if(CL.user){const u=CL.user;
   d.innerHTML=`<h3>Debesis</h3><p>Prisijungta: <b>${esc(u.email)}</b></p>
-  ${CL.err=='denied'?`<p class="red">Šiai paskyrai prieiga prie duomenų nesuteikta. Kreipkitės į Matą.</p>`:`<p class="note">Būsena: ${esc($('#cloudb').textContent.replace('☁ ',''))}. Duomenys sinchronizuojami automatiškai. Be interneto galite dirbti toliau: pakeitimai bus išsiųsti prisijungus.</p>`}
-  <div class="bt"><span style="flex:1"></span><button class="g" id="cl_out">Atsijungti</button><button onclick="$('#dlg').close()">Uždaryti</button></div>`;
+  ${CL.err=='denied'?`<p class="red">Šiai paskyrai prieiga prie duomenų nesuteikta. Kreipkitės į Matą.</p>`:`<p class="note">Būsena: <b>${esc($('#cloudb').textContent.replace('☁ ',''))}</b>${CL.okAt?' · paskutinį kartą '+CL.okAt.toLocaleTimeString('lt-LT',{hour:'2-digit',minute:'2-digit'}):''}. Programos pakeitimai (užsakymai, sąskaitos, banko operacijos) išsaugomi debesyje automatiškai ir matomi kituose kompiuteriuose. Be interneto galite dirbti toliau: pakeitimai bus išsiųsti prisijungus.</p>`}
+  ${CL.mode=='view'||CL.err?'':(()=>{const B=bankBalAt(today()),L=(db.bank&&db.bank.tx||[]).slice(-1)[0];return `<div class="pk"><b>Banko duomenys</b><p style="margin:6px 0">Paskutinė įkelta operacija: <b>${L?esc(L.d):'—'}</b> · likutis <b>${B?eur(B.v):'—'}</b></p><p class="note" style="margin:0 0 8px">Banko likutis atsinaujina tik įkėlus naują banko išrašą (Artea → išrašas XML formatu, CAMT053 arba CAMT052). Sinchronizacija iš banko duomenų nesiunčia.</p><button id="cl_bk">Įkelti banko išrašą</button></div>`})()}
+  <p class="note">Programos versija ${esc(typeof ADMV!='undefined'?ADMV:'')}.</p>
+  <div class="bt" style="flex-wrap:wrap"><button class="g" id="cl_out">Atsijungti</button><span style="flex:1"></span>${CL.mode=='view'?'':'<button class="g" id="cl_bu">Atsarginė kopija</button>'}<button class="g" onclick="location.reload()" title="Perkrauna programą: įkeliama naujausia versija ir duomenys iš debesies">Perkrauti</button><button onclick="$('#dlg').close()">Uždaryti</button></div>`;
   d.onclose=null;d.showModal();
+  {const b=$('#cl_bk');if(b)b.onclick=()=>{d.close();tab='bank';render();const f=$('#bkf');if(f)f.click()};const u=$('#cl_bu');if(u)u.onclick=()=>{d.close();backup(true)}}
   $('#cl_out').onclick=()=>{d.close();ask('Atsijungti nuo debesies? Duomenys liks ir šiame kompiuteryje, ir debesyje.',()=>{clUnsub();FB.signOut(FB.auth)},'Atsijungti')};
   return}
  let mode='in';const d2=()=>{const reg=mode=='reg';
