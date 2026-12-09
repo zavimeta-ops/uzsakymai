@@ -348,10 +348,10 @@ function cashFlow(days){days=days||90;BKSAL=null;const td=today(),cm=td.slice(0,
  EV.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:b.v-a.v);let bal=B.v,min={v:bal,d:td};EV.forEach(e=>{bal=rnd(bal+e.v);e.bal=bal;if(bal<min.v)min={v:bal,d:e.d}});
  return {start:B,EV,min,end:bal,lag:lagAll,cashShare}}
 /* ---- Pajamų riba 300 000 € (lengvatinis pelno mokesčio tarifas mažoms įmonėms) ----
-   Skaičiuojama pagal sąskaitų datą (kaip Rivilėje): Rivilės pardavimai iki nurodytos datos + programoje išrašytos sąskaitos po jos (be grynųjų sąskaitų, kurios neįtraukiamos į Rivilės pardavimus). */
+   Skaičiuojama pagal sąskaitų datą (kaip Rivilėje): Rivilės pardavimai iki nurodytos datos + visos programoje išrašytos sąskaitos po jos, ir per kasą (grynieji Rivilėje irgi įtraukiami į pardavimus). */
 const REV_LIM=300000;
 function revCalc(){const R=(db.fin&&db.fin.riv)||null;if(!R)return null;const y=R.to.slice(0,4);
- const L=db.invoices.filter(i=>i.date>R.to&&i.date.slice(0,4)==y&&i.payPlan!='cash'&&i.payType!='cash').map(i=>({i,v:invTot(i),no:i.rivNo||''}));
+ const L=db.invoices.filter(i=>i.date>R.to&&i.date.slice(0,4)==y).map(i=>({i,v:invTot(i),no:i.rivNo||((String(i.no||'').match(/LAB\d{2}\/\d+/)||[''])[0])}));
  const prog=Math.round(L.reduce((a,x)=>a+x.v,0)*100)/100,tot=Math.round((R.v+prog)*100)/100;
  const nums=L.map(x=>+((x.no.match(/\/(\d+)$/)||[])[1]||0)).filter(Boolean),lo=R.last||0,hi=Math.max(lo,...nums),miss=[];for(let n=lo+1;n<hi;n++)if(!nums.includes(n))miss.push(n);
  const unn=L.filter(x=>!x.no).length;return {R,L,prog,tot,left:Math.round((REV_LIM-tot)*100)/100,miss:miss.length>unn?miss:[],unn,y}}
@@ -361,7 +361,7 @@ function revHtml(){const X=revCalc();if(!X)return '';const pc=Math.min(100,X.tot
  <div><b>${eur(X.R.v)}</b><span>Rivilė iki ${esc(X.R.to)}${X.R.last?` (iki LAB${X.y.slice(2)}/${String(X.R.last).padStart(3,'0')})`:''}</span></div><div><b>${eur(X.prog)}</b><span>Programoje išrašyta po ${esc(X.R.to)} (${X.L.length} sąsk.)</span></div></div>
  <div class="lbar" style="margin:2px 0 4px"><div style="width:${pc}%;background:${over?'var(--red)':warn?'#e0a100':'var(--ac)'}"></div></div>
  ${X.miss.length?`<p class="red" style="margin:6px 0">Programoje nėra Rivilės sąskaitų: ${X.miss.map(n=>'LAB'+X.y.slice(2)+'/'+String(n).padStart(3,'0')).join(', ')}. ${X.unn?`${X.unn} programos sąskaita(-os) be Rivilės numerio, todėl gali būti, kad viena iš jų yra minėta. `:''}Trūkstamų sumos neįskaičiuotos – patikslinkite su Žaneta arba įveskite „Sąskaitos klinikoms → Įvesti sąskaitą be darbų“.</p>`:''}
- <p class="cap">Riba skaičiuojama pagal sąskaitų išrašymo datą, ne pagal apmokėjimą. Grynųjų sąskaitos (ne Rivilėje) neįskaičiuotos. Ar į ribą įeina kitos pajamos (pvz. subsidijos), patikslinkite su buhaltere.
+ <p class="cap">Riba skaičiuojama pagal sąskaitų išrašymo datą, ne pagal apmokėjimą. Įskaičiuotos ir sąskaitos per kasą (grynieji). Ar į ribą įeina kitos pajamos (pvz. subsidijos), patikslinkite su buhaltere.
  <a href="#" onclick="revEdit();return false">Atnaujinti Rivilės sumą</a></p>`}
 function revEdit(){const R=(db.fin&&db.fin.riv)||{to:today(),v:0},d=$('#dlg');
  d.innerHTML=`<h3>Rivilės pardavimai per metus</h3><p class="note" style="margin-top:-6px">Iš Rivilės ataskaitos „Pardavimo operacijos“: galutinė suma ir paskutinė data. Programoje išrašytos sąskaitos po šios datos bus pridėtos automatiškai.</p>
@@ -1849,7 +1849,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-08l';
+const ADMV='2026-12-09a';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
