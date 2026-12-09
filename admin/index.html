@@ -99,7 +99,7 @@ header{flex-wrap:wrap;row-gap:0}#tabs{flex:1 1 auto}#tabs button.ng{font-size:15
 .hatt{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px}
 .hatt>div{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card)}
 .hatt>div>b{font-size:26px;min-width:34px}.hatt span{font-size:14px;line-height:1.35}
-.hatt .hr{border-color:var(--red)}.hatt .hr>b{color:var(--red)}.hatt .ha>b{color:#b45309}.hatt .hb>b{color:#1d4ed8}
+.hatt .xr{border-color:var(--red)}.hatt .xr>b{color:var(--red)}.hatt .xa>b{color:#b45309}.hatt .xb>b{color:#1d4ed8}
 .hkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
 .hk{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .hk>span{font-size:13px;color:var(--mu)}.hk>b{font-size:24px}.hk>small{font-size:13px;color:var(--mu)}
@@ -1854,7 +1854,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-09f';
+const ADMV='2026-12-09g';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2698,11 +2698,11 @@ function homePay(wk){const I=apInd(),out=[];
  out.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
  const td=today(),soon=out.filter(x=>x.d&&x.d>=td&&x.d<=wk),od=out.filter(x=>x.d&&x.d<td);return {all:out,soon,od,sum:rnd(soon.reduce((s,x)=>s+x.v,0)),osum:rnd(od.reduce((s,x)=>s+x.v,0))}}
 function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
- const att=[[H.L.length,'Vėluoja','darbai po termino',"hGo('orders',\"ocard='late'\")",'hr'],
-  [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders',\"ocard='today'\")",'ha'],
-  [H.D.length,'Atlikta, be sąskaitos','išrašyti klinikoms',"hGo('bill')",'hb'],
-  [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hGo('ap')",'hn'],
-  [hSafe(chkCount)||0,'Patikra','neatitikimai duomenyse',"hGo('chk')",'hn']].filter(x=>x[0]>0);
+ const att=[[H.L.length,'Vėluoja','darbai po termino',"hGo('orders',\"ocard='late'\")",'xr'],
+  [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders',\"ocard='today'\")",'xa'],
+  [H.D.length,'Atlikta, be sąskaitos','išrašyti klinikoms',"hGo('bill')",'xb'],
+  [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hGo('ap')",'xn'],
+  [hSafe(chkCount)||0,'Patikra','neatitikimai duomenyse',"hGo('chk')",'xn']].filter(x=>x[0]>0);
  /* Bankas */
  const B=hSafe(()=>{const t=(db.bank.tx||[]).reduce((m,x)=>x.d>m?x.d:m,'');return t?bankBalAt(t):null});
  /* Klinikos skolingos */

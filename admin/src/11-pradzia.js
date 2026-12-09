@@ -17,11 +17,11 @@ function homePay(wk){const I=apInd(),out=[];
  out.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
  const td=today(),soon=out.filter(x=>x.d&&x.d>=td&&x.d<=wk),od=out.filter(x=>x.d&&x.d<td);return {all:out,soon,od,sum:rnd(soon.reduce((s,x)=>s+x.v,0)),osum:rnd(od.reduce((s,x)=>s+x.v,0))}}
 function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
- const att=[[H.L.length,'Vėluoja','darbai po termino',"hGo('orders',\"ocard='late'\")",'hr'],
-  [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders',\"ocard='today'\")",'ha'],
-  [H.D.length,'Atlikta, be sąskaitos','išrašyti klinikoms',"hGo('bill')",'hb'],
-  [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hGo('ap')",'hn'],
-  [hSafe(chkCount)||0,'Patikra','neatitikimai duomenyse',"hGo('chk')",'hn']].filter(x=>x[0]>0);
+ const att=[[H.L.length,'Vėluoja','darbai po termino',"hGo('orders',\"ocard='late'\")",'xr'],
+  [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders',\"ocard='today'\")",'xa'],
+  [H.D.length,'Atlikta, be sąskaitos','išrašyti klinikoms',"hGo('bill')",'xb'],
+  [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hGo('ap')",'xn'],
+  [hSafe(chkCount)||0,'Patikra','neatitikimai duomenyse',"hGo('chk')",'xn']].filter(x=>x[0]>0);
  /* Bankas */
  const B=hSafe(()=>{const t=(db.bank.tx||[]).reduce((m,x)=>x.d>m?x.d:m,'');return t?bankBalAt(t):null});
  /* Klinikos skolingos */
