@@ -95,9 +95,24 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 @media(max-width:640px){header{flex-wrap:wrap}header h1{flex:1 1 auto}#tabs{order:3;flex:1 1 100%}}
 .qs{display:flex;gap:3px;align-items:center}.qs input{text-align:center;min-width:0;width:100%;padding:6px 2px}.it .qs button,.qs button{flex:none;width:34px;height:36px;padding:0;font-size:18px;line-height:1}@media(max-width:640px){.it .qs button{width:40px;height:44px}.qs input{height:44px}}
 header{flex-wrap:wrap;row-gap:0}#tabs{flex:1 1 auto}#tabs button.ng{font-size:15px;padding:8px 14px}#sub{order:9;flex:1 1 100%;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:2px -16px -8px;padding:0 16px;border-top:1px solid var(--bd);background:var(--bg)}#sub[hidden]{display:none}#sub button{background:none;color:var(--mu);border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px 12px;font-weight:600;white-space:nowrap;flex:none;font-size:14px}#sub button.on{color:var(--ac);border-color:var(--ac)}#sub button:hover,#tabs button:hover{color:var(--tx)}@media(max-width:1440px){#sub{margin:2px -10px -8px;padding:0 10px}}@media(max-width:640px){#sub{margin:4px -12px -10px;padding:0 12px}}
+.hhd h2{margin:0 0 12px;font-size:20px}
+.hatt{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px}
+.hatt>div{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card)}
+.hatt>div>b{font-size:26px;min-width:34px}.hatt span{font-size:14px;line-height:1.35}
+.hatt .hr{border-color:var(--red)}.hatt .hr>b{color:var(--red)}.hatt .ha>b{color:#b45309}.hatt .hb>b{color:#1d4ed8}
+.hkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}
+.hk{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.hk>span{font-size:13px;color:var(--mu)}.hk>b{font-size:24px}.hk>small{font-size:13px;color:var(--mu)}
+.hcols{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin-bottom:14px}.hcols>.hsec{flex:1 1 520px;min-width:0}.hcols>.hsec+.hsec{flex:1 1 360px}
+.hsec{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:14px}.hcols .hsec{margin-bottom:0}
+.hst{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.hst h3{margin:0;font-size:16px}.hst a{font-size:14px;color:var(--ac)}
+.hpl>div{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-top:1px solid var(--bd);font-size:14px}.hpl>div:hover,.hsec tr.clk:hover{background:var(--bg)}
+.hch{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;font-size:13px;color:var(--mu)}.hch span{background:var(--bg);padding:5px 10px;border-radius:8px}
+#gsr{width:220px;max-width:40vw;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px}
+@media(max-width:640px){#gsr{width:120px}}
 </style></head><body>
 <header><h1>Žavimeta</h1><nav id="tabs" aria-label="Skyriai"></nav>
-<div class="hr"><button class="g" id="cloudb" onclick="cloudDlg()">☁ …</button>
+<div class="hr"><input id="gsr" class="adm" type="search" placeholder="Ieškoti: pacientas, LAB nr., tiekėjas, suma" aria-label="Paieška" onkeydown="if(event.key=='Enter')gSearch(this.value)" onsearch="gSearch(this.value)"><button class="g" id="cloudb" onclick="cloudDlg()">☁ …</button>
 <span class="mw adm"><button class="g" id="menub" onclick="menuTog(event)" aria-haspopup="true" aria-expanded="false">☰ Meniu</button>
 <div id="menu" class="menu" hidden role="menu">
 <button role="menuitem" onclick="menuTog();settings()">⚙ Nustatymai<small>laboratorija, šis kompiuteris, peržiūros prieiga, pakeitimų žurnalas</small></button>
@@ -147,7 +162,7 @@ const late=o=>{if(o.invoiceId||done(o.status)||!o.due)return false;const td=toda
 let LATEN=-1;if(!/jsdom/.test(navigator.userAgent))setInterval(()=>{try{const n=(db.orders||[]).filter(late).length;if(LATEN<0){LATEN=n;return}if(n!=LATEN){LATEN=n;const a=document.activeElement;if(!document.querySelector('dialog[open]')&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}}catch(e){}},60000);
 const monthList=m=>db.orders.filter(o=>done(o.status)&&(o.doneAt||'').slice(0,7)==m);
 const applySt=(o,v)=>{o.status=v;if(done(v))o.doneAt=o.doneAt||today();else delete o.doneAt};
-let ipay='inv',isub='',tab='orders',q='',fs='',rm=today().slice(0,7),ic='',im='',sel=new Set(),aq='',acard='';
+let ipay='inv',isub='',tab='home',q='',fs='',rm=today().slice(0,7),ic='',im='',sel=new Set(),aq='',acard='';
 let af={t:'',c:'',s:'',m:'',i:'',q:'',p:''};
 
 /* Kiekvienai klinikai sava raidė, kuri nesikartoja */
@@ -252,20 +267,20 @@ function autoAdvance(){const td=today();let n=0;
  db.orders.forEach(o=>{if(o.invoiceId||!labSt(o.status)||!o.stage||o.stage==STG.DEL||!o.due||o.due>=td)return;
   finishStage(o,o.due);o.hist[o.hist.length-1].auto=true;n++});
  if(n)save();return n}
-const NAVG=['Gamyba','Klinikos','Pinigai'];let NAVT=[];
+const NAVG=['Pradžia','Darbai','Sąskaitos klinikoms','Mokėjimai','Dalininkai','Ataskaitos'];let NAVT=[];
 function navGo(k){const T=NAVT[k]||[];let t=T[0];try{const L=JSON.parse(localStorage.getItem('dentlab.nav')||'{}');if(T.includes(L[k]))t=L[k]}catch(e){}if(t){tab=t;render()}}
 function render(){
  refLoad();autoAdvance();
  {const h=$('header h1'),v=dev().role=='view';h.innerHTML=(CL.mode=='tech'?esc((CL.me||{}).name||'Mano užsakymai'):'Žavimeta')+(CL.mode=='view'?' <small class="red">· peržiūra: pakeitimai neišsaugomi</small>':'')+(v?' <small class="red" title="Čia įvesti pakeitimai nepateks į pagrindinį kompiuterį ir dings atkuriant kopiją. Keisti: ☰ Meniu → Nustatymai.">· peržiūros kompiuteris</small>':'')}
- const TM=CL.mode=='tech',TB=TM?[['orders','Užsakymai'],['techs','Kalendorius'],['mine','Mano darbai']]:[['orders','Užsakymai','Gaminami ir atlikti, dar neišrašyti darbai'],['techs','Technikai','Darbų srautas: kas kur yra, kas liko padaryti, kalendorius ir krūvis'],['plan','Mėnesio planas','Kiekvieno dalininko (su darbuotojais) mėnesio planas, prognozė ir nuostolio riba'],['rep','Gamybos ataskaitos','Mėnesio ataskaitos klinikoms, gamyba, darbuotojų plokštelės'],['all','Darbų bazė','Visi darbai su filtrais'],'|',['bill','Išrašymas','Atliktų darbų sąrašai klinikoms ir jų užfiksavimas'],['arch','Sąskaitos klinikoms','Išrašytos sąskaitos klinikoms ir jų apmokėjimai'],['clients','Klientai'],['prices','Kainynas'],'|',['fin','Dalininkai','Kiek pinigų turi kiekvienas dalininkas ir kiek jam liks'],['inc','Pajamos','Kiek gavome, iš ko ir kas dar skolingas; 300 000 € riba'],['exp','Išlaidos','Kiek išleidome, kam ir kieno; kuras, Telia, maitinimas'],['ap','Tiekėjų sąskaitos','Ką ir iki kada mokėti tiekėjams; eksportas Žanetai'],['bank','Bankas','Banko išrašų įkėlimas ir operacijų priskyrimas'],['chk','Patikra'+(()=>{try{const n=chkCount();return n?' <b class="red">'+n+'</b>':' ✓'}catch(e){return ''}})(),'Duomenų patikra: neatitikimai ir ką sutvarkyti']];
- if(!TB.some(x=>Array.isArray(x)&&x[0]==tab))tab='orders';document.body.classList.toggle('techm',TM);
+ const TM=CL.mode=='tech',TB=TM?[['orders','Užsakymai'],['techs','Kalendorius'],['mine','Mano darbai']]:[['home','Pradžia','Kas šiandien svarbu: vėluojantys darbai, ką išrašyti, ką mokėti, pinigai'],'|',['orders','Užsakymai','Gaminami ir atlikti, dar neišrašyti darbai'],['techs','Gamyba ir kalendorius','Darbų srautas: kas kur yra, kas liko padaryti, kalendorius ir krūvis'],['plan','Mėnesio planas','Kiekvieno dalininko (su darbuotojais) mėnesio planas, prognozė ir nuostolio riba'],'|',['bill','Išrašyti','Atliktų darbų sąrašai klinikoms ir jų užfiksavimas'],['arch','Išrašytos ir apmokėjimai','Išrašytos sąskaitos klinikoms ir jų apmokėjimai'],['clients','Klientai'],['prices','Kainynas'],'|',['ap','Mokėti tiekėjams','Ką ir iki kada mokėti tiekėjams; eksportas Žanetai'],['bank','Bankas','Banko išrašų įkėlimas ir operacijų priskyrimas'],['exp','Išlaidos','Kiek išleidome, kam ir kieno; kuras, Telia, maitinimas'],'|',['fin','Balansas','Kiek pinigų turi kiekvienas dalininkas ir kiek jam liks'],['inc','Pajamos ir 300 000 €','Kiek gavome, iš ko ir kas dar skolingas; 300 000 € riba'],'|',['rep','Gamybos ataskaitos','Mėnesio ataskaitos klinikoms, gamyba, darbuotojų plokštelės'],['all','Darbų bazė','Visi darbai su filtrais'],['chk','Patikra'+(()=>{try{const n=chkCount();return n?' <b class="red">'+n+'</b>':' ✓'}catch(e){return ''}})(),'Duomenų patikra: neatitikimai ir ką sutvarkyti']];
+ if(!TM&&tab=='find'&&!gq)tab='home';if(!TB.some(x=>Array.isArray(x)&&x[0]==tab)&&!(tab=='find'&&!TM))tab=TM?'orders':'home';document.body.classList.toggle('techm',TM);
  {const isB=x=>Array.isArray(x),G=[];if(TM)G.push(['',TB.filter(isB)]);else{let c=null;TB.forEach(x=>{if(x=='|'){c=null;return}if(typeof x=='string')return;if(!c){c=[NAVG[G.length]||'',[]];G.push(c)}c[1].push(x)})}
-  const gi=Math.max(0,G.findIndex(g=>g[1].some(x=>x[0]==tab))),btn=x=>`<button class="${tab==x[0]?'on':''}" ${x[2]?`title="${x[2]}"`:''} onclick="tab='${x[0]}';render()">${x[1]}</button>`;
-  try{const L=JSON.parse(localStorage.getItem('dentlab.nav')||'{}');if(L[gi]!=tab){L[gi]=tab;localStorage.setItem('dentlab.nav',JSON.stringify(L))}}catch(e){}
+  const gi=tab=='find'?-1:Math.max(0,G.findIndex(g=>g[1].some(x=>x[0]==tab))),btn=x=>`<button class="${tab==x[0]?'on':''}" ${x[2]?`title="${x[2]}"`:''} onclick="tab='${x[0]}';render()">${x[1]}</button>`;
+  try{const L=JSON.parse(localStorage.getItem('dentlab.nav')||'{}');if(gi>=0&&L[gi]!=tab){L[gi]=tab;localStorage.setItem('dentlab.nav',JSON.stringify(L))}}catch(e){}
   if(TM){$('#tabs').innerHTML=G[0][1].map(btn).join('');$('#sub').innerHTML='';$('#sub').hidden=true}
-  else{$('#tabs').innerHTML=G.map((g,k)=>{const badge=g[1].map(x=>(x[1].match(/<b class="red">.*?<\/b>/)||[''])[0]).join('');return `<button class="ng${k==gi?' on':''}" title="${g[1].map(x=>x[1].replace(/<[^>]+>/g,'').trim()).join(' · ')}" onclick="navGo(${k})">${g[0]}${badge?' '+badge:''}</button>`}).join('');$('#sub').hidden=false;$('#sub').innerHTML=G[gi][1].map(btn).join('');NAVT=G.map(g=>g[1].map(x=>x[0]))}
+  else{$('#tabs').innerHTML=G.map((g,k)=>{const badge=g[1].map(x=>(x[1].match(/<b class="red">.*?<\/b>/)||[''])[0]).join('');return `<button class="ng${k==gi?' on':''}" title="${g[1].map(x=>x[1].replace(/<[^>]+>/g,'').trim()).join(' · ')}" onclick="navGo(${k})">${g[0]}${badge?' '+badge:''}</button>`}).join('');const one=tab=='find'||G[gi][1].length<2;$('#sub').hidden=one;$('#sub').innerHTML=one?'':G[gi][1].map(btn).join('');NAVT=G.map(g=>g[1].map(x=>x[0]))}
   {const b=$('#sub .on');if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'nearest'})}}
- $('#main').innerHTML=(TM?'':refBanner())+{orders:vOrders,techs:vTechs,bill:vBill,arch:vArch,all:vAll,clients:vClients,prices:vPrices,rep:vRep,plan:planHtml,fin:vFin,inc:vInc,ap:vAp,exp:vExp,bank:vBank,mine:vMine,chk:vChk}[tab]();
+ $('#main').innerHTML=(TM?'':refBanner())+{orders:vOrders,techs:vTechs,bill:vBill,arch:vArch,all:vAll,clients:vClients,prices:vPrices,rep:vRep,plan:planHtml,fin:vFin,inc:vInc,ap:vAp,exp:vExp,bank:vBank,mine:vMine,chk:vChk,home:vHome,find:vFind}[tab]();
  fitWraps();
 }
 /* Didelės lentelės užpildo likusį ekrano aukštį, kad slinkties juosta visada matoma */
@@ -1839,7 +1854,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-09d';
+const ADMV='2026-12-09e';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2664,6 +2679,69 @@ document.addEventListener('keydown',e=>{const m=$('#menu');if(e.key=='Escape'&&m
 /* Atidarius per darbalaukio nuorodą (atskiras langas be skirtukų), langas išplečiamas per visą ekraną */
 (function(){try{if(window.toolbar&&window.toolbar.visible===false&&window.outerWidth<screen.availWidth-40){window.moveTo(screen.availLeft||0,screen.availTop||0);window.resizeTo(screen.availWidth,screen.availHeight)}}catch(e){}})();
 seedBank();render();
+
+/* ---- Pradžia: kas šiandien svarbu (vienas lapas) ir paieška per visus duomenis ----
+   Šiame faile – tik funkcijos ir var (jis surenkamas po paleidimo kodo, todėl const/let čia negalima). */
+var gq='';
+function hGo(t,pre){if(pre)eval(pre);tab=t;render();scrollTo(0,0)}
+function hSafe(f){try{return f()}catch(e){console.warn('Pradžia',e);return ''}}
+function homeData(){
+ const td=today(),tm=dstr(new Date(Date.now()+864e5)),wk=dstr(new Date(Date.now()+7*864e5));
+ const A=db.orders.filter(o=>!o.invoiceId);
+ const L=A.filter(late),T=A.filter(o=>labSt(o.status)&&o.due==td&&!late(o)),D=A.filter(o=>done(o.status));
+ const W=A.filter(o=>!done(o.status)&&o.status!='Pas kliniką'&&o.due&&o.due<=tm).sort((a,b)=>{const x=(a.due||'')+(hSafe(()=>dueHM(a))||'99'),y=(b.due||'')+(hSafe(()=>dueHM(b))||'99');return x<y?-1:x>y?1:0});
+ const apNs=(db.ap||[]).filter(a=>!a.open&&!a.paid&&a.sp=='man'&&!Object.keys(a.split||{}).length);
+ return {td,tm,wk,A,L,T,D,W,apNs}}
+function homePay(wk){const I=apInd(),out=[];
+ (db.ap||[]).filter(a=>!a.paid&&!a.inst&&!a.noDebt&&(!a.open||apOpenOk(a,I))).forEach(a=>out.push({d:a.due||'',l:String(a.sup).replace(/["„“]/g,'')+(a.open?'':' '+(a.no||'')),v:+a.total||0,go:`apEdit('${a.id}')`}));
+ hSafe(()=>plannedRows().filter(x=>!x.paid).forEach(x=>out.push({d:x.due,l:x.l,v:x.v,go:"hGo('fin')"})));
+ out.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
+ const soon=out.filter(x=>x.d&&x.d<=wk);return {all:out,soon,sum:rnd(soon.reduce((s,x)=>s+x.v,0))}}
+function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
+ const att=[[H.L.length,'Vėluoja','darbai po termino',"hGo('orders',\"ocard='late'\")",'hr'],
+  [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders',\"ocard='today'\")",'ha'],
+  [H.D.length,'Atlikta, be sąskaitos','išrašyti klinikoms',"hGo('bill')",'hb'],
+  [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hGo('ap')",'hn'],
+  [hSafe(chkCount)||0,'Patikra','neatitikimai duomenyse',"hGo('chk')",'hn']].filter(x=>x[0]>0);
+ /* Bankas */
+ const B=hSafe(()=>{const t=(db.bank.tx||[]).reduce((m,x)=>x.d>m?x.d:m,'');return t?bankBalAt(t):null});
+ /* Klinikos skolingos */
+ const U=db.invoices.filter(i=>!i.paid),us=rnd(U.reduce((s,i)=>s+invTot(i),0)),d60=dstr(new Date(Date.now()-60*864e5)),uo=rnd(U.filter(i=>(i.date||'')<d60).reduce((s,i)=>s+invTot(i),0));
+ const P=hSafe(()=>homePay(H.wk))||{all:[],soon:[],sum:0};
+ const Lm=hSafe(()=>limData(y)),lim=300000;
+ const card=(lbl,val,sub,go,cls)=>`<div class="hk clk" onclick="${go}"><span>${lbl}</span><b class="${cls||''}">${val}</b><small>${sub||''}</small></div>`;
+ const bal=hSafe(()=>ZAN_BAL[balStart]?balCalc(m):null);
+ return `<div class="hhd"><h2>${['Sekmadienis','Pirmadienis','Antradienis','Trečiadienis','Ketvirtadienis','Penktadienis','Šeštadienis'][new Date().getDay()]}, ${esc(td)}</h2></div>
+ ${att.length?`<div class="hatt">${att.map(([n,l,s,go,c])=>`<div class="clk ${c}" onclick="${go}"><b>${n}</b><span><b>${l}</b><br>${esc(s)}</span></div>`).join('')}</div>`:`<p class="note" style="margin:0 0 14px">✓ Šiandien skubių darbų nėra.</p>`}
+ <div class="hkp">
+ ${card('Banko likutis',B?eur(B.v):'—',B?esc(B.d)+((db.bank.tx||[]).some(t=>t.man&&t.d>=B.d)?' · su rankiniu būdu įvestomis':''):'banko išrašas neįkeltas',"hGo('bank')")}
+ ${card('Klinikos skolingos',eur(us),uo?`<span class="red">senesnės nei 60 d.: ${eur(uo)}</span>`:U.length+' sąskaitos',"hGo('arch',\"acard='n'\")")}
+ ${card('Mokėti per 7 dienas',eur(P.sum),(P.soon.some(x=>x.d<td)?'su pradelstais · ':'')+(B?'po mokėjimų liks '+eur(rnd(B.v-P.sum)):''),"hGo('ap')",B&&B.v-P.sum<0?'red':'')}
+ ${Lm?card(`Pajamos ${y} m. iš 300 000 €`,eur(Lm.now),`liko ${eur(lim-Lm.now)} · prognozė ${eur(Lm.exp)}`+`<span class="pbar" style="display:block;margin:6px 0 0"><span style="width:${Math.min(100,Lm.now/lim*100).toFixed(1)}%;background:${Lm.exp>lim?'var(--red)':'var(--ac)'}"></span></span>`,"hGo('inc')",Lm.exp>lim?'red':''):''}
+ </div>
+ <div class="hcols">
+ <section class="hsec"><div class="hst"><h3>Darbai iki rytojaus</h3><a href="#" onclick="hGo('orders');return false">Visi darbai</a></div>
+ ${H.W.length?`<div class="wrap"><table><tr><th>Terminas</th><th>Klientas</th><th>Pacientas</th><th>Darbai</th><th>Technikas</th><th>Būsena</th></tr>
+ ${H.W.slice(0,12).map(o=>`<tr class="clk" onclick="editOrder('${o.id}')"><td class="nw ${late(o)?'red':''}"><b>${o.due<td?'Vėluoja':o.due==td?'Šiandien':'Rytoj'}</b>${o.due==td?' '+esc(hSafe(()=>dueHM(o))||''):''}</td><td class="w">${esc(cno(o))}</td><td class="w">${esc(o.patient||'')}</td><td class="tx">${esc(worksTxt(o))}</td><td class="nw">${esc(tn(o.techId))}</td><td class="nw">${esc(o.status||'')}</td></tr>`).join('')}</table></div>${H.W.length>12?`<p class="note">Ir dar ${H.W.length-12}.</p>`:''}`:'<p class="note">Darbų su terminu iki rytojaus nėra.</p>'}
+ <p class="hch"><span>Laboratorijoje: ${H.A.filter(o=>labSt(o.status)).length}</span><span>Pas kliniką: ${H.A.filter(o=>o.status=='Pas kliniką').length}</span></p>
+ </section>
+ <section class="hsec"><div class="hst"><h3>Artimiausi mokėjimai</h3><a href="#" onclick="hGo('ap');return false">Visi</a></div>
+ ${P.all.length?`<div class="hpl">${P.all.slice(0,9).map(x=>`<div class="clk" onclick="${x.go}"><span><b class="${x.d&&x.d<td?'red':''}">${x.d?esc(x.d.slice(5)):'be termino'}</b> · ${esc(x.l)}</span><span class="nw">${eur(x.v)}</span></div>`).join('')}</div>`:'<p class="note">Neapmokėtų sąskaitų nėra.</p>'}
+ </section></div>
+ ${bal&&bal.lik?`<section class="hsec"><div class="hst"><h3>Dalininkų likutis, ${esc(mLabel(m))}</h3><a href="#" onclick="hGo('fin');return false">Balansas ir detalės</a></div>
+ <div class="hkp">${BAL_P.map(n=>`<div class="hk clk" onclick="hGo('fin')"><span>${esc(n)}</span><b class="${bal.lik[n]<0?'red':''}">${eur(bal.lik[n])}</b><small>balansas ${eur(bal.bal[n])} − 32 % ${eur(bal.pct[n])}</small></div>`).join('')}</div></section>`:''}`}
+/* Paieška: užsakymai, sąskaitos klinikoms, tiekėjų sąskaitos, banko operacijos */
+function gSearch(v){gq=String(v||'').trim();if(gq.length<2)return;tab='find';render()}
+function vFind(){const k=nz(gq),num=+gq.replace(/\s/g,'').replace(',','.');const isN=/^-?[\d\s]+([.,]\d{1,2})?$/.test(gq.trim())&&num>0;
+ const hit=s=>nz(s).includes(k),amt=v=>isN&&Math.abs(Math.abs(+v||0)-num)<0.005;
+ const O=db.orders.filter(o=>hit([o.num,o.patient,cno(o),worksTxt(o)].join(' '))),I=db.invoices.filter(i=>hit([i.no,i.rivNo,cni(i)].join(' '))||amt(invTot(i))),
+  AP=(db.ap||[]).filter(a=>hit([a.sup,a.no,a.note].join(' '))||amt(a.total)),T=(db.bank.tx||[]).filter(t=>hit([t.cp,t.r].join(' '))||amt(t.a));
+ const n=O.length+I.length+AP.length+T.length,blk=(t,L,h,row)=>L.length?`<h3 style="margin:18px 0 8px">${t} (${L.length})</h3><div class="wrap"><table><tr>${h}</tr>${L.slice(0,30).map(row).join('')}</table></div>${L.length>30?'<p class="note">Rodoma 30 – patikslinkite paiešką.</p>':''}`:'';
+ return `<h2 style="margin:0 0 4px">Paieška: „${esc(gq)}“</h2><p class="note" style="margin:0 0 8px">${n?'Rasta: '+n+'. Paspauskite eilutę – atsidarys.':'Nieko nerasta.'}</p>
+ ${blk('Užsakymai',O.sort((a,b)=>(b.date||'')>(a.date||'')?1:-1),'<th>Nr.</th><th>Data</th><th>Klientas</th><th>Pacientas</th><th>Darbai</th><th>Technikas</th><th>Būsena</th>',o=>`<tr class="clk" onclick="${o.invoiceId?'showOrder':'editOrder'}('${o.id}')"><td class="nw">${esc(o.num||'')}</td><td class="nw">${esc(o.date||'')}</td><td class="w">${esc(cno(o))}</td><td class="w">${esc(o.patient||'')}</td><td class="tx">${esc(worksTxt(o))}</td><td class="nw">${esc(tn(o.techId))}</td><td class="nw">${o.invoiceId?'sąskaitoje':esc(o.status||'')}</td></tr>`)}
+ ${blk('Sąskaitos klinikoms',I.sort((a,b)=>(b.date||'')>(a.date||'')?1:-1),'<th>Nr.</th><th>Data</th><th>Klientas</th><th class="r">Suma</th><th>Apmokėta</th>',i=>`<tr class="clk" onclick="openInv('${i.id}')"><td class="nw">${esc(i.rivNo||i.no||'')}</td><td class="nw">${esc(i.date||'')}</td><td class="w">${esc(cni(i))}</td><td class="r nw">${eur(invTot(i))}</td><td class="nw">${i.paid?esc(i.paidAt||'taip'):'<b class="red">ne</b>'}</td></tr>`)}
+ ${blk('Tiekėjų sąskaitos',AP.sort((a,b)=>(b.date||'')>(a.date||'')?1:-1),'<th>Tiekėjas</th><th>Nr.</th><th>Data</th><th class="r">Suma</th><th>Būsena</th>',a=>`<tr class="clk" onclick="apEdit('${a.id}')"><td class="w">${esc(a.sup||'')}</td><td class="nw">${esc(a.no||'')}</td><td class="nw">${esc(a.date||'')}</td><td class="r nw">${eur(a.total)}</td><td class="nw">${a.paid?'apmokėta '+esc(a.paidAt||''):a.inst?'išsimokėjimas':'<b>neapmokėta</b>'+(a.due?' iki '+esc(a.due):'')}</td></tr>`)}
+ ${blk('Banko operacijos',T.sort((a,b)=>b.d>a.d?1:-1),'<th>Data</th><th>Kam / iš ko</th><th>Paskirtis</th><th class="r">Suma</th><th>Rūšis</th>',t=>`<tr class="clk" onclick="bkEdit('${esc(t.k)}')"><td class="nw">${esc(t.d)}</td><td class="w">${esc(t.cp||'')}</td><td class="tx">${esc((t.r||'').slice(0,90))}</td><td class="r nw ${t.a>0?'grn':''}">${eur(t.a)}</td><td class="nw">${esc((bkRule(t)||{cat:'Nepriskirta'}).cat)}</td></tr>`)}`}
 </script><script type="module">
 const V='10.12.2',U='https://www.gstatic.com/firebasejs/'+V+'/';
 try{
