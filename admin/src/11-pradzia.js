@@ -12,8 +12,8 @@ function homeData(){
  const apNs=(db.ap||[]).filter(a=>!a.open&&!a.paid&&a.sp=='man'&&!Object.keys(a.split||{}).length);
  return {td,tm,wk,A,L,T,D,W,apNs}}
 function homePay(wk){const I=apInd(),out=[];
- (db.ap||[]).filter(a=>!a.paid&&!a.inst&&!a.noDebt&&(!a.open||apOpenOk(a,I))).forEach(a=>out.push({d:a.due||'',l:String(a.sup).replace(/["„“]/g,'')+(a.open?'':' '+(a.no||'')),v:+a.total||0,go:`apEdit('${a.id}')`}));
- hSafe(()=>plannedRows().filter(x=>!x.paid).forEach(x=>out.push({d:x.due,l:x.l,v:x.v,go:"hGo('fin')"})));
+ (db.ap||[]).filter(a=>!a.paid&&!a.inst&&!a.noDebt&&(!a.open||apOpenOk(a,I))).forEach(a=>out.push({d:a.due||'',l:String(a.sup).replace(/["„“]/g,'')+(a.open?'':' '+(a.no||'')),v:+a.total||0,go:`apEdit('${a.id}')`,ap:a}));
+ hSafe(()=>plannedRows().filter(x=>!x.paid).forEach(x=>out.push({d:x.due,l:x.l,v:x.v,go:"hGo('fin')",pl:x})));
  out.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
  const td=today(),soon=out.filter(x=>x.d&&x.d>=td&&x.d<=wk),od=out.filter(x=>x.d&&x.d<td);return {all:out,soon,od,sum:rnd(soon.reduce((s,x)=>s+x.v,0)),osum:rnd(od.reduce((s,x)=>s+x.v,0))}}
 function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
@@ -44,8 +44,7 @@ function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
  ${H.W.slice(0,12).map(o=>`<tr class="clk" onclick="editOrder('${o.id}')"><td class="nw ${late(o)?'red':''}"><b>${late(o)?'Vėluoja':o.due==td?'Šiandien':'Rytoj'}</b>${o.due==td?' '+esc(hSafe(()=>dueHM(o))||''):''}</td><td class="w">${esc(cno(o))}</td><td class="w">${esc(o.patient||'')}</td><td class="tx">${esc(worksTxt(o))}</td><td class="nw">${esc(tn(o.techId))}</td><td class="nw">${esc(o.status||'')}</td></tr>`).join('')}</table></div>${H.W.length>12?`<p class="note">Ir dar ${H.W.length-12}.</p>`:''}`:'<p class="note">Darbų su terminu iki rytojaus nėra.</p>'}
  <p class="hch"><span>Laboratorijoje: ${H.A.filter(o=>labSt(o.status)).length}</span><span>Pas kliniką: ${H.A.filter(o=>o.status=='Pas kliniką').length}</span></p>
  </section>
- <section class="hsec"><div class="hst"><h3>Artimiausi mokėjimai</h3><a href="#" onclick="hGo('ap');return false">Visi</a></div>
- ${P.all.length?`<div class="hpl">${P.all.filter(x=>!x.d||x.d>=td).slice(0,9).map(x=>`<div class="clk" onclick="${x.go}"><span><b class="${x.d&&x.d<td?'red':''}">${x.d?esc(x.d.slice(5)):'be termino'}</b> · ${esc(x.l)}</span><span class="nw">${eur(x.v)}</span></div>`).join('')}</div>${P.od.length?`<p class="note red clk" style="margin:8px 0 0" onclick="hGo('ap')">Pradelsta: ${P.od.length} sąsk., ${eur(P.osum)} – seniausia nuo ${esc(P.od[0].d)}</p>`:''}`:'<p class="note">Neapmokėtų sąskaitų nėra.</p>'}
+ ${hSafe(()=>hPaySec(B))}
  </section></div>
  ${bal&&bal.lik?`<section class="hsec"><div class="hst"><h3>Dalininkų likutis, ${esc(mLabel(m))}</h3><a href="#" onclick="hGo('fin');return false">Balansas ir detalės</a></div>
  <div class="hkp">${BAL_P.map(n=>`<div class="hk clk" onclick="hGo('fin')"><span>${esc(n)}</span><b class="${bal.lik[n]<0?'red':''}">${eur(bal.lik[n])}</b><small>balansas ${eur(bal.bal[n])} − 32 % ${eur(bal.pct[n])}</small></div>`).join('')}</div></section>`:''}`}
@@ -61,3 +60,25 @@ function vFind(){const k=nz(gq),num=+gq.replace(/\s/g,'').replace(',','.');const
  ${blk('Sąskaitos klinikoms',I.sort((a,b)=>(b.date||'')>(a.date||'')?1:-1),'<th>Nr.</th><th>Data</th><th>Klientas</th><th class="r">Suma</th><th>Apmokėta</th>',i=>`<tr class="clk" onclick="openInv('${i.id}')"><td class="nw">${esc(i.rivNo||i.no||'')}</td><td class="nw">${esc(i.date||'')}</td><td class="w">${esc(cni(i))}</td><td class="r nw">${eur(invTot(i))}</td><td class="nw">${i.paid?esc(i.paidAt||'taip'):'<b class="red">ne</b>'}</td></tr>`)}
  ${blk('Tiekėjų sąskaitos',AP.sort((a,b)=>(b.date||'')>(a.date||'')?1:-1),'<th>Tiekėjas</th><th>Nr.</th><th>Data</th><th class="r">Suma</th><th>Būsena</th>',a=>`<tr class="clk" onclick="apEdit('${a.id}')"><td class="w">${esc(a.sup||'')}</td><td class="nw">${esc(a.no||'')}</td><td class="nw">${esc(a.date||'')}</td><td class="r nw">${eur(a.total)}</td><td class="nw">${a.paid?'apmokėta '+esc(a.paidAt||''):a.inst?'išsimokėjimas':'<b>neapmokėta</b>'+(a.due?' iki '+esc(a.due):'')}</td></tr>`)}
  ${blk('Banko operacijos',T.sort((a,b)=>b.d>a.d?1:-1),'<th>Data</th><th>Kam / iš ko</th><th>Paskirtis</th><th class="r">Suma</th><th>Rūšis</th>',t=>`<tr class="clk" onclick="bkEdit('${esc(t.k)}')"><td class="nw">${esc(t.d)}</td><td class="w">${esc(t.cp||'')}</td><td class="tx">${esc((t.r||'').slice(0,90))}</td><td class="r nw ${t.a>0?'grn':''}">${eur(t.a)}</td><td class="nw">${esc((bkRule(t)||{cat:'Nepriskirta'}).cat)}</td></tr>`)}`}
+
+/* Mokėjimų eilė pagal prioritetus: kas privaloma, kas labiausiai vėluoja; kaupiama suma lyginama su banko likučiu */
+function hPrio(id,ev){if(ev)ev.stopPropagation();const a=(db.ap||[]).find(x=>x.id==id);if(!a)return;a.prio=!a.prio;logAct((a.prio?'Pažymėta prioritetine: ':'Nuimtas prioritetas: ')+String(a.sup).replace(/["„“]/g,'')+' '+(a.no||''));save();render()}
+function hPayGroups(){const td=today(),wk=dstr(new Date(Date.now()+7*864e5)),d70=dstr(new Date(Date.now()-70*864e5)),P=homePay(wk),G=[
+ {k:'must',t:'Privaloma',h:'Sodra, VMI, pelno mokestis, darbuotojų algos – kitaip blokuos sąskaitas',L:[]},
+ {k:'sal',t:'Dalininkų atlyginimai',h:'Matas, Žaneta, Vitoldas, Mečislovas',L:[]},
+ {k:'old',t:'Labai vėluoja (daugiau nei 70 d.)',h:'seniausios pirmiausia',L:[]},
+ {k:'prio',t:'Pažymėtos prioritetinės',h:'★ – pažymėjote, kad mokėti pirmiausia',L:[]},
+ {k:'od',t:'Pradelstos',h:'iki 70 d.',L:[]},
+ {k:'soon',t:'Artimiausios 7 dienos',h:'',L:[]}];const g=k=>G.find(x=>x.k==k).L;
+ P.all.forEach(x=>{if(x.pl){(/atlyginimas/i.test(x.l)&&!/Rima|Klaudij/i.test(x.l)?g('sal'):g('must')).push(x);return}
+  if(x.ap&&x.ap.prio)g('prio').push(x);else if(x.d&&x.d<d70)g('old').push(x);else if(x.d&&x.d<td)g('od').push(x);else if(x.d&&x.d<=wk)g('soon').push(x)});
+ G.forEach(x=>{x.L.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);x.sum=rnd(x.L.reduce((s,y)=>s+y.v,0))});return G.filter(x=>x.L.length)}
+function hPaySec(B){const td=today(),G=hPayGroups(),bank=B?B.v:0;let cum=0,cutShown=false;
+ const days=d=>d&&d<td?Math.round((new Date(td)-new Date(d))/864e5):0;
+ const row=x=>{cum=rnd(cum+x.v);const ok=cum<=bank+0.005;let cut='';if(!ok&&!cutShown&&B){cutShown=true;cut=`<div class="hcut">Iki čia užtenka banko likučio (${eur(bank)}). Toliau – kai gausime apmokėjimų.</div>`}
+  const dd=days(x.d);return cut+`<div class="clk ${ok?'':'hno'}" onclick="${x.go}"><span>${x.ap?`<button class="hstar ${x.ap.prio?'on':''}" title="${x.ap.prio?'Nuimti prioritetą':'Mokėti pirmiausia'}" aria-label="Prioritetas" onclick="hPrio('${x.ap.id}',event)">★</button> `:''}${esc(x.l)}<br><small class="${dd>70?'red':dd?'':'mu'}">${x.d?(dd?'vėluoja '+dd+' d. (nuo '+esc(x.d)+')':'iki '+esc(x.d)):'be termino'}</small></span><span class="nw r">${eur(x.v)}<br><small class="mu">viso ${eur(cum)}</small></span></div>`};
+ const SHOW=5;
+ return `<section class="hsec"><div class="hst"><h3>Mokėjimų eilė</h3><a href="#" onclick="hGo('ap');return false">Visos tiekėjų sąskaitos</a></div>
+ <p class="note" style="margin:0 0 8px">Mokėti iš viršaus į apačią. ${B?`Banke dabar <b>${eur(bank)}</b>.`:''} ★ – paspauskite, kad sąskaita būtų mokama pirmiausia.</p>
+ ${G.length?G.map(x=>`<div class="hgrp"><div class="hgh"><b>${esc(x.t)}</b> <small class="mu">${esc(x.h)}</small><span class="nw">${x.L.length} · ${eur(x.sum)}</span></div><div class="hpl">${x.L.slice(0,SHOW).map(row).join('')}</div>${x.L.length>SHOW?`<details><summary class="mu">dar ${x.L.length-SHOW} (${eur(rnd(x.L.slice(SHOW).reduce((s,y)=>s+y.v,0)))})</summary><div class="hpl">${x.L.slice(SHOW).map(row).join('')}</div></details>`:''}</div>`).join(''):'<p class="note">Neapmokėtų sąskaitų nėra.</p>'}
+ </section>`}
