@@ -39,7 +39,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-09e';
+const ADMV='2026-12-09f';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});

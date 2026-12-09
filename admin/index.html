@@ -1854,7 +1854,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-09e';
+const ADMV='2026-12-09f';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2696,7 +2696,7 @@ function homePay(wk){const I=apInd(),out=[];
  (db.ap||[]).filter(a=>!a.paid&&!a.inst&&!a.noDebt&&(!a.open||apOpenOk(a,I))).forEach(a=>out.push({d:a.due||'',l:String(a.sup).replace(/["„“]/g,'')+(a.open?'':' '+(a.no||'')),v:+a.total||0,go:`apEdit('${a.id}')`}));
  hSafe(()=>plannedRows().filter(x=>!x.paid).forEach(x=>out.push({d:x.due,l:x.l,v:x.v,go:"hGo('fin')"})));
  out.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
- const soon=out.filter(x=>x.d&&x.d<=wk);return {all:out,soon,sum:rnd(soon.reduce((s,x)=>s+x.v,0))}}
+ const td=today(),soon=out.filter(x=>x.d&&x.d>=td&&x.d<=wk),od=out.filter(x=>x.d&&x.d<td);return {all:out,soon,od,sum:rnd(soon.reduce((s,x)=>s+x.v,0)),osum:rnd(od.reduce((s,x)=>s+x.v,0))}}
 function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
  const att=[[H.L.length,'Vėluoja','darbai po termino',"hGo('orders',\"ocard='late'\")",'hr'],
   [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders',\"ocard='today'\")",'ha'],
@@ -2707,7 +2707,7 @@ function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
  const B=hSafe(()=>{const t=(db.bank.tx||[]).reduce((m,x)=>x.d>m?x.d:m,'');return t?bankBalAt(t):null});
  /* Klinikos skolingos */
  const U=db.invoices.filter(i=>!i.paid),us=rnd(U.reduce((s,i)=>s+invTot(i),0)),d60=dstr(new Date(Date.now()-60*864e5)),uo=rnd(U.filter(i=>(i.date||'')<d60).reduce((s,i)=>s+invTot(i),0));
- const P=hSafe(()=>homePay(H.wk))||{all:[],soon:[],sum:0};
+ const P=hSafe(()=>homePay(H.wk))||{all:[],soon:[],od:[],sum:0,osum:0};
  const Lm=hSafe(()=>limData(y)),lim=300000;
  const card=(lbl,val,sub,go,cls)=>`<div class="hk clk" onclick="${go}"><span>${lbl}</span><b class="${cls||''}">${val}</b><small>${sub||''}</small></div>`;
  const bal=hSafe(()=>ZAN_BAL[balStart]?balCalc(m):null);
@@ -2716,17 +2716,17 @@ function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
  <div class="hkp">
  ${card('Banko likutis',B?eur(B.v):'—',B?esc(B.d)+((db.bank.tx||[]).some(t=>t.man&&t.d>=B.d)?' · su rankiniu būdu įvestomis':''):'banko išrašas neįkeltas',"hGo('bank')")}
  ${card('Klinikos skolingos',eur(us),uo?`<span class="red">senesnės nei 60 d.: ${eur(uo)}</span>`:U.length+' sąskaitos',"hGo('arch',\"acard='n'\")")}
- ${card('Mokėti per 7 dienas',eur(P.sum),(P.soon.some(x=>x.d<td)?'su pradelstais · ':'')+(B?'po mokėjimų liks '+eur(rnd(B.v-P.sum)):''),"hGo('ap')",B&&B.v-P.sum<0?'red':'')}
+ ${card('Mokėti per 7 dienas',eur(P.sum),(B?'po jų banke liks '+eur(rnd(B.v-P.sum)):'')+(P.osum?`<br><span class="red">ir pradelsta: ${eur(P.osum)} (${P.od.length} sąsk.)</span>`:''),"hGo('ap')",B&&B.v-P.sum<0?'red':'')}
  ${Lm?card(`Pajamos ${y} m. iš 300 000 €`,eur(Lm.now),`liko ${eur(lim-Lm.now)} · prognozė ${eur(Lm.exp)}`+`<span class="pbar" style="display:block;margin:6px 0 0"><span style="width:${Math.min(100,Lm.now/lim*100).toFixed(1)}%;background:${Lm.exp>lim?'var(--red)':'var(--ac)'}"></span></span>`,"hGo('inc')",Lm.exp>lim?'red':''):''}
  </div>
  <div class="hcols">
  <section class="hsec"><div class="hst"><h3>Darbai iki rytojaus</h3><a href="#" onclick="hGo('orders');return false">Visi darbai</a></div>
  ${H.W.length?`<div class="wrap"><table><tr><th>Terminas</th><th>Klientas</th><th>Pacientas</th><th>Darbai</th><th>Technikas</th><th>Būsena</th></tr>
- ${H.W.slice(0,12).map(o=>`<tr class="clk" onclick="editOrder('${o.id}')"><td class="nw ${late(o)?'red':''}"><b>${o.due<td?'Vėluoja':o.due==td?'Šiandien':'Rytoj'}</b>${o.due==td?' '+esc(hSafe(()=>dueHM(o))||''):''}</td><td class="w">${esc(cno(o))}</td><td class="w">${esc(o.patient||'')}</td><td class="tx">${esc(worksTxt(o))}</td><td class="nw">${esc(tn(o.techId))}</td><td class="nw">${esc(o.status||'')}</td></tr>`).join('')}</table></div>${H.W.length>12?`<p class="note">Ir dar ${H.W.length-12}.</p>`:''}`:'<p class="note">Darbų su terminu iki rytojaus nėra.</p>'}
+ ${H.W.slice(0,12).map(o=>`<tr class="clk" onclick="editOrder('${o.id}')"><td class="nw ${late(o)?'red':''}"><b>${late(o)?'Vėluoja':o.due==td?'Šiandien':'Rytoj'}</b>${o.due==td?' '+esc(hSafe(()=>dueHM(o))||''):''}</td><td class="w">${esc(cno(o))}</td><td class="w">${esc(o.patient||'')}</td><td class="tx">${esc(worksTxt(o))}</td><td class="nw">${esc(tn(o.techId))}</td><td class="nw">${esc(o.status||'')}</td></tr>`).join('')}</table></div>${H.W.length>12?`<p class="note">Ir dar ${H.W.length-12}.</p>`:''}`:'<p class="note">Darbų su terminu iki rytojaus nėra.</p>'}
  <p class="hch"><span>Laboratorijoje: ${H.A.filter(o=>labSt(o.status)).length}</span><span>Pas kliniką: ${H.A.filter(o=>o.status=='Pas kliniką').length}</span></p>
  </section>
  <section class="hsec"><div class="hst"><h3>Artimiausi mokėjimai</h3><a href="#" onclick="hGo('ap');return false">Visi</a></div>
- ${P.all.length?`<div class="hpl">${P.all.slice(0,9).map(x=>`<div class="clk" onclick="${x.go}"><span><b class="${x.d&&x.d<td?'red':''}">${x.d?esc(x.d.slice(5)):'be termino'}</b> · ${esc(x.l)}</span><span class="nw">${eur(x.v)}</span></div>`).join('')}</div>`:'<p class="note">Neapmokėtų sąskaitų nėra.</p>'}
+ ${P.all.length?`<div class="hpl">${P.all.filter(x=>!x.d||x.d>=td).slice(0,9).map(x=>`<div class="clk" onclick="${x.go}"><span><b class="${x.d&&x.d<td?'red':''}">${x.d?esc(x.d.slice(5)):'be termino'}</b> · ${esc(x.l)}</span><span class="nw">${eur(x.v)}</span></div>`).join('')}</div>${P.od.length?`<p class="note red clk" style="margin:8px 0 0" onclick="hGo('ap')">Pradelsta: ${P.od.length} sąsk., ${eur(P.osum)} – seniausia nuo ${esc(P.od[0].d)}</p>`:''}`:'<p class="note">Neapmokėtų sąskaitų nėra.</p>'}
  </section></div>
  ${bal&&bal.lik?`<section class="hsec"><div class="hst"><h3>Dalininkų likutis, ${esc(mLabel(m))}</h3><a href="#" onclick="hGo('fin');return false">Balansas ir detalės</a></div>
  <div class="hkp">${BAL_P.map(n=>`<div class="hk clk" onclick="hGo('fin')"><span>${esc(n)}</span><b class="${bal.lik[n]<0?'red':''}">${eur(bal.lik[n])}</b><small>balansas ${eur(bal.bal[n])} − 32 % ${eur(bal.pct[n])}</small></div>`).join('')}</div></section>`:''}`}
