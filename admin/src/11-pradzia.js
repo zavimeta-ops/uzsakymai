@@ -2,7 +2,7 @@
 /* ---- Pradžia: kas šiandien svarbu (vienas lapas) ir paieška per visus duomenis ----
    Šiame faile – tik funkcijos ir var (jis surenkamas po paleidimo kodo, todėl const/let čia negalima). */
 var gq='';
-function hGo(t,pre){if(pre)eval(pre);tab=t;render();scrollTo(0,0)}
+function hGo(t,pre){if(pre=='late'||pre=='today')ocard=pre;if(pre=='debt'){sf={per:'',from:'',to:'',c:'',m:''};aq='';acard='u'}tab=t;render();scrollTo(0,0)}
 function hSafe(f){try{return f()}catch(e){console.warn('Pradžia',e);return ''}}
 function homeData(){
  const td=today(),tm=dstr(new Date(Date.now()+864e5)),wk=dstr(new Date(Date.now()+7*864e5));
@@ -17,8 +17,8 @@ function homePay(wk){const I=apInd(),out=[];
  out.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
  const td=today(),soon=out.filter(x=>x.d&&x.d>=td&&x.d<=wk),od=out.filter(x=>x.d&&x.d<td);return {all:out,soon,od,sum:rnd(soon.reduce((s,x)=>s+x.v,0)),osum:rnd(od.reduce((s,x)=>s+x.v,0))}}
 function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
- const att=[[H.L.length,'Vėluoja','darbai po termino',"hGo('orders',\"ocard='late'\")",'xr'],
-  [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders',\"ocard='today'\")",'xa'],
+ const att=[[H.L.length,'Vėluoja','darbai po termino',"hGo('orders','late')",'xr'],
+  [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders','today')",'xa'],
   [H.D.length,'Atlikta, be sąskaitos','išrašyti klinikoms',"hGo('bill')",'xb'],
   [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hGo('ap')",'xn'],
   [hSafe(chkCount)||0,'Patikra','neatitikimai duomenyse',"hGo('chk')",'xn']].filter(x=>x[0]>0);
@@ -34,7 +34,7 @@ function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
  ${att.length?`<div class="hatt">${att.map(([n,l,s,go,c])=>`<div class="clk ${c}" onclick="${go}"><b>${n}</b><span><b>${l}</b><br>${esc(s)}</span></div>`).join('')}</div>`:`<p class="note" style="margin:0 0 14px">✓ Šiandien skubių darbų nėra.</p>`}
  <div class="hkp">
  ${card('Banko likutis',B?eur(B.v):'—',B?esc(B.d)+((db.bank.tx||[]).some(t=>t.man&&t.d>=B.d)?' · su rankiniu būdu įvestomis':''):'banko išrašas neįkeltas',"hGo('bank')")}
- ${card('Klinikos skolingos',eur(us),uo?`<span class="red">senesnės nei 60 d.: ${eur(uo)}</span>`:U.length+' sąskaitos',"hGo('arch',\"acard='n'\")")}
+ ${card('Klinikos skolingos',eur(us),uo?`<span class="red">senesnės nei 60 d.: ${eur(uo)}</span>`:U.length+' sąskaitos',"hGo('arch','debt')")}
  ${card('Mokėti per 7 dienas',eur(P.sum),(B?'po jų banke liks '+eur(rnd(B.v-P.sum)):'')+(P.osum?`<br><span class="red">ir pradelsta: ${eur(P.osum)} (${P.od.length} sąsk.)</span>`:''),"hGo('ap')",B&&B.v-P.sum<0?'red':'')}
  ${Lm?card(`Pajamos ${y} m. iš 300 000 €`,eur(Lm.now),`liko ${eur(lim-Lm.now)} · prognozė ${eur(Lm.exp)}`+`<span class="pbar" style="display:block;margin:6px 0 0"><span style="width:${Math.min(100,Lm.now/lim*100).toFixed(1)}%;background:${Lm.exp>lim?'var(--red)':'var(--ac)'}"></span></span>`,"hGo('inc')",Lm.exp>lim?'red':''):''}
  </div>
