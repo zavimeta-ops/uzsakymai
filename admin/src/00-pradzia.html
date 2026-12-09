@@ -110,6 +110,12 @@ header{flex-wrap:wrap;row-gap:0}#tabs{flex:1 1 auto}#tabs button.ng{font-size:15
 .hch{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;font-size:13px;color:var(--mu)}.hch span{background:var(--bg);padding:5px 10px;border-radius:8px}
 #gsr{width:220px;max-width:40vw;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px}
 @media(max-width:640px){#gsr{width:120px}}
+.clk{cursor:pointer}
+.hk.clk,.hatt>div{position:relative;transition:border-color .12s,box-shadow .12s,transform .12s}
+.hk.clk:hover,.hatt>div:hover{border-color:var(--ac);box-shadow:0 2px 10px rgba(0,0,0,.08);transform:translateY(-1px)}
+.hk.clk::after,.hatt>div::after{content:'›';position:absolute;right:12px;top:8px;font-size:22px;line-height:1;color:var(--mu)}
+.hk.clk:hover::after,.hatt>div:hover::after{color:var(--ac)}
+.hpl>div:hover>span:first-child{color:var(--ac)}
 </style></head><body>
 <header><h1>Žavimeta</h1><nav id="tabs" aria-label="Skyriai"></nav>
 <div class="hr"><input id="gsr" class="adm" type="search" placeholder="Ieškoti: pacientas, LAB nr., tiekėjas, suma" aria-label="Paieška" onkeydown="if(event.key=='Enter')gSearch(this.value)" onsearch="gSearch(this.value)"><button class="g" id="cloudb" onclick="cloudDlg()">☁ …</button>
