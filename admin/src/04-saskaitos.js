@@ -49,7 +49,7 @@ let repHtml='',repMeta={};
 /* Logotipas ataskaitose ir kainyne (spausdinant ir PDF) */
 const LOGO=new Image();LOGO.src='../brand/logo-1200.png';const LOGOHDR='<div style="text-align:right;margin:0 0 4mm"><img src="../brand/logo.svg" alt="Žavimeta" style="height:17mm"></div>';
 /* Atvaizduoja ataskaitą lange su mygtukais Spausdinti / PDF / Siųsti */
-function repDlg(){const d=$('#dlg');d.innerHTML=`<div class="wrap">${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>`;d.onclose=null;if(!d.open)d.showModal()}
+function repDlg(){const d=$('#dlg');d.innerHTML=`<div class="wrap rpv">${LOGOHDR}${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>`;d.onclose=null;if(!d.open)d.showModal()}
 function showRep(mode){const S=invList().filter(o=>sel.has(o.id));if(!S.length)return;repShow(mode,S,ic)}
 function repShow(mode,S,cid){const d=$('#dlg'),per=repTitle(S).replace(/ (mėnesį )?atlikti darbai:$/,m=>m.startsWith(' mėn')?' mėn.':'').replace(/^(\d{4} m\. \S+)$/,'$1'),
   kind=mode=='c'?'Darbų sąrašas':mode=='m'?'Meistro ataskaita':'Technikų ataskaita';
@@ -57,7 +57,7 @@ function repShow(mode,S,cid){const d=$('#dlg'),per=repTitle(S).replace(/ (mėnes
  const tmp=document.createElement('div');tmp.innerHTML=repHtml;
  const txt=[...tmp.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.textContent.trim()).filter(Boolean).join(' | ')).join('\n');
  const stx=subTxt(cid,(S[0]||{}).subK);repMeta={title:`${cn(cid)}${stx} ${mode=='c'?'':kind+' '}${per}`.replace(/[\\/:*?"<>|]/g,''),email:(cl(cid).email||'').trim(),subj:`${kind}: ${cn(cid)}${stx}, ${per}`,txt};
- d.innerHTML=`<div class="wrap">${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>
+ d.innerHTML=`<div class="wrap rpv">${LOGOHDR}${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>
  <p style="margin:8px 0 0;font-size:12px;color:var(--mu);text-align:right">PDF failas bus pavadintas pagal kliniką ir laikotarpį. „Siųsti el. paštu“ atsisiunčia PDF ir atveria laišką: failą pridėkite prie jo (telefone PDF pridedamas automatiškai).</p>`;
  d.onclose=null;if(!d.open)d.showModal()}
 function repPrint(){const t=document.title;$('#inv').innerHTML=LOGOHDR+repHtml;document.title=repMeta.title;const back=()=>{document.title=t;window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);window.print()}
