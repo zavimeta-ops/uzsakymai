@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="lt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Žavimeta</title>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e6e">
+<link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e6e">
 <style>
 :root{--bg:#eef1f3;--card:#fff;--tx:#18232c;--mu:#64727e;--ac:#0b6e6e;--acx:#fff;--bd:#d5dce1;--red:#b3261e;--warn:#fdf0e1}
 @media(prefers-color-scheme:dark){:root{--bg:#12181d;--card:#1b242b;--tx:#e6ecf0;--mu:#93a1ac;--ac:#4cc9c0;--acx:#0b1418;--bd:#2e3b45;--red:#ff8a80;--warn:#3a2c1a}}
@@ -121,8 +121,9 @@ header{flex-wrap:wrap;row-gap:0}#tabs{flex:1 1 auto}#tabs button.ng{font-size:15
 .hstar{border:0;background:none;padding:0 2px;font-size:16px;color:var(--bd);cursor:pointer;min-height:0}.hstar.on{color:#d97706}.hstar:hover{color:#d97706}
 .hgrp details summary{font-size:13px;padding:6px 2px;cursor:pointer}
 .ev .evn{float:right;margin:0 0 0 6px;font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.2px}
+.lgh{line-height:0}.lgo{height:30px;width:auto;display:block}.lgd{display:none}@media(prefers-color-scheme:dark){.lgh .lgo{display:none}.lgh .lgd{display:block}}
 </style></head><body>
-<header><h1>Žavimeta</h1><nav id="tabs" aria-label="Skyriai"></nav>
+<header><h1 class="lgh"><img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt=""></h1><nav id="tabs" aria-label="Skyriai"></nav>
 <div class="hr"><input id="gsr" class="adm" type="search" placeholder="Ieškoti: pacientas, LAB nr., tiekėjas, suma" aria-label="Paieška" onkeydown="if(event.key=='Enter')gSearch(this.value)" onsearch="gSearch(this.value)"><button class="g" id="cloudb" onclick="cloudDlg()">☁ …</button>
 <span class="mw adm"><button class="g" id="menub" onclick="menuTog(event)" aria-haspopup="true" aria-expanded="false">☰ Meniu</button>
 <div id="menu" class="menu" hidden role="menu">

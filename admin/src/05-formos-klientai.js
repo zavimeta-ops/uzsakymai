@@ -25,7 +25,7 @@ function delClient(id){if(db.orders.some(o=>o.clientId==id))return alert('Šis k
 function vPrices(){return vPrices0()+implHtml()}
 function vPrices0(){
  const gs=[...new Set(db.prices.map(p=>p.group||'Kita'))].sort((a,b)=>(GROUPS.indexOf(a)+1||99)-(GROUPS.indexOf(b)+1||99));
- return `<div class="bar"><span class="sp"></span><button class="g" onclick="seedPrices(true)">Įkelti trūkstamas Žavimeta kainas</button><button onclick="editPrice()">Nauja paslauga</button></div>
+ return `<div class="bar"><span class="sp"></span><button class="g" onclick="priceList()">Kainynas klinikoms (PDF)</button><button class="g" onclick="seedPrices(true)">Įkelti trūkstamas Žavimeta kainas</button><button onclick="editPrice()">Nauja paslauga</button></div>
  <p class="note">Spauskite ★ prie dažniausiai naudojamų paslaugų: jos bus rodomos kaip greiti mygtukai naujame užsakyme. Kitas paslaugas užsakyme galima rasti paieška arba pagal grupę.</p>`
  +(db.prices.length?gs.map(g=>`<h4>${esc(g)}</h4><div class="wrap"><table>`+db.prices.filter(p=>(p.group||'Kita')==g).map(p=>`<tr><td style="width:44px"><button class="star ${p.fav?'on':''}" title="Dažniausia paslauga" onclick="togFav('${p.id}')">★</button></td><td>${esc(p.name)}</td><td class="r">${pLabel(p)}</td><td class="r"><button class="g" onclick="editPrice('${p.id}')">Keisti</button> <button class="d" onclick="delPrice('${p.id}')">Trinti</button></td></tr>`).join('')+'</table></div>').join(''):'<div class="wrap"><div class="empty">Kainynas tuščias. Spauskite „Įkelti trūkstamas Žavimeta kainas“.</div></div>');
 }
@@ -197,3 +197,12 @@ function repClients(m){const td=o=>(o.doneAt||'').slice(0,7),D=db.orders.filter(
 function printTechMonth(m){$('#inv').innerHTML=`<h2>${m?'Meistro ataskaita (darbuotojų darbai)':'Technikų ataskaita'}, ${rm}</h2>${labHtml()}${m?masterReport(monthList(rm)):techReport(monthList(rm))}`;window.print()}
 
 
+
+/* Kainynas klinikoms: tvarkingas dokumentas su logotipu iš programos kainų */
+function priceList(){const td=today(),gs=[...new Set(db.prices.map(p=>p.group||'Kita'))].sort((a,b)=>(GROUPS.indexOf(a)+1||99)-(GROUPS.indexOf(b)+1||99));
+ const rows=g=>db.prices.filter(p=>(p.group||'Kita')==g).sort((a,b)=>String(a.name).localeCompare(String(b.name),'lt')).map(p=>`<tr><td>${esc(p.name)}</td><td class="r">${pLabel(p)}</td></tr>`).join('');
+ repHtml=`<h3 style="margin:0">Dantų technikos darbų kainynas</h3><p>Galioja nuo ${esc(td)}. Kainos nurodytos eurais.</p>`
+ +gs.map(g=>`<h4>${esc(g)}</h4><table class="rt"><tr><th>Paslauga</th><th class="r">Kaina</th></tr>${rows(g)}</table>`).join('')
+ +((db.implants||[]).length?`<h4>Darbai ant implantų: Ti bazės kaina pagal sistemą</h4><table class="rt"><tr><th>Implantų sistema</th><th class="r">Ti bazė</th></tr>${db.implants.map(x=>`<tr><td>${esc(x.name)}</td><td class="r">${eur(x.price)}</td></tr>`).join('')}</table>`:'')
+ +`<p>Individualūs darbai ir sudėtingi atvejai įvertinami atskirai. Dėl užsakymų ir terminų kreipkitės.</p>`+labHtml();
+ repMeta={title:'Žavimeta kainynas '+td.slice(0,7),email:'',subj:'Žavimeta – dantų technikos darbų kainynas',txt:''};repDlg()}

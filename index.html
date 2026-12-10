@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b6e6e">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Užsakymai</title>
 <style>
 :root{--bg:#eef1f3;--card:#fff;--tx:#18232c;--mu:#64727e;--ac:#0b6e6e;--acx:#fff;--bd:#d5dce1;--red:#b3261e;--warn:#fdf0e1}
@@ -98,6 +98,7 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 @media(max-width:640px){header{flex-wrap:wrap}header h1{flex:1 1 auto}#tabs{order:3;flex:1 1 100%}}
 .qs{display:flex;gap:3px;align-items:center}.qs input{text-align:center;min-width:0;width:100%;padding:6px 2px}.it .qs button,.qs button{flex:none;width:34px;height:36px;padding:0;font-size:18px;line-height:1}@media(max-width:640px){.it .qs button{width:40px;height:44px}.qs input{height:44px}}
 .ev .evn{float:right;margin:0 0 0 6px;font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.2px}
+.lgz{width:28px;height:28px;flex:0 0 auto;margin-right:8px}@media(prefers-color-scheme:dark){.lgz{filter:invert(1)}}
 </style>
 <style>
 .login{max-width:380px;margin:8vh auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px}
@@ -116,7 +117,7 @@ body.nomoney .chip small,body.nomoney .aci small,body.nomoney .it label:has(.p),
 .out{font-size:14px;color:var(--mu)}
 @media(max-width:640px){dialog{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;margin:0;border-radius:0}}
 .st{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;margin:8px 0;font-size:13px;table-layout:fixed}.st th,.st td{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left;white-space:normal;overflow-wrap:anywhere}.st th:first-child,.st td:first-child{width:22%}.st th{font-size:12px}.st .r{text-align:right}.nw{white-space:nowrap}</style></head><body>
-<header><h1 id="ttl">Užsakymai</h1><div id="tabs"></div><button class="g" id="cloudb" onclick="acct()">☁ …</button><button class="g" id="acctb" onclick="acct()" hidden>👤 Paskyra</button></header>
+<header><img class="lgz" src="brand/zenklas.svg" alt="Žavimeta" width="28" height="28"><h1 id="ttl">Užsakymai</h1><div id="tabs"></div><button class="g" id="cloudb" onclick="acct()">☁ …</button><button class="g" id="acctb" onclick="acct()" hidden>👤 Paskyra</button></header>
 <main id="main"><div class="empty">Kraunama…</div></main><dialog id="dlg"></dialog>
 <script>
 /* Technikų programėlė. Šiame faile nėra jokių laboratorijos duomenų: klientai, kainynas ir užsakymai
@@ -716,7 +717,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-10b';
+const APPV='2026-12-10c';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>

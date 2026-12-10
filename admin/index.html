@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="lt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Žavimeta</title>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e6e">
+<link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e6e">
 <style>
 :root{--bg:#eef1f3;--card:#fff;--tx:#18232c;--mu:#64727e;--ac:#0b6e6e;--acx:#fff;--bd:#d5dce1;--red:#b3261e;--warn:#fdf0e1}
 @media(prefers-color-scheme:dark){:root{--bg:#12181d;--card:#1b242b;--tx:#e6ecf0;--mu:#93a1ac;--ac:#4cc9c0;--acx:#0b1418;--bd:#2e3b45;--red:#ff8a80;--warn:#3a2c1a}}
@@ -121,8 +121,9 @@ header{flex-wrap:wrap;row-gap:0}#tabs{flex:1 1 auto}#tabs button.ng{font-size:15
 .hstar{border:0;background:none;padding:0 2px;font-size:16px;color:var(--bd);cursor:pointer;min-height:0}.hstar.on{color:#d97706}.hstar:hover{color:#d97706}
 .hgrp details summary{font-size:13px;padding:6px 2px;cursor:pointer}
 .ev .evn{float:right;margin:0 0 0 6px;font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.2px}
+.lgh{line-height:0}.lgo{height:30px;width:auto;display:block}.lgd{display:none}@media(prefers-color-scheme:dark){.lgh .lgo{display:none}.lgh .lgd{display:block}}
 </style></head><body>
-<header><h1>Žavimeta</h1><nav id="tabs" aria-label="Skyriai"></nav>
+<header><h1 class="lgh"><img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt=""></h1><nav id="tabs" aria-label="Skyriai"></nav>
 <div class="hr"><input id="gsr" class="adm" type="search" placeholder="Ieškoti: pacientas, LAB nr., tiekėjas, suma" aria-label="Paieška" onkeydown="if(event.key=='Enter')gSearch(this.value)" onsearch="gSearch(this.value)"><button class="g" id="cloudb" onclick="cloudDlg()">☁ …</button>
 <span class="mw adm"><button class="g" id="menub" onclick="menuTog(event)" aria-haspopup="true" aria-expanded="false">☰ Meniu</button>
 <div id="menu" class="menu" hidden role="menu">
@@ -875,6 +876,10 @@ function repTitle(L){const ds=L.map(o=>o.doneAt||o.date).filter(Boolean).sort(),
 function clientReport(L,cid){
  return `<div style="text-align:center"><h3 style="margin:0">${esc(cn(cid)+subTxt(cid,(L[0]||{}).subK))}</h3>${payOpt(cid)&&PAYT[(L[0]||{}).pay]?`<p style="margin:2px 0 0">${esc(payTitle(cid,L[0].pay))}</p>`:''}<p style="margin:2px 0 10px">${repTitle(L)}</p></div><table class="rt"><tr>${L.some(o=>o.extNo)?'<th>JŪSŲ UŽS. NR.</th>':''}<th>UŽSAKYMO NUMERIS</th><th>PAVARDĖ VARDAS</th><th>ATLIKTI DARBAI</th><th class="r">SUMA</th></tr>${L.map(o=>`<tr>${L.some(x=>x.extNo)?`<td class="nw">${esc(o.extNo||'')}</td>`:''}<td class="nw">${esc(o.num)}</td><td>${esc(o.patient)}</td><td>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr>${L.some(o=>o.extNo)?'<td></td>':''}<td></td><td></td><th>VISO</th><th class="r">${eur(sum(L))}</th></tr></table>`}
 let repHtml='',repMeta={};
+/* Logotipas ataskaitose ir kainyne (spausdinant ir PDF) */
+const LOGO=new Image();LOGO.src='../brand/logo-1200.png';const LOGOHDR='<div style="text-align:right;margin:0 0 4mm"><img src="../brand/logo.svg" alt="Žavimeta" style="height:17mm"></div>';
+/* Atvaizduoja ataskaitą lange su mygtukais Spausdinti / PDF / Siųsti */
+function repDlg(){const d=$('#dlg');d.innerHTML=`<div class="wrap">${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>`;d.onclose=null;if(!d.open)d.showModal()}
 function showRep(mode){const S=invList().filter(o=>sel.has(o.id));if(!S.length)return;repShow(mode,S,ic)}
 function repShow(mode,S,cid){const d=$('#dlg'),per=repTitle(S).replace(/ (mėnesį )?atlikti darbai:$/,m=>m.startsWith(' mėn')?' mėn.':'').replace(/^(\d{4} m\. \S+)$/,'$1'),
   kind=mode=='c'?'Darbų sąrašas':mode=='m'?'Meistro ataskaita':'Technikų ataskaita';
@@ -885,13 +890,13 @@ function repShow(mode,S,cid){const d=$('#dlg'),per=repTitle(S).replace(/ (mėnes
  d.innerHTML=`<div class="wrap">${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>
  <p style="margin:8px 0 0;font-size:12px;color:var(--mu);text-align:right">PDF failas bus pavadintas pagal kliniką ir laikotarpį. „Siųsti el. paštu“ atsisiunčia PDF ir atveria laišką: failą pridėkite prie jo (telefone PDF pridedamas automatiškai).</p>`;
  d.onclose=null;if(!d.open)d.showModal()}
-function repPrint(){const t=document.title;$('#inv').innerHTML=repHtml;document.title=repMeta.title;const back=()=>{document.title=t;window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);window.print()}
+function repPrint(){const t=document.title;$('#inv').innerHTML=LOGOHDR+repHtml;document.title=repMeta.title;const back=()=>{document.title=t;window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);window.print()}
 /* PDF be bibliotekų: ataskaita nupiešiama ant drobės ir įdedama į PDF kaip vaizdas */
 function repBlocks(){const t=document.createElement('div');t.innerHTML=repHtml;
  return [...t.querySelectorAll('h3,h4,p,table,.empty')].map(e=>e.tagName=='TABLE'?{t:'tb',rows:[...e.rows].map(r=>({g:r.classList.contains('grp'),c:[...r.cells].map((c,i)=>({x:c.textContent.replace(/ /g,' ').replace(/\s+/g,' ').trim(),r:c.classList.contains('r'),h:c.tagName=='TH',i:i==0?(parseInt(c.style.paddingLeft)||0):0}))}))}:{t:'tx',x:e.textContent.replace(/\s+/g,' ').trim(),h:e.tagName=='H3'||e.tagName=='H4',cen:!!(e.parentElement&&e.parentElement.style.textAlign=='center')})}
 function repPages(){
  const S=3,W=595*S,H=842*S,M=40*S,F='Arial, Helvetica, sans-serif',pages=[];let cv,cx,y;
- const np=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.fillStyle='#000';y=M;pages.push(cv)};
+ const np=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.fillStyle='#000';y=M;if(!pages.length&&LOGO.complete&&LOGO.naturalWidth){const lw=150*S,lh=lw*LOGO.naturalHeight/LOGO.naturalWidth;cx.drawImage(LOGO,W-M-lw,M-14*S,lw,lh);y=M+lh}pages.push(cv)};
  const font=(sz,b)=>{cx.font=`${b?'bold ':''}${sz*S}px ${F}`};
  const wrap=(txt,w)=>{const o=[];let l='';for(const wd of txt.split(' ')){const tr=l?l+' '+wd:wd;if(cx.measureText(tr).width>w&&l){o.push(l);l=wd}else l=tr}o.push(l);return o};
  np();
@@ -1222,7 +1227,7 @@ function delClient(id){if(db.orders.some(o=>o.clientId==id))return alert('Šis k
 function vPrices(){return vPrices0()+implHtml()}
 function vPrices0(){
  const gs=[...new Set(db.prices.map(p=>p.group||'Kita'))].sort((a,b)=>(GROUPS.indexOf(a)+1||99)-(GROUPS.indexOf(b)+1||99));
- return `<div class="bar"><span class="sp"></span><button class="g" onclick="seedPrices(true)">Įkelti trūkstamas Žavimeta kainas</button><button onclick="editPrice()">Nauja paslauga</button></div>
+ return `<div class="bar"><span class="sp"></span><button class="g" onclick="priceList()">Kainynas klinikoms (PDF)</button><button class="g" onclick="seedPrices(true)">Įkelti trūkstamas Žavimeta kainas</button><button onclick="editPrice()">Nauja paslauga</button></div>
  <p class="note">Spauskite ★ prie dažniausiai naudojamų paslaugų: jos bus rodomos kaip greiti mygtukai naujame užsakyme. Kitas paslaugas užsakyme galima rasti paieška arba pagal grupę.</p>`
  +(db.prices.length?gs.map(g=>`<h4>${esc(g)}</h4><div class="wrap"><table>`+db.prices.filter(p=>(p.group||'Kita')==g).map(p=>`<tr><td style="width:44px"><button class="star ${p.fav?'on':''}" title="Dažniausia paslauga" onclick="togFav('${p.id}')">★</button></td><td>${esc(p.name)}</td><td class="r">${pLabel(p)}</td><td class="r"><button class="g" onclick="editPrice('${p.id}')">Keisti</button> <button class="d" onclick="delPrice('${p.id}')">Trinti</button></td></tr>`).join('')+'</table></div>').join(''):'<div class="wrap"><div class="empty">Kainynas tuščias. Spauskite „Įkelti trūkstamas Žavimeta kainas“.</div></div>');
 }
@@ -1394,6 +1399,15 @@ function repClients(m){const td=o=>(o.doneAt||'').slice(0,7),D=db.orders.filter(
 function printTechMonth(m){$('#inv').innerHTML=`<h2>${m?'Meistro ataskaita (darbuotojų darbai)':'Technikų ataskaita'}, ${rm}</h2>${labHtml()}${m?masterReport(monthList(rm)):techReport(monthList(rm))}`;window.print()}
 
 
+
+/* Kainynas klinikoms: tvarkingas dokumentas su logotipu iš programos kainų */
+function priceList(){const td=today(),gs=[...new Set(db.prices.map(p=>p.group||'Kita'))].sort((a,b)=>(GROUPS.indexOf(a)+1||99)-(GROUPS.indexOf(b)+1||99));
+ const rows=g=>db.prices.filter(p=>(p.group||'Kita')==g).sort((a,b)=>String(a.name).localeCompare(String(b.name),'lt')).map(p=>`<tr><td>${esc(p.name)}</td><td class="r">${pLabel(p)}</td></tr>`).join('');
+ repHtml=`<h3 style="margin:0">Dantų technikos darbų kainynas</h3><p>Galioja nuo ${esc(td)}. Kainos nurodytos eurais.</p>`
+ +gs.map(g=>`<h4>${esc(g)}</h4><table class="rt"><tr><th>Paslauga</th><th class="r">Kaina</th></tr>${rows(g)}</table>`).join('')
+ +((db.implants||[]).length?`<h4>Darbai ant implantų: Ti bazės kaina pagal sistemą</h4><table class="rt"><tr><th>Implantų sistema</th><th class="r">Ti bazė</th></tr>${db.implants.map(x=>`<tr><td>${esc(x.name)}</td><td class="r">${eur(x.price)}</td></tr>`).join('')}</table>`:'')
+ +`<p>Individualūs darbai ir sudėtingi atvejai įvertinami atskirai. Dėl užsakymų ir terminų kreipkitės.</p>`+labHtml();
+ repMeta={title:'Žavimeta kainynas '+td.slice(0,7),email:'',subj:'Žavimeta – dantų technikos darbų kainynas',txt:''};repDlg()}
 /* ---- Finansai: pajamos pagal dalis (1 etapas) ---- */
 let fm=today().slice(0,7);
 const MS=['Sau','Vas','Kov','Bal','Geg','Bir','Lie','Rgp','Rgs','Spa','Lap','Gru'];
@@ -1865,7 +1879,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-10f';
+const ADMV='2026-12-10g';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});

@@ -46,6 +46,10 @@ function repTitle(L){const ds=L.map(o=>o.doneAt||o.date).filter(Boolean).sort(),
 function clientReport(L,cid){
  return `<div style="text-align:center"><h3 style="margin:0">${esc(cn(cid)+subTxt(cid,(L[0]||{}).subK))}</h3>${payOpt(cid)&&PAYT[(L[0]||{}).pay]?`<p style="margin:2px 0 0">${esc(payTitle(cid,L[0].pay))}</p>`:''}<p style="margin:2px 0 10px">${repTitle(L)}</p></div><table class="rt"><tr>${L.some(o=>o.extNo)?'<th>JŪSŲ UŽS. NR.</th>':''}<th>UŽSAKYMO NUMERIS</th><th>PAVARDĖ VARDAS</th><th>ATLIKTI DARBAI</th><th class="r">SUMA</th></tr>${L.map(o=>`<tr>${L.some(x=>x.extNo)?`<td class="nw">${esc(o.extNo||'')}</td>`:''}<td class="nw">${esc(o.num)}</td><td>${esc(o.patient)}</td><td>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr>${L.some(o=>o.extNo)?'<td></td>':''}<td></td><td></td><th>VISO</th><th class="r">${eur(sum(L))}</th></tr></table>`}
 let repHtml='',repMeta={};
+/* Logotipas ataskaitose ir kainyne (spausdinant ir PDF) */
+const LOGO=new Image();LOGO.src='../brand/logo-1200.png';const LOGOHDR='<div style="text-align:right;margin:0 0 4mm"><img src="../brand/logo.svg" alt="Žavimeta" style="height:17mm"></div>';
+/* Atvaizduoja ataskaitą lange su mygtukais Spausdinti / PDF / Siųsti */
+function repDlg(){const d=$('#dlg');d.innerHTML=`<div class="wrap">${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>`;d.onclose=null;if(!d.open)d.showModal()}
 function showRep(mode){const S=invList().filter(o=>sel.has(o.id));if(!S.length)return;repShow(mode,S,ic)}
 function repShow(mode,S,cid){const d=$('#dlg'),per=repTitle(S).replace(/ (mėnesį )?atlikti darbai:$/,m=>m.startsWith(' mėn')?' mėn.':'').replace(/^(\d{4} m\. \S+)$/,'$1'),
   kind=mode=='c'?'Darbų sąrašas':mode=='m'?'Meistro ataskaita':'Technikų ataskaita';
@@ -56,13 +60,13 @@ function repShow(mode,S,cid){const d=$('#dlg'),per=repTitle(S).replace(/ (mėnes
  d.innerHTML=`<div class="wrap">${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>
  <p style="margin:8px 0 0;font-size:12px;color:var(--mu);text-align:right">PDF failas bus pavadintas pagal kliniką ir laikotarpį. „Siųsti el. paštu“ atsisiunčia PDF ir atveria laišką: failą pridėkite prie jo (telefone PDF pridedamas automatiškai).</p>`;
  d.onclose=null;if(!d.open)d.showModal()}
-function repPrint(){const t=document.title;$('#inv').innerHTML=repHtml;document.title=repMeta.title;const back=()=>{document.title=t;window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);window.print()}
+function repPrint(){const t=document.title;$('#inv').innerHTML=LOGOHDR+repHtml;document.title=repMeta.title;const back=()=>{document.title=t;window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);window.print()}
 /* PDF be bibliotekų: ataskaita nupiešiama ant drobės ir įdedama į PDF kaip vaizdas */
 function repBlocks(){const t=document.createElement('div');t.innerHTML=repHtml;
  return [...t.querySelectorAll('h3,h4,p,table,.empty')].map(e=>e.tagName=='TABLE'?{t:'tb',rows:[...e.rows].map(r=>({g:r.classList.contains('grp'),c:[...r.cells].map((c,i)=>({x:c.textContent.replace(/ /g,' ').replace(/\s+/g,' ').trim(),r:c.classList.contains('r'),h:c.tagName=='TH',i:i==0?(parseInt(c.style.paddingLeft)||0):0}))}))}:{t:'tx',x:e.textContent.replace(/\s+/g,' ').trim(),h:e.tagName=='H3'||e.tagName=='H4',cen:!!(e.parentElement&&e.parentElement.style.textAlign=='center')})}
 function repPages(){
  const S=3,W=595*S,H=842*S,M=40*S,F='Arial, Helvetica, sans-serif',pages=[];let cv,cx,y;
- const np=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.fillStyle='#000';y=M;pages.push(cv)};
+ const np=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.fillStyle='#000';y=M;if(!pages.length&&LOGO.complete&&LOGO.naturalWidth){const lw=150*S,lh=lw*LOGO.naturalHeight/LOGO.naturalWidth;cx.drawImage(LOGO,W-M-lw,M-14*S,lw,lh);y=M+lh}pages.push(cv)};
  const font=(sz,b)=>{cx.font=`${b?'bold ':''}${sz*S}px ${F}`};
  const wrap=(txt,w)=>{const o=[];let l='';for(const wd of txt.split(' ')){const tr=l?l+' '+wd:wd;if(cx.measureText(tr).width>w&&l){o.push(l);l=wd}else l=tr}o.push(l);return o};
  np();
