@@ -97,6 +97,7 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 @media(max-width:1280px) and (min-width:641px){header h1{display:none}}
 @media(max-width:640px){header{flex-wrap:wrap}header h1{flex:1 1 auto}#tabs{order:3;flex:1 1 100%}}
 .qs{display:flex;gap:3px;align-items:center}.qs input{text-align:center;min-width:0;width:100%;padding:6px 2px}.it .qs button,.qs button{flex:none;width:34px;height:36px;padding:0;font-size:18px;line-height:1}@media(max-width:640px){.it .qs button{width:40px;height:44px}.qs input{height:44px}}
+.ev .evn{display:block;font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.2px}
 </style>
 <style>
 .login{max-width:380px;margin:8vh auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px}
@@ -252,7 +253,7 @@ const clinicEv=o=>{const l=lastH(o);return `<div class="ev" style="border-color:
 const isTray=i=>/sauk/.test(nz(i.name));
 const unitsOf=o=>stageItems(o).reduce((s,x)=>s+x.i.qty,0)||1;
 function calDays(n,off){const t=new Date();t.setHours(12,0,0,0);t.setDate(t.getDate()-(t.getDay()+6)%7+off*7);return Array.from({length:n},(_,i)=>{const x=new Date(t);x.setDate(t.getDate()+i);return{d:dstr(x),w:['Pr','An','Tr','Kt','Pn','Št','Sk'][i%7],n:x.getDate(),m:x.getMonth()+1,we:i%7>4}})}
-const ev=(o,showDate)=>`<div class="ev ${late(o)?'lt':''}" onclick="evOpen('${o.id}')" title="${esc(o.num+' · '+o.patient+' · '+cno(o))}"><b>${esc(o.stage||'Etapas nenustatytas')}</b>${stDesc2(o.stage)?` <span class="mu">${esc(stDesc2(o.stage))}</span>`:''} <span>${unitsOf(o)} vnt.</span><small class="sti">${esc(stItemsTxt(o))}</small>${showDate?` <span class="mu">${o.due||'be termino'}</span>`:''}<small>${o.dueTime?'<b>'+esc(o.dueTime)+'</b> · ':''}${esc(cno(o))}</small></div>`;
+const ev=(o,showDate)=>`<div class="ev ${late(o)?'lt':''}" onclick="evOpen('${o.id}')" title="${esc(o.num+' · '+o.patient+' · '+cno(o))}">${o.num?`<span class="evn">${esc(o.num)}</span>`:''}<b>${esc(o.stage||'Etapas nenustatytas')}</b>${stDesc2(o.stage)?` <span class="mu">${esc(stDesc2(o.stage))}</span>`:''} <span>${unitsOf(o)} vnt.</span><small class="sti">${esc(stItemsTxt(o))}</small>${showDate?` <span class="mu">${o.due||'be termino'}</span>`:''}<small>${o.dueTime?'<b>'+esc(o.dueTime)+'</b> · ':''}${esc(cno(o))}</small></div>`;
 /* Paspaudus darbą kalendoriuje: trumpa kortelė su veiksmais (baigti etapą, keisti užsakymą) */
 function evOpen(id){const o=db.orders.find(x=>x.id==id);if(!o)return;const d=$('#dlg'),l=lastH(o);
  const btn=labSt(o.status)&&o.stage?`<button onclick="evAct('${id}','done')">${o.stage==STG.DEL?'✓ Baigta (atiduota)':'✓ Etapas atiduotas klinikai'}</button>`
@@ -715,7 +716,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-08c';
+const APPV='2026-12-10a';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
