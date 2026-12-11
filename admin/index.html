@@ -1884,7 +1884,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-11f';
+const ADMV='2026-12-11g';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2758,7 +2758,7 @@ function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
   [H.A.filter(needConf).length,'Ar atiduota?','terminas praėjo',"(document.querySelector('.confb')||{}).scrollIntoView&&document.querySelector('.confb').scrollIntoView({behavior:'smooth'})",'xa'],
   [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders','today')",'xa'],
   [H.D.length,'Atlikta, be sąskaitos','išrašyti klinikoms',"hGo('bill')",'xb'],
-  [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hGo('ap')",'xn'],
+  [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hSplit()",'xn'],
   [hSafe(chkCount)||0,'Patikra','neatitikimai duomenyse',"hGo('chk')",'xn']].filter(x=>x[0]>0);
  /* Bankas */
  const B=hSafe(()=>{const t=(db.bank.tx||[]).reduce((m,x)=>x.d>m?x.d:m,'');return t?bankBalAt(t):null});
@@ -2833,6 +2833,9 @@ function confKeep(id){const o=db.orders.find(x=>x.id==id),d=$('#dlg');if(!o)retu
  $('#k_ok').onclick=()=>{dv=$('#k_d').value;const t=$('#k_tm');pt=t?t.value:'';if(!dv)return alert('Pasirinkite datą.');if((m=='ampm'||m=='hour')&&!pt)return alert(m=='ampm'?'Pasirinkite: ryte ar po pietų.':'Įrašykite valandą.');
   applyDue(o,dv,pt);if(o.due<today())return alert('Data jau praėjusi. Pasirinkite vėlesnę.');lastNew=o.id;save();d.close();render()};
  d.onclose=null;d.showModal()}
+
+/* „Paskirstyti sąskaitas“: iš karto atidaromas pirmos nepaskirstytos sąskaitos paskirstymo langas */
+function hSplit(){const L=homeData().apNs.slice().sort((a,b)=>(a.date||'')<(b.date||'')?-1:1);hGo('ap');if(L.length)setTimeout(()=>apEdit(L[0].id),0)}
 </script><script type="module">
 const V='10.12.2',U='https://www.gstatic.com/firebasejs/'+V+'/';
 try{

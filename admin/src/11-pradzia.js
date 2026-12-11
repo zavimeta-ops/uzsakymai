@@ -21,7 +21,7 @@ function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
   [H.A.filter(needConf).length,'Ar atiduota?','terminas praėjo',"(document.querySelector('.confb')||{}).scrollIntoView&&document.querySelector('.confb').scrollIntoView({behavior:'smooth'})",'xa'],
   [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders','today')",'xa'],
   [H.D.length,'Atlikta, be sąskaitos','išrašyti klinikoms',"hGo('bill')",'xb'],
-  [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hGo('ap')",'xn'],
+  [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hSplit()",'xn'],
   [hSafe(chkCount)||0,'Patikra','neatitikimai duomenyse',"hGo('chk')",'xn']].filter(x=>x[0]>0);
  /* Bankas */
  const B=hSafe(()=>{const t=(db.bank.tx||[]).reduce((m,x)=>x.d>m?x.d:m,'');return t?bankBalAt(t):null});
@@ -96,3 +96,6 @@ function confKeep(id){const o=db.orders.find(x=>x.id==id),d=$('#dlg');if(!o)retu
  $('#k_ok').onclick=()=>{dv=$('#k_d').value;const t=$('#k_tm');pt=t?t.value:'';if(!dv)return alert('Pasirinkite datą.');if((m=='ampm'||m=='hour')&&!pt)return alert(m=='ampm'?'Pasirinkite: ryte ar po pietų.':'Įrašykite valandą.');
   applyDue(o,dv,pt);if(o.due<today())return alert('Data jau praėjusi. Pasirinkite vėlesnę.');lastNew=o.id;save();d.close();render()};
  d.onclose=null;d.showModal()}
+
+/* „Paskirstyti sąskaitas“: iš karto atidaromas pirmos nepaskirstytos sąskaitos paskirstymo langas */
+function hSplit(){const L=homeData().apNs.slice().sort((a,b)=>(a.date||'')<(b.date||'')?-1:1);hGo('ap');if(L.length)setTimeout(()=>apEdit(L[0].id),0)}
