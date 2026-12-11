@@ -198,6 +198,9 @@ function balCalc(m){const K=BAL_P.map(n=>[n,bkWho(n)]),z={},E=()=>Object.fromEnt
    part: kam tenka ('*' – „Visų“, ÷4; '-' – įmonės mokėjimas, dalininkams nedalijamas, pvz. avansinis pelno mokestis). Įvykdytas, kai banke nuo 'from' randamas toks pat mokėjimas (gavėjas, suma). */
 let PLANNED=[];
 function plannedRows(){const used=new Set(),out=[];PLANNED.forEach(P=>P.items.forEach(([l,part,v,who])=>{
+ /* Žanetos alga: iš jos išskaičiuojamas Volvo XC60 lizingas (FN-25-671946), nurašytas tą patį mėnesį, kai mokama alga */
+ let gross=v,lz=0;if(/^žaneta/i.test(nz(String(l)))&&P.due){const m=P.due.slice(0,7);lz=Math.round(-(db.bank&&db.bank.tx||[]).filter(t=>t.a<0&&String(t.d).slice(0,7)==m&&/671946/.test(t.r||'')).reduce((a,t)=>a+t.a,0)*100)/100;
+  if(lz>0){v=Math.max(0,Math.round((gross-lz)*100)/100);const k=gross?v/gross:0;if(typeof part=='object'&&part)part=Object.fromEntries(Object.entries(part).map(([n2,x])=>[n2,Math.round(x*k*100)/100]));l=l+' (alga '+eur(gross)+' − Volvo lizingas '+eur(lz)+')'}}
  const t=(db.bank&&db.bank.tx||[]).find(t=>!used.has(t.k)&&t.a<0&&t.d>=P.from&&Math.abs(-t.a-v)<0.05&&nz(t.cp+' '+(t.r||'')).includes(nz(who||String(l).split(' – ')[0])));if(t)used.add(t.k);
  const sp={};const addp=(n,x)=>{if(n=='*')BAL_P.forEach(b=>sp[b]=Math.round(((sp[b]||0)+x/4)*100)/100);else sp[n]=Math.round(((sp[n]||0)+x)*100)/100};
  if(part=='-'){}else if(typeof part=='string')addp(part,v);else Object.entries(part).forEach(([n,x])=>addp(n,x));
