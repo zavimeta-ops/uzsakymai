@@ -99,6 +99,7 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 .qs{display:flex;gap:3px;align-items:center}.qs input{text-align:center;min-width:0;width:100%;padding:6px 2px}.it .qs button,.qs button{flex:none;width:34px;height:36px;padding:0;font-size:18px;line-height:1}@media(max-width:640px){.it .qs button{width:40px;height:44px}.qs input{height:44px}}
 .ev .evn{float:right;margin:0 0 0 6px;font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.2px}
 .lgz{width:28px;height:28px;flex:0 0 auto;margin-right:8px}@media(prefers-color-scheme:dark){.lgz{filter:invert(1)}}
+.confb{border:1px solid #e0a100;background:rgba(224,161,0,.08);border-radius:10px;padding:12px;margin:0 0 14px}.confb table td{padding:6px 6px}.confb .act button{margin:2px 0}
 </style>
 <style>
 .login{max-width:380px;margin:8vh auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px}
@@ -312,7 +313,7 @@ function pickStage(id,mode){
   ${stItemsHtml({...o,stage:sv=='__o'?ot:sv,stSel:psel},sv=='__o'?ot:sv,'psel=readSti()')}
   ${histHtml(o)}
   <div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="ok">Išsaugoti</button></div>`;
-  $('#p_s').onchange=()=>{grab();psel=null;draw()};$('#p_t').onchange=()=>{grab();draw()};$('#p_d').onchange=()=>{grab();draw()};
+  $('#p_s').onchange=()=>{grab();psel=null;draw()};$('#p_t').onchange=()=>{grab();draw()};apptWire(d,o.clientId,'p_d');$('#p_d').addEventListener('change',grab);
   $('#ok').onclick=()=>{grab();const st=sv=='__o'?ot.trim():sv;if(!st)return alert('Pasirinkite arba įrašykite etapą.');if(!dv)return alert('Pasirinkite etapo terminą.');{const m=cl(o.clientId).dueMode;if((m=='ampm'||m=='hour')&&!pt)return alert(m=='ampm'?'Pasirinkite: ryte ar po pietų.':'Įrašykite valandą.')}
    lastNew=o.id;o.stage=st;o.stSel=psel&&psel.length?psel:null;o.techId=tid;applyDue(o,dv,pt);applySt(o,'Gamyboje');save();d.close();render();toTop()};
  };
@@ -414,12 +415,27 @@ const isHol=d=>hols(+String(d).slice(0,4)).has(d);
 const isWork=d=>{const w=new Date(d+'T12:00:00').getDay();return w!=0&&w!=6&&!isHol(d)};
 const shiftD=(d,n)=>{if(!d||!n)return d;const x=new Date(d+'T12:00:00'),st=n>0?-1:1;let k=Math.abs(n);while(k>0){x.setDate(x.getDate()+st);if(isWork(dstr(x)))k--}return dstr(x)};
 const apptOf=o=>o.appt||(o.due?shiftD(o.due,-(+cl(o.clientId).dueOff||0)):'');
+/* Tarpinio etapo terminas praėjo: programa nebespėja, kad darbas atiduotas, o paklausia */
+function needConf(o){return !o.invoiceId&&labSt(o.status)&&!!o.stage&&o.stage!=STG.DEL&&!!o.due&&o.due<today()}
+function confHtml(L){if(!L.length)return '';L=L.slice().sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);
+ return `<div class="confb"><h3 style="margin:0 0 4px">Terminas praėjo – ar atiduota klinikai? (${L.length})</h3><p class="note" style="margin:0 0 8px">Tarpinio etapo data praėjo. Pažymėkite, ar darbas atiduotas klinikai, ar dar laboratorijoje.</p><div class="wrap"><table>${L.map(o=>`<tr><td class="nw">${o.due.slice(5)}</td><td class="nw"><b>${esc(o.num)}</b></td><td class="w">${esc(cno(o))} · ${esc(o.patient||'')}</td><td class="nw">${esc(o.stage)}</td><td class="nw">${esc(tn(o.techId))}</td><td class="act nw"><button onclick="confGive('${o.id}')">✓ Atiduota</button> <button class="g" onclick="confKeep('${o.id}')">Dar čia</button></td></tr>`).join('')}</table></div></div>`}
+function confGive(id){const o=db.orders.find(x=>x.id==id);if(!o)return;const prev=JSON.stringify(o),st=o.stage,dd=o.due;finishStage(o,dd);save();render();
+ toast(`${o.num}: „${st}“ pažymėta atiduota (${dd}).`,()=>{const i=db.orders.findIndex(x=>x.id==id);if(i>=0)db.orders[i]=JSON.parse(prev);save();render()})}
+function confKeep(id){const o=db.orders.find(x=>x.id==id),d=$('#dlg');if(!o)return;const m=cl(o.clientId).dueMode||'';let dv=dstr(new Date(Date.now()+864e5)),pt=(m=='ampm'||m=='hour')?(o.dueTime||''):'';
+ d.innerHTML=`<h3>${esc(o.num)}: „${esc(o.stage)}“ dar laboratorijoje</h3><p class="note" style="margin-top:-6px">${esc(cno(o))}, ${esc(o.patient||'')}. Nurodykite naują datą.</p><div class="g2">${apptHtml(o.clientId,dv,pt,'k_d','k_tm')}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="k_ok">Išsaugoti</button></div>`;
+ apptWire(d,o.clientId,'k_d');
+ $('#k_ok').onclick=()=>{dv=$('#k_d').value;const t=$('#k_tm');pt=t?t.value:'';if(!dv)return alert('Pasirinkite datą.');if((m=='ampm'||m=='hour')&&!pt)return alert(m=='ampm'?'Pasirinkite: ryte ar po pietų.':'Įrašykite valandą.');
+  applyDue(o,dv,pt);if(o.due<today())return alert('Data jau praėjusi. Pasirinkite vėlesnę.');lastNew=o.id;save();d.close();render()};
+ d.onclose=null;d.showModal()}
+/* Datos laukelio keitimas atnaujina tik paaiškinimą, o ne visą langą (kitaip telefone užsidaro kalendorius) */
+function apptNote(cid,appt){const c=cl(cid),m=c.dueMode||'',off=+c.dueOff||0;return hasRule(c)?`<p class="note apn" style="grid-column:1/-1;margin:0">${esc(c.name)}: ${esc(ruleTxt(c))}.${appt?` Kalendoriuje: <b>${shiftD(appt,off)}</b>${m=='fixed'?' iki '+esc(c.dueTime):''}.`:''}</p>`:''}
+function apptWire(root,cid,idD){const i=root.querySelector('#'+idD);if(i)i.addEventListener('change',()=>{const n=root.querySelector('.apn');if(n)n.outerHTML=apptNote(cid,i.value)})}
 function apptHtml(cid,appt,tm,idD,idT){const c=cl(cid),m=c.dueMode||'',off=+c.dueOff||0;let t='';
  if(m=='ampm')t=`<label>Kada<select id="${idT}"><option value="">Pasirinkite…</option>${['ryte','po pietų'].map(x=>`<option ${tm==x?'selected':''}>${x}</option>`).join('')}</select></label>`;
  else if(m=='hour'){const H=[];for(let h=7;h<=20;h++)for(const mm of ['00','15','30','45'])if(h<20||mm=='00')H.push(String(h).padStart(2,'0')+':'+mm);if(tm&&!H.includes(tm))H.push(tm);
   t=`<label>Valanda<select id="${idT}"><option value="">Pasirinkite…</option>${H.map(x=>`<option ${x==tm?'selected':''}>${x}</option>`).join('')}</select></label>`}
  return `<label>${hasRule(c)?'Paciento vizito data':'Terminas'}<input id="${idD}" type="date" value="${appt||''}"></label>${t}`
-  +(hasRule(c)?`<p class="note" style="grid-column:1/-1;margin:0">${esc(c.name)}: ${esc(ruleTxt(c))}.${appt?` Kalendoriuje: <b>${shiftD(appt,off)}</b>${m=='fixed'?' iki '+esc(c.dueTime):''}.`:''}</p>`:'')}
+  +apptNote(cid,appt)}
 function applyDue(o,appt,tm){const c=cl(o.clientId),m=c.dueMode||'',off=+c.dueOff||0;
  o.appt=appt||'';o.due=appt?shiftD(appt,off):'';
  o.dueTime=m=='fixed'?(c.dueTime?'iki '+c.dueTime:''):m=='ampm'?(tm||''):m=='hour'?(tm||''):''}
@@ -468,10 +484,8 @@ function actBtn(o){
  return `<button class="g" onclick="pickStage('${o.id}','corr')">Korekcija</button>`;
 }
 let lastNew='';
-function autoAdvance(){const td=today();let n=0;
- db.orders.forEach(o=>{if(o.invoiceId||!labSt(o.status)||!o.stage||o.stage==STG.DEL||!o.due||o.due>=td)return;
-  finishStage(o,o.due);o.hist[o.hist.length-1].auto=true;n++});
- if(n)save();return n}
+/* Anksčiau praėjus terminui tarpinis etapas būdavo pažymimas atiduotu automatiškai. Dabar programa nespėja: tokie darbai rodomi sąraše „Terminas praėjo – ar atiduota?“ */
+function autoAdvance(){return 0}
 
 /* ---- Datos pasirinkimas: savaitė nuo pirmadienio, savaitgaliai pilki, šventės raudonos ---- */
 const MNAMES=['Sausis','Vasaris','Kovas','Balandis','Gegužė','Birželis','Liepa','Rugpjūtis','Rugsėjis','Spalis','Lapkritis','Gruodis'];
@@ -657,7 +671,7 @@ function vOrders(){const A=mine().filter(o=>!o.invoiceId&&(!otf||o.techId==otf))
  const k=nz(q).trim(),L0=A.filter(F[ofl][1]).filter(o=>!k||nz(cno(o)+' '+o.patient+' '+o.num+' '+(o.extNo||'')+' '+worksTxt(o)).includes(k)).sort((a,b)=>((b.id==lastNew)-(a.id==lastNew))||(grp(a)-grp(b))||((a.due||'9')>(b.due||'9')?1:-1));
  /* ką tik pakeistas užsakymas rodomas viršuje, net jei pagal filtrą jo nebeturėtų būti (pvz. atiduotas klinikai) */
  const LN=A.find(o=>o.id==lastNew),L=LN&&!L0.includes(LN)?[LN,...L0]:L0;
- return `<div class="seg">${Object.entries(F).map(([key,[l,f]])=>`<button class="${ofl==key?'':'g'}" onclick="ofl='${key}';render()">${l} ${A.filter(f).length}</button>`).join('')}</div>
+ return confHtml(A.filter(needConf))+`<div class="seg">${Object.entries(F).map(([key,[l,f]])=>`<button class="${ofl==key?'':'g'}" onclick="ofl='${key}';render()">${l} ${A.filter(f).length}</button>`).join('')}</div>
  ${multi()?`<div class="seg"><button class="${otf?'g':''}" onclick="otf='';render()">Visi</button>${tList().map(t=>`<button class="${otf==t.id?'':'g'}" onclick="otf='${t.id}';render()">${esc(t.name.split(' ')[0])}</button>`).join('')}</div>`:''}
  <div class="bar"><input id="qs" placeholder="Paieška: pacientas, klinika, nr." value="${esc(q)}" oninput="q=this.value;clearTimeout(window.qt);qt=setTimeout(()=>{render();const i=$('#qs');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)" style="flex:1"></div>
  ${L.length?L.map(card).join(''):'<div class="empty">Užsakymų nėra.</div>'}`}
@@ -717,7 +731,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-10c';
+const APPV='2026-12-11a';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
