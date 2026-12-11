@@ -5,7 +5,7 @@ try{
  const app=A.initializeApp({apiKey:"AIzaSyAcjrDZY_doO45ocYxmvQUJpjsLctXwZqg",authDomain:"zavimeta-71a0c.firebaseapp.com",projectId:"zavimeta-71a0c",storageBucket:"zavimeta-71a0c.firebasestorage.app",messagingSenderId:"684330875388",appId:"1:684330875388:web:e716a077a7648ea9d79a79"});
  let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.initializeFirestore(app,{localCache:F.memoryLocalCache()})}
  const auth=AU.getAuth(app);
- window.FB={auth,fs,doc:F.doc,collection:F.collection,query:F.query,where:F.where,onSnapshot:F.onSnapshot,writeBatch:F.writeBatch,onAuthStateChanged:AU.onAuthStateChanged,signInWithEmailAndPassword:AU.signInWithEmailAndPassword,createUserWithEmailAndPassword:AU.createUserWithEmailAndPassword,sendEmailVerification:AU.sendEmailVerification,sendPasswordResetEmail:AU.sendPasswordResetEmail,signOut:AU.signOut,reload:AU.reload};
+ window.FB={auth,fs,doc:F.doc,collection:F.collection,query:F.query,where:F.where,onSnapshot:F.onSnapshot,writeBatch:F.writeBatch,runTransaction:F.runTransaction,onAuthStateChanged:AU.onAuthStateChanged,signInWithEmailAndPassword:AU.signInWithEmailAndPassword,createUserWithEmailAndPassword:AU.createUserWithEmailAndPassword,sendEmailVerification:AU.sendEmailVerification,sendPasswordResetEmail:AU.sendPasswordResetEmail,signOut:AU.signOut,reload:AU.reload};
  dispatchEvent(new Event('fbready'));
 }catch(e){console.warn('Firebase',e);dispatchEvent(new Event('fbfail'))}
 </script>

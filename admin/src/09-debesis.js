@@ -45,12 +45,36 @@ function clDocs(){const o={};
  return o}
 let clT=null;
 function clPush(){if(!CL||!CL.on||CL.mode=='view')return;clearTimeout(clT);clT=setTimeout(clFlush,500)}
+/* Kelių įrenginių apsauga: jei dokumentą debesyje kitas įrenginys pakeitė po to, kai šis jį matė paskutinį kartą,
+   senesnė kopija nebeperrašo naujesnės – sujungiama laukas po lauko (bazė / šis įrenginys / debesis) */
+function m3(b,l,r){const J=x=>JSON.stringify(x),isO=x=>x&&typeof x=='object'&&!Array.isArray(x);
+ if(J(l)===J(b))return r;if(J(r)===J(b)||J(l)===J(r))return l;
+ if(isO(l)&&isO(r)){const B=isO(b)?b:{},o={};new Set([...Object.keys(B),...Object.keys(l),...Object.keys(r)]).forEach(k=>{const v=m3(B[k],l[k],r[k]);if(v!==undefined)o[k]=v});return o}
+ if(Array.isArray(l)&&Array.isArray(r)){const B=Array.isArray(b)?b:[],key=x=>isO(x)?(x.id!=null?'i'+x.id:x.k!=null?'k'+x.k:null):null;
+  if([...B,...l,...r].every(x=>key(x)!=null)){const MB=new Map(B.map(x=>[key(x),x])),ML=new Map(l.map(x=>[key(x),x])),MR=new Map(r.map(x=>[key(x),x])),out=[],seen=new Set();
+   [...r,...l].forEach(x=>{const k=key(x);if(seen.has(k))return;seen.add(k);const v=m3(MB.get(k),ML.get(k),MR.get(k));if(v!==undefined)out.push(v)});return out}
+  const S=new Set(B.map(J)),LS=new Set(l.map(J)),RS=new Set(r.map(J)),del=new Set([...S].filter(s=>!LS.has(s)));
+  return [...r.filter(x=>!del.has(J(x))),...l.filter(x=>!S.has(J(x))&&!RS.has(J(x)))]}
+ return l}
+function docMerge(base,loc,rem,mk){const B=Object.fromEntries(JSON.parse(base)),pj=v=>{try{return JSON.parse(v.j)}catch(e){return {}}};if(typeof loc.j!='string')return m3(B,loc,rem);
+ const m=m3(pj(B),pj(loc),pj(rem));return mk?mk(m):{...loc,j:JSON.stringify(m)}}
+/* Įrašo dokumentus: nauji – iš karto, jau buvę – per transakciją su patikra (be interneto – įprastai, kad laukimas telefone veiktų) */
+function safeWrite(ops,synced,mkFor,onDone,onErr){const plain=[],safe=[];ops.forEach(op=>(navigator.onLine&&FB.runTransaction&&(op[0] in synced)?safe:plain).push(op));
+ if(plain.length)for(let i=0;i<plain.length;i+=400){const b=FB.writeBatch(FB.fs);plain.slice(i,i+400).forEach(([p,v,s])=>{const r=FB.doc(FB.fs,...p.split('/'));if(v){b.set(r,v);synced[p]=s}else{b.delete(r);delete synced[p]}});
+  onDone(1,0);b.commit().then(()=>onDone(-1,0),e=>onDone(-1,0,e))}
+ safe.forEach(([p,v,s])=>{const ref=FB.doc(FB.fs,...p.split('/')),base=synced[p];if(v)synced[p]=s;else delete synced[p];onDone(1,0);
+  FB.runTransaction(FB.fs,async tx=>{const c=await tx.get(ref),cv=c.exists()?c.data():null;
+   if(!cv)return {skip:1};
+   if(canon(cv)===base){if(v)tx.set(ref,v);else tx.delete(ref);return {w:v}}
+   if(!v)return {skip:1,keep:cv};
+   const m=docMerge(base,v,cv,mkFor(p));tx.set(ref,m);return {w:m,merged:1}})
+  .then(r=>{if(r.w)synced[p]=canon(r.w);else if(r.keep)synced[p]=canon(r.keep);onDone(-1,r.merged?1:0)},e=>{if(base!=null)synced[p]=base;onDone(-1,0,e)})})}
 function clFlush(){if(!CL.on||!window.FB||CL.mode=='view')return;const D=clDocs(),ops=[];
  Object.entries(D).forEach(([p,v])=>{const s=canon(v);if(CL.synced[p]!==s)ops.push([p,v,s])});
  Object.keys(CL.synced).forEach(p=>{if(!(p in D)&&!(CL.bad&&CL.bad.has(p))&&!(p.startsWith('summaries/')&&!REFOK))ops.push([p,null])});
- for(let i=0;i<ops.length;i+=400){const b=FB.writeBatch(FB.fs);
-  ops.slice(i,i+400).forEach(([p,v,s])=>{const r=FB.doc(FB.fs,...p.split('/'));if(v){b.set(r,v);CL.synced[p]=s}else{b.delete(r);delete CL.synced[p]}});
-  CL.pend++;clStat();b.commit().then(()=>{CL.pend--;CL.err='';clStat()},e=>{CL.pend--;clWriteErr(e)})}
+ if(!ops.length)return 0;
+ safeWrite(ops,CL.synced,p=>p.startsWith('orders/')?oDoc:null,(d,mg,e)=>{CL.pend+=d;if(mg)CL.merged=(CL.merged||0)+mg;
+  if(e){clWriteErr(e);if((e.code||'')!='permission-denied')setTimeout(()=>{if(CL.on)clFlush()},15000)}else if(d<0)CL.err='';clStat()});
  return ops.length}
 /* Įrašyti nepavyko (pvz. nėra teisių): grąžinami debesies duomenys, kad ekranas atitiktų tikrovę */
 function clWriteErr(e){const c=(e&&e.code)||'klaida';toast(c=='permission-denied'?'Šio pakeitimo išsaugoti negalima: nėra teisių. Grąžinta paskutinė išsaugota būsena.':'Nepavyko išsaugoti debesyje ('+c+'). Bandysiu vėliau.');
