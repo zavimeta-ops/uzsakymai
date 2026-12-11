@@ -536,14 +536,37 @@ function rebuild(){const c=CL.cat||{};const old=db;
  if(old&&typeof old=='object')db=adopt(old,db);
  GROUPS=[...new Set(db.prices.map(p=>p.group||'Kita'))]}
 /* Išsaugojimas: į debesį siunčiami tik pasikeitę savo neišrašyti užsakymai. Be interneto jie laukia telefone ir išsiunčiami prisijungus. */
+/* Kelių įrenginių apsauga: jei dokumentą debesyje kitas įrenginys pakeitė po to, kai šis jį matė paskutinį kartą,
+   senesnė kopija nebeperrašo naujesnės – sujungiama laukas po lauko (bazė / šis įrenginys / debesis) */
+function m3(b,l,r){const J=x=>JSON.stringify(x),isO=x=>x&&typeof x=='object'&&!Array.isArray(x);
+ if(J(l)===J(b))return r;if(J(r)===J(b)||J(l)===J(r))return l;
+ if(isO(l)&&isO(r)){const B=isO(b)?b:{},o={};new Set([...Object.keys(B),...Object.keys(l),...Object.keys(r)]).forEach(k=>{const v=m3(B[k],l[k],r[k]);if(v!==undefined)o[k]=v});return o}
+ if(Array.isArray(l)&&Array.isArray(r)){const B=Array.isArray(b)?b:[],key=x=>isO(x)?(x.id!=null?'i'+x.id:x.k!=null?'k'+x.k:null):null;
+  if([...B,...l,...r].every(x=>key(x)!=null)){const MB=new Map(B.map(x=>[key(x),x])),ML=new Map(l.map(x=>[key(x),x])),MR=new Map(r.map(x=>[key(x),x])),out=[],seen=new Set();
+   [...r,...l].forEach(x=>{const k=key(x);if(seen.has(k))return;seen.add(k);const v=m3(MB.get(k),ML.get(k),MR.get(k));if(v!==undefined)out.push(v)});return out}
+  const S=new Set(B.map(J)),LS=new Set(l.map(J)),RS=new Set(r.map(J)),del=new Set([...S].filter(s=>!LS.has(s)));
+  return [...r.filter(x=>!del.has(J(x))),...l.filter(x=>!S.has(J(x))&&!RS.has(J(x)))]}
+ return l}
+function docMerge(base,loc,rem,mk){const B=Object.fromEntries(JSON.parse(base)),pj=v=>{try{return JSON.parse(v.j)}catch(e){return {}}};if(typeof loc.j!='string')return m3(B,loc,rem);
+ const m=m3(pj(B),pj(loc),pj(rem));return mk?mk(m):{...loc,j:JSON.stringify(m)}}
+/* Įrašo dokumentus: nauji – iš karto, jau buvę – per transakciją su patikra (be interneto – įprastai, kad laukimas telefone veiktų) */
+function safeWrite(ops,synced,mkFor,onDone,onErr){const plain=[],safe=[];ops.forEach(op=>(navigator.onLine&&FB.runTransaction&&(op[0] in synced)?safe:plain).push(op));
+ if(plain.length)for(let i=0;i<plain.length;i+=400){const b=FB.writeBatch(FB.fs);plain.slice(i,i+400).forEach(([p,v,s])=>{const r=FB.doc(FB.fs,...p.split('/'));if(v){b.set(r,v);synced[p]=s}else{b.delete(r);delete synced[p]}});
+  onDone(1,0);b.commit().then(()=>onDone(-1,0),e=>onDone(-1,0,e))}
+ safe.forEach(([p,v,s])=>{const ref=FB.doc(FB.fs,...p.split('/')),base=synced[p];if(v)synced[p]=s;else delete synced[p];onDone(1,0);
+  FB.runTransaction(FB.fs,async tx=>{const c=await tx.get(ref),cv=c.exists()?c.data():null;
+   if(!cv)return {skip:1};
+   if(canon(cv)===base){if(v)tx.set(ref,v);else tx.delete(ref);return {w:v}}
+   if(!v)return {skip:1,keep:cv};
+   const m=docMerge(base,v,cv,mkFor(p));tx.set(ref,m);return {w:m,merged:1}})
+  .then(r=>{if(r.w)synced[p]=canon(r.w);else if(r.keep)synced[p]=canon(r.keep);onDone(-1,r.merged?1:0)},e=>{if(base!=null)synced[p]=base;onDone(-1,0,e)})})}
 function save(){if(!CL.on)return;const ops=[],T=myTechs();
  db.orders.filter(o=>!o.invoiceId&&T.includes(o.techId)).forEach(o=>{const p='orders/'+sid(o.id),v=oDoc(o),s=canon(v);if(CL.synced[p]!==s)ops.push([p,v,s])});
  Object.keys(CL.synced).forEach(p=>{const id=p.slice(7);if(!db.orders.some(o=>'orders/'+sid(o.id)==p)&&CL.R[id]&&!CL.R[id].inv)ops.push([p,null])});
- if(!ops.length)return;const b=FB.writeBatch(FB.fs);
- ops.forEach(([p,v,s])=>{const r=FB.doc(FB.fs,...p.split('/'));if(v){b.set(r,v);CL.synced[p]=s}else{b.delete(r);delete CL.synced[p]}});
- CL.pend++;stat();b.commit().then(()=>{CL.pend--;CL.err='';stat()},e=>{CL.pend--;const c=(e&&e.code)||'klaida';
+ if(!ops.length)return;
+ safeWrite(ops,CL.synced,()=>oDoc,(d,mg,e)=>{CL.pend+=d;if(e){const c=(e&&e.code)||'klaida';
   toast(c=='permission-denied'?'Šio pakeitimo išsaugoti negalima (užsakymas jau įtrauktas į ataskaitą arba nėra teisių). Grąžinta paskutinė būsena.':'Nepavyko išsaugoti ('+c+'). Bandysiu vėliau.');
-  if(c=='permission-denied'){CL.synced={};Object.entries(CL.R).forEach(([id,v])=>CL.synced['orders/'+id]=canon(v));rebuild();redraw()}stat()})}
+  if(c=='permission-denied'){CL.synced={};Object.entries(CL.R).forEach(([id,v])=>CL.synced['orders/'+id]=canon(v));rebuild();redraw()}else setTimeout(()=>{if(CL.on)save()},15000)}else if(d<0)CL.err='';stat()})}
 function redraw(){if($('#dlg').open||document.getElementById('askd')){CL.later=true;return}CL.later=false;render()}
 document.addEventListener('close',e=>{if(e.target&&e.target.id=='dlg'&&CL.later)setTimeout(redraw,50)},true);
 function stat(){const b=$('#cloudb');let t,c='';
@@ -731,7 +754,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-11a';
+const APPV='2026-12-11b';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
@@ -741,7 +764,7 @@ try{
  const app=await import(B+'firebase-app.js'),au=await import(B+'firebase-auth.js'),fs=await import(B+'firebase-firestore.js');
  const a=app.initializeApp({apiKey:"AIzaSyAcjrDZY_doO45ocYxmvQUJpjsLctXwZqg",authDomain:"zavimeta-71a0c.firebaseapp.com",projectId:"zavimeta-71a0c",storageBucket:"zavimeta-71a0c.firebasestorage.app",messagingSenderId:"684330875388",appId:"1:684330875388:web:e716a077a7648ea9d79a79"});
  let f;try{f=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){f=fs.getFirestore(a)}
- window.FB={auth:au.getAuth(a),fs:f,doc:fs.doc,collection:fs.collection,query:fs.query,where:fs.where,onSnapshot:fs.onSnapshot,writeBatch:fs.writeBatch,terminate:fs.terminate,clearIndexedDbPersistence:fs.clearIndexedDbPersistence,
+ window.FB={auth:au.getAuth(a),fs:f,doc:fs.doc,collection:fs.collection,query:fs.query,where:fs.where,onSnapshot:fs.onSnapshot,writeBatch:fs.writeBatch,runTransaction:fs.runTransaction,terminate:fs.terminate,clearIndexedDbPersistence:fs.clearIndexedDbPersistence,
   onAuthStateChanged:au.onAuthStateChanged,signInWithEmailAndPassword:au.signInWithEmailAndPassword,createUserWithEmailAndPassword:au.createUserWithEmailAndPassword,sendPasswordResetEmail:au.sendPasswordResetEmail,signOut:au.signOut,updatePassword:au.updatePassword,reauthenticateWithCredential:au.reauthenticateWithCredential,EmailAuthProvider:au.EmailAuthProvider};
  dispatchEvent(new Event('fbready'));
 }catch(e){console.error(e);dispatchEvent(new Event('fbfail'))}
