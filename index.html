@@ -107,7 +107,7 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 .login .bt{display:flex;flex-direction:column;gap:8px;margin-top:16px}.login .bt button{padding:11px;font-size:16px}
 .login a{color:var(--ac);font-size:14px}.msg{margin:10px 0 0;font-size:14px}
 .oc{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px}
-.oc.lt{border-left:4px solid var(--red)}.oc.nw{border-left:4px solid #e0a100;background:#fff3b0;color:#000}.oc.nw .w,.oc.nw .mu{color:#4a4a4a}.oc .nwl{display:inline-block;background:#e0a100;color:#000;font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;margin-bottom:6px}
+.oc.lt{border-left:4px solid var(--red)}.oc.onw{border-left:4px solid #e0a100;background:#fff3b0;color:#000}.oc.onw .w,.oc.onw .mu{color:#4a4a4a}.oc .nwl{display:inline-block;background:#e0a100;color:#000;font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;margin-bottom:6px}
 .oc .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.oc .t b{font-size:16px}.oc .t .sp{flex:1}
 .oc .w{color:var(--mu);font-size:14px;margin:4px 0}.oc .a{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.oc .a button{padding:9px 14px}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:14px 20px;border-radius:30px;font-size:16px;font-weight:650;box-shadow:0 4px 14px #0004;z-index:20}
@@ -683,7 +683,7 @@ const plTxt=n=>n+' plokšt.';
 /* Techniko pasirinkimas (rodomas tik meistrui su darbuotojais) */
 const tchips=all=>multi()?`<div class="seg">${all?`<button class="${vt=='*'?'':'g'}" onclick="vt='*';render()">Visi kartu</button>`:''}${tList().map(t=>`<button class="${t.id==curT()&&!(all&&vt=='*')?'':'g'}" onclick="vt='${t.id}';tw=0;render()">${esc(t.name)}</button>`).join('')}</div>`:'';
 function card(o){const l=lastH(o);
- return `<div class="oc ${late(o)?'lt':''} ${o.id==lastNew?'nw':''}">${o.id==lastNew?`<span class="nwl">✓ Ką tik pakeista: ${esc(o.status=='Pas kliniką'?'atiduota klinikai':o.status)}</span>`:''}<div class="t"><b>${esc(o.num)}</b>${o.extNo?'<small class="mu">'+esc(o.extNo)+'</small>':''}<span>${esc(o.patient)}</span><span class="sp"></span><b>${noMoney()?(plQ(o)?plTxt(plQ(o)):''):eur(total(o))}</b></div>
+ return `<div class="oc ${late(o)?'lt':''} ${o.id==lastNew?'onw':''}">${o.id==lastNew?`<span class="nwl">✓ Ką tik pakeista: ${esc(o.status=='Pas kliniką'?'atiduota klinikai':o.status)}</span>`:''}<div class="t"><b>${esc(o.num)}</b>${o.extNo?'<small class="mu">'+esc(o.extNo)+'</small>':''}<span>${esc(o.patient)}</span><span class="sp"></span><b>${noMoney()?(plQ(o)?plTxt(plQ(o)):''):eur(total(o))}</b></div>
  <div class="w">${esc(cno(o))}${multi()?' · <b>'+esc(tn(o.techId))+'</b>':''}</div><div>${esc(worksTxt(o))}</div>
  <div class="w">${stCell(o)}${labSt(o.status)&&o.due?` · <b class="${late(o)?'red':''}">terminas ${o.due}${o.dueTime?' '+esc(o.dueTime):''}</b>`:''}</div>
  ${o.notes?`<div class="w">📝 ${esc(o.notes)}</div>`:''}
@@ -754,7 +754,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-11b';
+const APPV='2026-12-11c';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
