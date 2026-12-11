@@ -134,10 +134,8 @@ migrate();seedRules();seedSubs();seedPay();seedPay2();seedRes1();seedCash();merg
 
 /* Praėjus tarpinio etapo terminui, laikoma, kad etapas atiduotas klinikai. Galutinis etapas (atidavimas) automatiškai NEužbaigiamas:
    jį pažymite patys, o praėjus terminui darbas rodomas kaip vėluojantis */
-function autoAdvance(){const td=today();let n=0;
- db.orders.forEach(o=>{if(o.invoiceId||!labSt(o.status)||!o.stage||o.stage==STG.DEL||!o.due||o.due>=td)return;
-  finishStage(o,o.due);o.hist[o.hist.length-1].auto=true;n++});
- if(n)save();return n}
+/* Anksčiau praėjus terminui tarpinis etapas būdavo pažymimas atiduotu automatiškai. Dabar programa nespėja: tokie darbai rodomi sąraše „Terminas praėjo – ar atiduota?“ */
+function autoAdvance(){return 0}
 const NAVG=['Pradžia','Darbai','Sąskaitos klinikoms','Mokėjimai','Dalininkai','Ataskaitos'];let NAVT=[];
 function navGo(k){const T=NAVT[k]||[];let t=T[0];try{const L=JSON.parse(localStorage.getItem('dentlab.nav')||'{}');if(T.includes(L[k]))t=L[k]}catch(e){}if(t){tab=t;render()}}
 function render(){

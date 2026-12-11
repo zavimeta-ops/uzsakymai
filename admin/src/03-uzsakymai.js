@@ -166,7 +166,7 @@ function pickStage(id,mode){
   ${stItemsHtml({...o,stage:sv=='__o'?ot:sv,stSel:psel},sv=='__o'?ot:sv,'psel=readSti()')}
   ${histHtml(o)}
   <div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="ok">Išsaugoti</button></div>`;
-  $('#p_s').onchange=()=>{grab();psel=null;draw()};$('#p_t').onchange=()=>{grab();draw()};$('#p_d').onchange=()=>{grab();draw()};
+  $('#p_s').onchange=()=>{grab();psel=null;draw()};$('#p_t').onchange=()=>{grab();draw()};apptWire(d,o.clientId,'p_d');$('#p_d').addEventListener('change',grab);
   $('#ok').onclick=()=>{grab();const st=sv=='__o'?ot.trim():sv;if(!st)return alert('Pasirinkite arba įrašykite etapą.');if(!dv)return alert('Pasirinkite etapo terminą.');{const m=cl(o.clientId).dueMode;if((m=='ampm'||m=='hour')&&!pt)return alert(m=='ampm'?'Pasirinkite: ryte ar po pietų.':'Įrašykite valandą.')}
    lastNew=o.id;o.stage=st;o.stSel=psel&&psel.length?psel:null;o.techId=tid;applyDue(o,dv,pt);applySt(o,'Gamyboje');save();d.close();render();toTop()};
  };

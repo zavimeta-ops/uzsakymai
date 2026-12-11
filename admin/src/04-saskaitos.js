@@ -318,12 +318,15 @@ const isWork=d=>{const w=new Date(d+'T12:00:00').getDay();return w!=0&&w!=6&&!is
 /* Atimama (arba pridedama) n darbo dienų: savaitgaliai ir šventės nesiskaičiuoja */
 const shiftD=(d,n)=>{if(!d||!n)return d;const x=new Date(d+'T12:00:00'),st=n>0?-1:1;let k=Math.abs(n);while(k>0){x.setDate(x.getDate()+st);if(isWork(dstr(x)))k--}return dstr(x)};
 const apptOf=o=>o.appt||(o.due?shiftD(o.due,-(+cl(o.clientId).dueOff||0)):'');
+/* Datos laukelio keitimas atnaujina tik paaiškinimą, o ne visą langą (kitaip telefone užsidaro kalendorius) */
+function apptNote(cid,appt){const c=cl(cid),m=c.dueMode||'',off=+c.dueOff||0;return hasRule(c)?`<p class="note apn" style="grid-column:1/-1;margin:0">${esc(c.name)}: ${esc(ruleTxt(c))}.${appt?` Kalendoriuje: <b>${shiftD(appt,off)}</b>${m=='fixed'?' iki '+esc(c.dueTime):''}.`:''}</p>`:''}
+function apptWire(root,cid,idD){const i=root.querySelector('#'+idD);if(i)i.addEventListener('change',()=>{const n=root.querySelector('.apn');if(n)n.outerHTML=apptNote(cid,i.value)})}
 function apptHtml(cid,appt,tm,idD,idT){const c=cl(cid),m=c.dueMode||'',off=+c.dueOff||0;let t='';
  if(m=='ampm')t=`<label>Kada<select id="${idT}"><option value="">Pasirinkite…</option>${['ryte','po pietų'].map(x=>`<option ${tm==x?'selected':''}>${x}</option>`).join('')}</select></label>`;
  else if(m=='hour'){const H=[];for(let h=7;h<=20;h++)for(const mm of ['00','15','30','45'])if(h<20||mm=='00')H.push(String(h).padStart(2,'0')+':'+mm);if(tm&&!H.includes(tm))H.push(tm);
   t=`<label>Valanda<select id="${idT}"><option value="">Pasirinkite…</option>${H.map(x=>`<option ${x==tm?'selected':''}>${x}</option>`).join('')}</select></label>`}
  return `<label>${hasRule(c)?'Paciento vizito data':'Terminas'}<input id="${idD}" type="date" value="${appt||''}"></label>${t}`
-  +(hasRule(c)?`<p class="note" style="grid-column:1/-1;margin:0">${esc(c.name)}: ${esc(ruleTxt(c))}.${appt?` Kalendoriuje: <b>${shiftD(appt,off)}</b>${m=='fixed'?' iki '+esc(c.dueTime):''}.`:''}</p>`:'')}
+  +apptNote(cid,appt)}
 function applyDue(o,appt,tm){const c=cl(o.clientId),m=c.dueMode||'',off=+c.dueOff||0;
  o.appt=appt||'';o.due=appt?shiftD(appt,off):'';
  o.dueTime=m=='fixed'?(c.dueTime?'iki '+c.dueTime:''):m=='ampm'?(tm||''):m=='hour'?(tm||''):''}

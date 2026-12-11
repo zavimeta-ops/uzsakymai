@@ -7,7 +7,7 @@ function hSafe(f){try{return f()}catch(e){console.warn('Pradžia',e);return ''}}
 function homeData(){
  const td=today(),tm=dstr(new Date(Date.now()+864e5)),wk=dstr(new Date(Date.now()+7*864e5));
  const A=db.orders.filter(o=>!o.invoiceId);
- const L=A.filter(late),T=A.filter(o=>labSt(o.status)&&o.due==td&&!late(o)),D=A.filter(o=>done(o.status));
+ const L=A.filter(o=>late(o)&&!needConf(o)),T=A.filter(o=>labSt(o.status)&&o.due==td&&!late(o)),D=A.filter(o=>done(o.status));
  const W=A.filter(o=>!done(o.status)&&o.status!='Pas kliniką'&&o.due&&o.due<=tm).sort((a,b)=>{const x=(a.due||'')+(hSafe(()=>dueHM(a))||'99'),y=(b.due||'')+(hSafe(()=>dueHM(b))||'99');return x<y?-1:x>y?1:0});
  const apNs=(db.ap||[]).filter(a=>!a.open&&!a.paid&&a.sp=='man'&&!Object.keys(a.split||{}).length);
  return {td,tm,wk,A,L,T,D,W,apNs}}
@@ -18,6 +18,7 @@ function homePay(wk){const I=apInd(),out=[];
  const td=today(),soon=out.filter(x=>x.d&&x.d>=td&&x.d<=wk),od=out.filter(x=>x.d&&x.d<td);return {all:out,soon,od,sum:rnd(soon.reduce((s,x)=>s+x.v,0)),osum:rnd(od.reduce((s,x)=>s+x.v,0))}}
 function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
  const att=[[H.L.length,'Vėluoja','darbai po termino',"hGo('orders','late')",'xr'],
+  [H.A.filter(needConf).length,'Ar atiduota?','terminas praėjo',"(document.querySelector('.confb')||{}).scrollIntoView&&document.querySelector('.confb').scrollIntoView({behavior:'smooth'})",'xa'],
   [H.T.length,'Atiduoti šiandien','dar laboratorijoje',"hGo('orders','today')",'xa'],
   [H.D.length,'Atlikta, be sąskaitos','išrašyti klinikoms',"hGo('bill')",'xb'],
   [H.apNs.length,'Paskirstyti sąskaitas',H.apNs.slice(0,2).map(a=>String(a.sup).replace(/["„“]/g,'').split(/[ ,]/)[0]+' '+(a.no||'')).join(', '),"hGo('ap')",'xn'],
@@ -31,7 +32,7 @@ function vHome(){const H=homeData(),td=H.td,y=td.slice(0,4),m=td.slice(0,7);
  const card=(lbl,val,sub,go,cls)=>`<div class="hk clk" onclick="${go}"><span>${lbl}</span><b class="${cls||''}">${val}</b><small>${sub||''}</small></div>`;
  const bal=hSafe(()=>ZAN_BAL[balStart]?balCalc(m):null);
  return `<div class="hhd"><h2>${['Sekmadienis','Pirmadienis','Antradienis','Trečiadienis','Ketvirtadienis','Penktadienis','Šeštadienis'][new Date().getDay()]}, ${esc(td)}</h2></div>
- ${att.length?`<div class="hatt">${att.map(([n,l,s,go,c])=>`<div class="clk ${c}" onclick="${go}"><b>${n}</b><span><b>${l}</b><br>${esc(s)}</span></div>`).join('')}</div>`:`<p class="note" style="margin:0 0 14px">✓ Šiandien skubių darbų nėra.</p>`}
+ ${att.length?`<div class="hatt">${att.map(([n,l,s,go,c])=>`<div class="clk ${c}" onclick="${go}"><b>${n}</b><span><b>${l}</b><br>${esc(s)}</span></div>`).join('')}</div>`:`<p class="note" style="margin:0 0 14px">✓ Šiandien skubių darbų nėra.</p>`}${hSafe(()=>confHtml(H.A.filter(needConf)))}
  <div class="hkp">
  ${card('Banko likutis',B?eur(B.v):'—',B?esc(B.d)+((db.bank.tx||[]).some(t=>t.man&&t.d>=B.d)?' · su rankiniu būdu įvestomis':''):'banko išrašas neįkeltas',"hGo('bank')")}
  ${card('Klinikos skolingos',eur(us),uo?`<span class="red">senesnės nei 60 d.: ${eur(uo)}</span>`:U.length+' sąskaitos',"hGo('arch','debt')")}
@@ -82,3 +83,16 @@ function hPaySec(B){const td=today(),G=hPayGroups(),bank=B?B.v:0;let cum=0,cutSh
  <p class="note" style="margin:0 0 8px">Mokėti iš viršaus į apačią. ${B?`Banke dabar <b>${eur(bank)}</b>.`:''} ★ – paspauskite, kad sąskaita būtų mokama pirmiausia.</p>
  ${G.length?G.map(x=>`<div class="hgrp"><div class="hgh"><b>${esc(x.t)}</b> <small class="mu">${esc(x.h)}</small><span class="nw">${x.L.length} · ${eur(x.sum)}</span></div><div class="hpl">${x.L.slice(0,SHOW).map(row).join('')}</div>${x.L.length>SHOW?`<details><summary class="mu">dar ${x.L.length-SHOW} (${eur(rnd(x.L.slice(SHOW).reduce((s,y)=>s+y.v,0)))})</summary><div class="hpl">${x.L.slice(SHOW).map(row).join('')}</div></details>`:''}</div>`).join(''):'<p class="note">Neapmokėtų sąskaitų nėra.</p>'}
  </section>`}
+
+/* Tarpinio etapo terminas praėjo: programa nebespėja, kad darbas atiduotas, o paklausia */
+function needConf(o){return !o.invoiceId&&labSt(o.status)&&!!o.stage&&o.stage!=STG.DEL&&!!o.due&&o.due<today()}
+function confHtml(L){if(!L.length)return '';L=L.slice().sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);
+ return `<div class="confb"><h3 style="margin:0 0 4px">Terminas praėjo – ar atiduota klinikai? (${L.length})</h3><p class="note" style="margin:0 0 8px">Tarpinio etapo data praėjo. Pažymėkite, ar darbas atiduotas klinikai, ar dar laboratorijoje.</p><div class="wrap"><table>${L.map(o=>`<tr><td class="nw">${o.due.slice(5)}</td><td class="nw"><b>${esc(o.num)}</b></td><td class="w">${esc(cno(o))} · ${esc(o.patient||'')}</td><td class="nw">${esc(o.stage)}</td><td class="nw">${esc(tn(o.techId))}</td><td class="act nw"><button onclick="confGive('${o.id}')">✓ Atiduota</button> <button class="g" onclick="confKeep('${o.id}')">Dar čia</button></td></tr>`).join('')}</table></div></div>`}
+function confGive(id){const o=db.orders.find(x=>x.id==id);if(!o)return;const prev=JSON.stringify(o),st=o.stage,dd=o.due;finishStage(o,dd);save();render();
+ toast(`${o.num}: „${st}“ pažymėta atiduota (${dd}).`,()=>{const i=db.orders.findIndex(x=>x.id==id);if(i>=0)db.orders[i]=JSON.parse(prev);save();render()})}
+function confKeep(id){const o=db.orders.find(x=>x.id==id),d=$('#dlg');if(!o)return;const m=cl(o.clientId).dueMode||'';let dv=dstr(new Date(Date.now()+864e5)),pt=(m=='ampm'||m=='hour')?(o.dueTime||''):'';
+ d.innerHTML=`<h3>${esc(o.num)}: „${esc(o.stage)}“ dar laboratorijoje</h3><p class="note" style="margin-top:-6px">${esc(cno(o))}, ${esc(o.patient||'')}. Nurodykite naują datą.</p><div class="g2">${apptHtml(o.clientId,dv,pt,'k_d','k_tm')}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="k_ok">Išsaugoti</button></div>`;
+ apptWire(d,o.clientId,'k_d');
+ $('#k_ok').onclick=()=>{dv=$('#k_d').value;const t=$('#k_tm');pt=t?t.value:'';if(!dv)return alert('Pasirinkite datą.');if((m=='ampm'||m=='hour')&&!pt)return alert(m=='ampm'?'Pasirinkite: ryte ar po pietų.':'Įrašykite valandą.');
+  applyDue(o,dv,pt);if(o.due<today())return alert('Data jau praėjusi. Pasirinkite vėlesnę.');lastNew=o.id;save();d.close();render()};
+ d.onclose=null;d.showModal()}
