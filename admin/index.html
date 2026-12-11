@@ -1611,7 +1611,7 @@ function balCalc(m){const K=BAL_P.map(n=>[n,bkWho(n)]),z={},E=()=>Object.fromEnt
 let PLANNED=[];
 function plannedRows(){const used=new Set(),out=[];PLANNED.forEach(P=>P.items.forEach(([l,part,v,who])=>{
  /* Žanetos alga: iš jos išskaičiuojamas Volvo XC60 lizingas (FN-25-671946), nurašytas tą patį mėnesį, kai mokama alga */
- let gross=v,lz=0;if(/^žaneta/i.test(nz(String(l)))&&P.due){const m=P.due.slice(0,7);lz=Math.round(-(db.bank&&db.bank.tx||[]).filter(t=>t.a<0&&String(t.d).slice(0,7)==m&&/671946/.test(t.r||'')).reduce((a,t)=>a+t.a,0)*100)/100;
+ let gross=v,lz=0;if(/^zaneta/.test(nz(String(l)))&&P.due){const m=P.due.slice(0,7);lz=Math.round(-(db.bank&&db.bank.tx||[]).filter(t=>t.a<0&&String(t.d).slice(0,7)==m&&/671946/.test(t.r||'')).reduce((a,t)=>a+t.a,0)*100)/100;
   if(lz>0){v=Math.max(0,Math.round((gross-lz)*100)/100);const k=gross?v/gross:0;if(typeof part=='object'&&part)part=Object.fromEntries(Object.entries(part).map(([n2,x])=>[n2,Math.round(x*k*100)/100]));l=l+' (alga '+eur(gross)+' − Volvo lizingas '+eur(lz)+')'}}
  const t=(db.bank&&db.bank.tx||[]).find(t=>!used.has(t.k)&&t.a<0&&t.d>=P.from&&Math.abs(-t.a-v)<0.05&&nz(t.cp+' '+(t.r||'')).includes(nz(who||String(l).split(' – ')[0])));if(t)used.add(t.k);
  const sp={};const addp=(n,x)=>{if(n=='*')BAL_P.forEach(b=>sp[b]=Math.round(((sp[b]||0)+x/4)*100)/100);else sp[n]=Math.round(((sp[n]||0)+x)*100)/100};
@@ -1884,7 +1884,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-11d';
+const ADMV='2026-12-11e';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
