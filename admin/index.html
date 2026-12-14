@@ -123,6 +123,7 @@ header{flex-wrap:wrap;row-gap:0}#tabs{flex:1 1 auto}#tabs button.ng{font-size:15
 .ev .evn{float:right;margin:0 0 0 6px;font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.2px}
 .lgh{line-height:0}.lgo{height:30px;width:auto;display:block}.lgd{display:none}@media(prefers-color-scheme:dark){.lgh .lgo{display:none}.lgh .lgd{display:block}}
 .confb{border:1px solid #e0a100;background:rgba(224,161,0,.08);border-radius:10px;padding:12px 14px;margin:0 0 16px}.confb table td{padding:6px 8px}
+.mmseg{display:flex;flex-wrap:wrap;gap:8px}.mmseg button{background:var(--card,#fff);color:inherit;border:1px solid var(--bd);border-radius:20px;padding:8px 18px;font-size:15px}.mmseg button:hover{border-color:var(--ac)}.mmseg button.on{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
 .mmh{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.mmnav{display:flex;gap:8px;align-items:center}.mmnav b{min-width:150px;text-align:center;font-size:17px}
 .mmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
 .mmc{background:var(--card,#fff);border:1px solid var(--bd);border-left:5px solid var(--mc);border-radius:10px}
@@ -1947,7 +1948,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-14h';
+const ADMV='2026-12-14i';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2986,7 +2987,7 @@ function vMM(){const cm=today().slice(0,7);if(!mmM)mmM=cm;if(!BAL_P.includes(mmP
  /* 8. Praėję mėnesiai */
  const hist=[];for(let k=6;k>=1;k--){const mm=mAdd(cm,-k);try{const b=balCalc(mm),w=(planData(mm)||[]).find(x=>x.M.id==D.pid),p=mmPaid(mm,D.pid);hist.push({m:mm,inv:w?r(w.inv):0,inc:r((b.inc[n]||0)+(b.sub[n]||0)),ex:p.tot,pay:p.pay,bal:b.bal[n]})}catch(e){}}
  const histH=hist.length?`<div class="wrap"><table><tr><th>Mėnuo</th><th class="r">Išrašyta darbų (komanda)</th><th class="r">Gauta pinigų</th><th class="r">Išlaidos</th><th class="r">Išmokėta sau</th><th class="r">Balansas mėn. gale</th><th></th></tr>${hist.map(x=>`<tr><td>${esc(mLabel(x.m))}</td><td class="r nw">${eur(x.inv)}</td><td class="r nw">${eur(x.inc)}</td><td class="r nw">−${eur(x.ex)}</td><td class="r nw mu">${x.pay?'−'+eur(x.pay):'—'}</td><td class="r nw ${x.bal<0?'red':''}"><b>${eur(x.bal)}</b></td><td><button class="g" onclick="mmM='${x.m}';render()">Atidaryti</button></td></tr>`).join('')}</table></div>`:'';
- return `<div class="mmh"><div class="seg">${BAL_P.map(x=>`<button class="${x==n?'on':''}" onclick="mmP='${x}';render()">${esc(x)}</button>`).join('')}</div>
+ return `<div class="mmh"><div class="mmseg">${BAL_P.map(x=>`<button class="${x==n?'on':''}" onclick="mmP='${x}';render()">${esc(x)}</button>`).join('')}</div>
   <div class="mmnav"><button class="g" onclick="mmM=mAdd(mmM,-1);render()">‹</button><b>${esc(mLabel(m))}</b><button class="g" onclick="mmM=mAdd(mmM,1);render()" ${m>=cm?'disabled':''}>›</button>${m!=cm?`<button class="g" onclick="mmM='';render()">Šis mėnuo</button>`:''}</div></div>
  <p class="note" style="margin:4px 0 12px">${esc(n)}${team.length>1?' su komanda ('+team.slice(1).map(x=>esc(x.n.split(' ')[0])).join(', ')+')':''}. Paspauskite bet kurią kortelę – pamatysite, iš ko skaičius sudarytas.</p>
  <div class="mmg">
