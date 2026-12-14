@@ -118,6 +118,9 @@ function chkList(){const P=[],r2=rnd,nm=n=>esc(String(n||'').replace(/["„“]/
  const old=db.orders.filter(o=>!o.invoiceId&&done(o.status)&&(o.doneAt||'')<mAdd(today().slice(0,7),-1)+'-01');if(old.length)add('Užsakymai','oold',`Atlikta, bet seniau nei praėjusį mėnesį ir dar neįtraukta į sąskaitą: ${old.length} užs., ${eur(sum(old))}.`,btn('Žiūrėti',"tab='arch';acard='n';render()"),1);
  /* Balansas */
  {const m=today().slice(0,7),r=balCalc(m);if(Math.abs(r.un)>0.004)add('Balansas','bun:'+m,`<b>${esc(m)} balanse nepaskirstyta suma:</b> ${eur(r.un)} – Banko skiltyje priskirkite operacijas dalims.`,btn('Bankas',"tab='bank';render()"))}
+ /* Debesies pagrindinio dokumento dydis: Firestore riba – 1 MB. Perspėjama iš anksto, kad būtų laiko suskaidyti (pvz. tiekėjų sąskaitas į atskirą rinkinį) */
+ try{const m={...db};delete m.orders;delete m.invoices;m.bank={...(db.bank||{})};delete m.bank.tx;const kb=Math.round(new Blob([JSON.stringify({j:JSON.stringify(m)})]).size/1024);
+  if(kb>600)add('Programa','metasize:'+(kb>800?2:1),`Pagrindinis debesies įrašas užima ${kb} KB iš 1024 KB galimų. ${kb>800?'<b class="red">Skubiai</b> praneškite Claude':'Praneškite Claude'} – reikia perkelti dalį duomenų (pvz. tiekėjų sąskaitas) į atskirus įrašus, kitaip pakeitimai nustos saugotis.`)}catch(e){}
  const OK=db.chkOk||{};P.forEach(x=>x.ok=!!OK[x.k]);return P}
 function apInst(id){const a=(db.ap||[]).find(x=>x.id==id);if(!a)return;const I=a.inst||{};
  form('Išsimokėjimas: '+esc(String(a.sup).replace(/["„“]/g,''))+', '+eur(a.total),[['on','Ar tai išsimokėjimas, mokamas dalimis kas mėnesį su įprasta sąskaita?','sel',[['1','Taip – visos sumos į „Kiek liks“ ② neįtraukti'],['','Ne – tai įprasta skola']]],['who','Kieno','sel',BAL_P.map(n=>[n,n])],['note','Pastaba (pvz. iPhone 17 Pro ir Apple Watch, numeris …333)']],{on:a.inst?'1':'1',who:I.who||'Matas',note:I.note||''},w=>{
