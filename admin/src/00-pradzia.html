@@ -123,6 +123,19 @@ header{flex-wrap:wrap;row-gap:0}#tabs{flex:1 1 auto}#tabs button.ng{font-size:15
 .ev .evn{float:right;margin:0 0 0 6px;font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.2px}
 .lgh{line-height:0}.lgo{height:30px;width:auto;display:block}.lgd{display:none}@media(prefers-color-scheme:dark){.lgh .lgo{display:none}.lgh .lgd{display:block}}
 .confb{border:1px solid #e0a100;background:rgba(224,161,0,.08);border-radius:10px;padding:12px 14px;margin:0 0 16px}.confb table td{padding:6px 8px}
+.mmh{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.mmnav{display:flex;gap:8px;align-items:center}.mmnav b{min-width:150px;text-align:center;font-size:17px}
+.mmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
+.mmc{background:var(--card,#fff);border:1px solid var(--bd);border-left:5px solid var(--mc);border-radius:10px}
+.mmc[open]{grid-column:1/-1}
+.mmc summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.mmc summary::-webkit-details-marker{display:none}.mmc summary:hover{background:rgba(0,0,0,.03)}
+.mmc .mmi{grid-row:1/4;font-size:26px}.mmc .mmt{color:var(--mu);font-size:13px}.mmc summary b{font-size:24px;color:var(--mc)}.mmc summary small{color:var(--mu)}
+.mmc summary::after{content:'▸ iš ko sudaryta';grid-column:2;font-size:12px;color:var(--mc);margin-top:4px}.mmc[open] summary::after{content:'▾ suskleisti'}
+.mmb{padding:0 16px 14px}.mmb h4{margin:12px 0 6px}
+.mmbars>div,.mmwf>div{display:grid;grid-template-columns:minmax(170px,260px) 1fr 120px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd)}
+.mmbars i,.mmwf i{display:block;height:14px;border-radius:4px;background:#b91c1c;min-width:2px}.mmbars b,.mmwf b{text-align:right;white-space:nowrap}
+.mmwf{background:var(--card,#fff);border:1px solid var(--bd);border-radius:10px;padding:8px 16px}.mmwf .eq{font-weight:600;background:rgba(29,78,216,.05)}.mmwf .eq b{font-size:18px}
+@media (max-width:700px){.mmbars>div,.mmwf>div{grid-template-columns:1fr 90px}.mmbars i,.mmwf i{display:none}}
 </style></head><body>
 <header><h1 class="lgh"><img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt=""></h1><nav id="tabs" aria-label="Skyriai"></nav>
 <div class="hr"><input id="gsr" class="adm" type="search" placeholder="Ieškoti: pacientas, LAB nr., tiekėjas, suma" aria-label="Paieška" onkeydown="if(event.key=='Enter')gSearch(this.value)" onsearch="gSearch(this.value)"><button class="g" id="cloudb" onclick="cloudDlg()">☁ …</button>
