@@ -132,7 +132,7 @@ function apSeed1(){db.flags=db.flags||{};if(db.flags.apSeed1)return;db.ap=db.ap|
  AP_SEED1.forEach(x=>{if(db.ap.some(a=>nz(a.no).replace(/\s+/g,'')==nz(x.no).replace(/\s+/g,'')))return;const a={id:uid(),due:'',who:'',split:{},sp:'man',...x};apApplyMark(a);if(a.code&&!db.sup.some(s=>s.code==a.code))db.sup.push({code:a.code,name:a.sup});db.ap.push(a);n++});
  db.flags.apSeed1=1;if(n)logAct('Įvestos tiekėjų sąskaitos',n+' sąsk. (Maistas dabar, kėdė, DEPO, Jupojos)')}
 /* Jei mokėjimo paskirtyje nurodyti kiti sąskaitų numeriai, sąskaita su mokėjimu nesiejama vien pagal sumą */
-function apRefBad(a,t){if(!t||a.open||a.anyRef||a.pay=='card'||a.sp=='fuel')return false;const r=nz(t.r||'').replace(/\s+/g,''),no=nz(a.no||'').replace(/\s+/g,'');if(!no||r.includes(no))return false;
+function apRefBad(a,t){if(!t||a.open||a.anyRef||a.pay=='card'||a.sp=='fuel')return false;/* mokėjimas kortele: paskirtyje – parduotuvė, ne sąskaitos Nr. */if(/^\s*pirkinys\b/i.test(t.r||''))return false;const r=nz(t.r||'').replace(/\s+/g,''),no=nz(a.no||'').replace(/\s+/g,'');if(!no||r.includes(no))return false;
  if(!(/[a-z]{2,}\d{2}/.test(r)||/\d{5,}/.test(r)))return false;const nd=no.replace(/\D/g,''),G=r.match(/\d{4,}/g)||[];if(nd.length>=4&&G.some(g=>nd.endsWith(g)||(g.length>=6&&g.endsWith(nd.slice(-6)))))return false;return true}
 function apMatch(){let n=0;
  /* Anksčiau neteisingai (tik pagal sumą) susietos sąskaitos vėl pažymimos neapmokėtomis */

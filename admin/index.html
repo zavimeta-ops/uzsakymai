@@ -1969,7 +1969,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-15b';
+const ADMV='2026-12-15c';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2371,7 +2371,7 @@ function apSeed1(){db.flags=db.flags||{};if(db.flags.apSeed1)return;db.ap=db.ap|
  AP_SEED1.forEach(x=>{if(db.ap.some(a=>nz(a.no).replace(/\s+/g,'')==nz(x.no).replace(/\s+/g,'')))return;const a={id:uid(),due:'',who:'',split:{},sp:'man',...x};apApplyMark(a);if(a.code&&!db.sup.some(s=>s.code==a.code))db.sup.push({code:a.code,name:a.sup});db.ap.push(a);n++});
  db.flags.apSeed1=1;if(n)logAct('Įvestos tiekėjų sąskaitos',n+' sąsk. (Maistas dabar, kėdė, DEPO, Jupojos)')}
 /* Jei mokėjimo paskirtyje nurodyti kiti sąskaitų numeriai, sąskaita su mokėjimu nesiejama vien pagal sumą */
-function apRefBad(a,t){if(!t||a.open||a.anyRef||a.pay=='card'||a.sp=='fuel')return false;const r=nz(t.r||'').replace(/\s+/g,''),no=nz(a.no||'').replace(/\s+/g,'');if(!no||r.includes(no))return false;
+function apRefBad(a,t){if(!t||a.open||a.anyRef||a.pay=='card'||a.sp=='fuel')return false;/* mokėjimas kortele: paskirtyje – parduotuvė, ne sąskaitos Nr. */if(/^\s*pirkinys\b/i.test(t.r||''))return false;const r=nz(t.r||'').replace(/\s+/g,''),no=nz(a.no||'').replace(/\s+/g,'');if(!no||r.includes(no))return false;
  if(!(/[a-z]{2,}\d{2}/.test(r)||/\d{5,}/.test(r)))return false;const nd=no.replace(/\D/g,''),G=r.match(/\d{4,}/g)||[];if(nd.length>=4&&G.some(g=>nd.endsWith(g)||(g.length>=6&&g.endsWith(nd.slice(-6)))))return false;return true}
 function apMatch(){let n=0;
  /* Anksčiau neteisingai (tik pagal sumą) susietos sąskaitos vėl pažymimos neapmokėtomis */
