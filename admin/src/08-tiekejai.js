@@ -148,6 +148,10 @@ function apMatch(){let n=0;
  db.ap.filter(a=>a.pay=='card'&&!a.bk).forEach(a=>{const to=shiftD(a.date||today(),-7),from=shiftD(a.date||today(),3);
   const t=(db.bank.tx||[]).filter(t=>t.a<0&&!used.has(t.k)&&Math.abs(Math.abs(t.a)-(+a.total||0))<0.011&&t.d>=from&&t.d<=to).sort((x,y)=>x.d<y.d?-1:1)[0];
   if(!t)return;a.bk=t.k;used.add(t.k);n++;t.ov={cat:a.cat||'Kita',kind:'exp',sp:a.sp||'man',...(a.sp=='who'?{who:a.who}:{})};if(a.sp=='man'&&a.split)t.split={...a.split}});
+ /* Ranka pažymėtos apmokėtomis (pvz. kortele), bet nesusietos su banku: susiejama pagal sumą ir tiekėjo vardą mokėjimo paskirtyje – kitaip išlaida skaičiuojama du kartus */
+ db.ap.filter(a=>a.paid&&!a.bk&&!a.open&&a.sp!='fuel'&&a.pay!='own'&&!a.cash).forEach(a=>{const k=apKey(a.sup);if(!k)return;const d0=a.paidAt||a.date||today();
+  const t=(db.bank.tx||[]).filter(t=>t.a<0&&!used.has(t.k)&&Math.abs(Math.abs(t.a)-(+a.total||0))<0.011&&t.d>=shiftD(d0,-7)&&t.d<=shiftD(d0,10)&&(nz(t.cp).includes(k)||nz(t.r).includes(k))).sort((x,y)=>x.d<y.d?-1:1)[0];
+  if(!t)return;a.bk=t.k;used.add(t.k);n++;if(!t.ov){t.ov={cat:a.cat||'Kita',kind:'exp',sp:a.sp||'man',...(a.sp=='who'?{who:a.who}:{})};if(a.sp=='man'&&a.split)t.split={...a.split}}});
  db.ap.filter(a=>!a.paid&&a.sp!='fuel').sort((x,y)=>(x.date||'').localeCompare(y.date||'')).forEach(a=>{const k=apKey(a.sup),no=nz(a.no||'').replace(/\s+/g,''),from=shiftD(a.date||today(),5);
   const t=(db.bank.tx||[]).filter(t=>t.a<0&&!used.has(t.k)&&Math.abs(Math.abs(t.a)-(+a.total||0))<0.011&&t.d>=from&&((k&&nz(t.cp).includes(k))||(no.length>3&&nz(t.r).replace(/\s+/g,'').includes(no)))&&!apRefBad(a,t)).sort((x,y)=>x.d<y.d?-1:1)[0];
   if(!t)return;a.paid=true;a.paidAt=t.d;a.bk=t.k;used.add(t.k);n++;
