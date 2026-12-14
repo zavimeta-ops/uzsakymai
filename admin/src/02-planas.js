@@ -43,7 +43,7 @@ const histOf=(m,pid)=>{const H=HIST_INV[m];if(!H||m>=HIST_TO)return null;const n
    šio mėnesio prognozė (išrašoma mėn. pabaigoje), vėlesni mėnesiai – 3 mėn. vidurkis; subsidijos – pagal ankstesnius mėnesius.
    Išmokos: kiekviena išlaidų rūšis – 3 pilnų mėnesių mediana įprastą mėnesio dieną (atėmus, kas šį mėnesį jau sumokėta);
    tiekėjų sąskaitos – pagal terminą; algos ir mokesčiai – pagal žiniaraštį, kai jis yra. Vienkartinės rūšys (MB Smilefactor Lab, baldai) neprognozuojamos. */
-const CF_SKIP=['MB Smilefactor Lab','Baldai ir įranga','Nepriskirta'],CF_PLAN=['Mokesčiai (VMI)','Sodra ir PSD','Darbuotojų algos','Išmokos dalininkams','Žanetos alga'];
+const CF_SKIP=['MB Smilefactor Lab','Baldai ir įranga','Nepriskirta','Išmokos dalininkams'],CF_PLAN=['Mokesčiai (VMI)','Sodra ir PSD','Darbuotojų algos','Išmokos dalininkams','Žanetos alga'];
 function cashFlow(days){days=days||90;BKSAL=null;const td=today(),cm=td.slice(0,7),end=dstr(new Date(Date.parse(td+'T12:00')+days*864e5)),B=bankBalAt(td);if(!B)return null;
  const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:0},dOf=(m,day)=>{const L=new Date(+m.slice(0,4),+m.slice(5),0).getDate();return m+'-'+String(Math.min(day,L)).padStart(2,'0')},addD=(d,n)=>dstr(new Date(Date.parse(d+'T12:00')+n*864e5));
  const EV=[],ev=(d,v,l,k)=>{if(d<td)d=addD(td,1);if(d<=end&&Math.abs(v)>0.5)EV.push({d,v:rnd(v),l,k})};
@@ -72,7 +72,8 @@ function cashFlow(days){days=days||90;BKSAL=null;const td=today(),cm=td.slice(0,
  /* tiekėjų sąskaitos be istorijos rūšies */
  apU.filter(a=>!H[a.cat||'Kita']).forEach(a=>ev(a.due||addD(a.date||td,14),-(+a.total||0),'Tiekėjas: '+String(a.sup||'').replace(/["„“]/g,'')+' '+(a.no||''),'ap'));
  EV.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:b.v-a.v);let bal=B.v,min={v:bal,d:td};EV.forEach(e=>{bal=rnd(bal+e.v);e.bal=bal;if(bal<min.v)min={v:bal,d:e.d}});
- return {start:B,EV,min,end:bal,lag:lagAll,cashShare}}
+ const po=H['Išmokos dalininkams'];const pout=po?Math.round(-M3.reduce((a,m)=>a+(po.m[m]||0),0)/3):0;
+ return {start:B,EV,min,end:bal,lag:lagAll,cashShare,pout}}
 /* ---- Pajamų riba 300 000 € (lengvatinis pelno mokesčio tarifas mažoms įmonėms) ----
    Skaičiuojama pagal sąskaitų datą (kaip Rivilėje): Rivilės pardavimai iki nurodytos datos + visos programoje išrašytos sąskaitos po jos, ir per kasą (grynieji Rivilėje irgi įtraukiami į pardavimus). */
 const REV_LIM=300000;
@@ -94,7 +95,7 @@ function cfHtml(){const C=cashFlow(90);if(!C)return '<p class="note">Pinigų sra
  <div class="wrap"><table><tr><th>Savaitė</th><th class="r">Įplaukos</th><th class="r">Išmokos</th><th class="r">Pabaigoje</th><th style="min-width:160px"></th></tr>
  ${W.map((w,i)=>`<tr style="cursor:pointer" class="${cfw===i?'on':''}" onclick="cfw=cfw===${i}?-1:${i};render()"><td class="nw">${w.a.slice(5)} – ${w.b.slice(5)}</td><td class="r nw">${w.inn?'+'+eur(w.inn):'—'}</td><td class="r nw">${w.out?eur(w.out):'—'}</td><td class="r nw"><b class="${w.low<0?'red':''}">${eur(w.end)}</b>${w.low<0&&w.low<w.end?`<br><small class="red">žemiausiai ${eur(w.low)}</small>`:''}</td><td><div class="pbar" style="margin:0"><span style="width:${Math.min(100,Math.abs(w.end)/mx*100)}%;background:${w.end<0?'var(--red)':'var(--ac)'}"></span></div></td></tr>
   ${cfw===i?`<tr><td colspan="5"><table>${C.EV.filter(e=>e.d>=w.a&&e.d<=w.b).map(e=>`<tr><td class="nw">${e.d.slice(5)}</td><td class="w">${esc(e.l)}</td><td class="r nw ${e.v<0?'':'mu'}">${e.v>0?'+':''}${eur(e.v)}</td><td class="r nw mu">${eur(e.bal)}</td></tr>`).join('')||'<tr><td class="mu">Šią savaitę nieko nenumatyta</td></tr>'}</table></td></tr>`:''}`).join('')}</table></div>
- <p class="cap">Prognozė: klinikų sąskaitos apmokamos vidutiniškai per ${C.lag} d.; šio mėnesio darbai išrašomi mėn. pabaigoje; pasikartojančios išlaidos – 3 mėnesių mediana, kitos įplaukos (subsidijos, grynųjų įnešimai) – 3 mėnesių vidurkis, įprastą mėnesio dieną; algos ir mokesčiai – pagal žiniaraštį; tiekėjų sąskaitos – pagal terminą. Grynieji (pvz. Imagytos ~${Math.round(C.cashShare*100)} %) į banką neįskaičiuoti. Vienkartinės išlaidos neprognozuojamos.</p>`}
+ <p class="cap">Prognozė: klinikų sąskaitos apmokamos vidutiniškai per ${C.lag} d.; šio mėnesio darbai išrašomi mėn. pabaigoje; pasikartojančios išlaidos – 3 mėnesių mediana, kitos įplaukos (subsidijos, grynųjų įnešimai) – 3 mėnesių vidurkis, įprastą mėnesio dieną; algos ir mokesčiai – pagal žiniaraštį; tiekėjų sąskaitos – pagal terminą. Grynieji (pvz. Imagytos ~${Math.round(C.cashShare*100)} %) į banką neįskaičiuoti. Vienkartinės išlaidos neprognozuojamos.${C.pout>0?` <b>Išmokos sau neįskaičiuotos</b> (per pastaruosius 3 mėn. vidutiniškai ${eur(C.pout)}/mėn.) – tai jūsų sprendimas; prognozė rodo, kiek galima išsimokėti neperžengiant nulio.`:''}</p>`}
 let cfw=-1;
 function workDays(a,b){let n=0;const d=new Date(a+'T12:00');const e=new Date(b+'T12:00');while(d<=e){const x=dstr(d),w=d.getDay();if(w&&w<6&&!isHol(x))n++;d.setDate(d.getDate()+1)}return n}
 function planData(m){const cm=today().slice(0,7),cur=m==cm,end=m+'-31',v=vitId(),P=parts();
