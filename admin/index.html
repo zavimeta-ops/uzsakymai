@@ -1563,7 +1563,7 @@ function vFin(only){only=only||'part';
   +inM.map(x=>`<tr><td class="nw">${x.i.paidAt}</td><td class="w">${invDoc(x.i)}</td><td class="w">${esc(cni(x.i))}</td><td>${x.k=='cash'?'Grynaisiais':'Pavedimu'}</td>${K.map(p=>`<td class="r">${x.s[p]?eur(x.s[p]):''}</td>`).join('')}<td class="r"><b>${eur(invTot(x.i))}</b></td><td class="r"><button class="g" onclick="openInv('${x.i.id}')">Atidaryti</button></td></tr>`).join('')+'</table>':'';
  if(only=='part')return `<div class="bar"><label>Mėnuo <input type="month" value="${fm}" onchange="fm=this.value||fm;render()"></label></div>
  <p class="note">Skaičiuojama Žanetos metodu: pinigai priskiriami dalininkui pagal apmokėjimo datą. Rimos ir Klaudijaus darbai įskaičiuojami Mato daliai. Išlaidos atimamos tik tada, kai sumokamos.</p>
- ${balHtml(fm)}${plannedHtml(fm)}${payoutHtml(y)}${cashMonthHtml()}${divHtml()}`;
+ ${balHtml(fm)}${plannedHtml(fm)}${schedHtml()}${payoutHtml(y)}${cashMonthHtml()}${divHtml()}`;
  return `<div class="bar"><label>Mėnuo (pagal apmokėjimo datą) <input type="month" value="${fm}" onchange="fm=this.value||fm;render()"></label><span class="sp"></span><button class="g" onclick="manualInv()">Įvesti sąskaitą be darbų</button><button class="g" ${inM.length?'':'disabled'} onclick="finCsv()">Eksportuoti mėnesį (CSV)</button></div>
  <p class="note">Pajamos priskiriamos dalims pagal apmokėjimo datą, kaip skaičiuoja Žaneta. Darbuotojų (pvz., Rimos, Klaudijaus) darbai įskaičiuojami jų meistro daliai. Sąskaitose su Vitoldo dalimi (pvz. Imagyta) jo dalis nuo kitų technikų darbų priskiriama Vitoldui.</p>
  ${lim}
@@ -1632,6 +1632,7 @@ function recRows(){const T=(db.bank&&db.bank.tx)||[];if(!T.length)return [];cons
  const lastBank=T.reduce((m,t)=>t.d>m?t.d:m,'');
  RECUR.forEach(R=>{const M=T.filter(t=>t.a<0&&R.p.test((t.cp||'')+' '+(t.r||'')));if(!M.length)return;
   const fm=t=>R.back?dstr(new Date(new Date(t.d).getTime()-R.back*864e5)):t.d;
+  const S=schedOf(R);if(S){out.push(...schedPlan(S,M,R));return}
   const by={};M.forEach(t=>{const m=fm(t).slice(0,7);(by[m]=by[m]||[]).push(t)});
   const past=Object.keys(by).filter(m=>m<cm).sort().slice(-3);if(!past.length||past[past.length-1]<mAdd(cm,-2))return; /* nebemokama */
   const sum=m=>r(-by[m].reduce((a,t)=>a+t.a,0));let m0=past[past.length-1],exp=sum(m0);
@@ -1644,6 +1645,28 @@ function recRows(){const T=(db.bank&&db.bank.tx)||[];if(!T.length)return [];cons
  /* EBITUM paskola: šio ir praėjusių mėnesių nesumokėtos įmokos pagal grafiką; moka eilės dalininkas */
  try{loanRows().filter(x=>!x.paid&&x.d.slice(0,7)<=cm).forEach(x=>out.push({src:'EBITUM paskolos grafikas ('+(DIV.loan.no||'')+')',due:x.d,l:'EBITUM paskolos įmoka Nr. '+x.n+' – moka '+x.who,v:x.tot,sp:{[x.who]:x.tot},paid:'',rec:1,auto:0}))}catch(e){}
  return out}
+
+/* ---- Lizingų grafikai (banko „Mokėjimų grafikas“) ----
+   db.fin.sched: [{k,l,p (sutarties nr.),who (kam tenka – tekstas),from (nuo kurios dienos nurašymai skaičiuojami šiam grafikui),
+   rows:[[data, likutinė vertė, turto vertės dengimas, palūkanos, draudimas, mokėti], …]}].
+   Bankui atsiuntus naują grafiką, pakeičiamos tik būsimos (nesumokėtos) eilutės. Nurašymai priskiriami eilutėms iš eilės (seniausia pirmiausia). */
+function schedOf(R){return ((db.fin&&db.fin.sched)||[]).find(s=>R.p.test(s.p))||null}
+function schedState(S,M){const pays=(M||[]).filter(t=>t.a<0&&t.d>=S.from).sort((a,b)=>a.d<b.d?-1:1);let paid=rnd(-pays.reduce((a,t)=>a+t.a,0)),cum=0;
+ return S.rows.map(r=>{const tot=r[5];const got=Math.max(0,Math.min(tot,rnd(paid-cum)));cum=rnd(cum+tot);
+  const last=got>=tot-0.05?(()=>{let c=0;for(const t of pays){c=rnd(c-t.a);if(c>=cum-0.05)return t.d}return ''})():'';return {d:r[0],bal:r[1],pr:r[2],int:r[3],ins:r[4],tot,got:rnd(got),left:rnd(tot-got),paid:last}})}
+function schedPlan(S,M,R){const cm=today().slice(0,7),out=[],r=rnd,big=(M||[]).slice().sort((a,b)=>a.d<b.d?1:-1)[0];
+ const al=big?zanFix(bkAlloc(big)):{},bt=big?-big.a||1:1;
+ schedState(S,M).filter(x=>x.d.slice(0,7)<=cm).filter(x=>x.d.slice(0,7)==cm||x.left>0.05).forEach(x=>{const sp={};if(x.left>0.05)Object.entries(al).forEach(([k,v])=>{const n=BAL_P.find(y=>bkWho(y)==k);if(n)sp[n]=r((sp[n]||0)+v/bt*x.left)});
+  out.push({src:'Lizingo grafikas ('+S.p+'): dengimas '+eur(x.pr)+', palūkanos '+eur(x.int)+(x.ins?', draudimas '+eur(x.ins):''),due:x.d,l:R.l+(x.got&&x.left>0.05?' – liko '+eur(x.left):''),v:x.left>0.05?x.left:x.tot,sp,paid:x.left>0.05?'':x.paid,rec:1,auto:1})});
+ return out}
+function schedHtml(){const L=(db.fin&&db.fin.sched)||[];if(!L.length)return '';const T=(db.bank&&db.bank.tx)||[];
+ const rows=L.map(S=>{const M=T.filter(t=>t.a<0&&new RegExp(S.p).test((t.cp||'')+' '+(t.r||''))),st=schedState(S,M),nx=st.find(x=>x.left>0.05),last=S.rows[S.rows.length-1];
+  return {S,st,nx,last,debt:nx?nx.bal:0}});
+ const E=(()=>{try{const R=loanRows(),u=R.filter(x=>!x.paid);return u.length?{nx:u[0],debt:rnd(u.reduce((a,x)=>a+x.pr,0)),end:R[R.length-1].d,n:u.length}:null}catch(e){return null}})();
+ return `<h3 style="margin:20px 0 8px">Lizingai ir paskolos: kiek dar liko mokėti</h3><div class="wrap"><table><tr><th>Sutartis</th><th>Kam tenka</th><th class="r">Kita įmoka</th><th class="r">Liko skolos</th><th class="r">Liko įmokų</th><th>Pabaiga</th></tr>
+ ${rows.map(x=>`<tr><td class="w"><b>${esc(x.S.l)}</b><br><small class="mu">${esc(x.S.p)}</small></td><td class="w">${esc(x.S.who||'')}</td><td class="r nw">${x.nx?eur(x.nx.left)+'<br><small class="mu">'+x.nx.d+'</small>':'—'}</td><td class="r nw"><b>${eur(x.debt)}</b></td><td class="r nw">${x.st.filter(y=>y.left>0.05).length}</td><td class="nw">${x.last[0]}${x.last[5]>x.S.rows[0][5]*3?'<br><small class="mu">paskutinė (išpirkimas) '+eur(x.last[5])+'</small>':''}</td></tr>`).join('')}
+ ${E?`<tr><td class="w"><b>EBITUM paskola</b><br><small class="mu">${esc(DIV.loan.no||'')}</small></td><td class="w">pagal eilę: ${esc(DIV.loan.rot.join(', '))}</td><td class="r nw">${eur(E.nx.tot)}<br><small class="mu">${E.nx.d} – ${esc(E.nx.who)}</small></td><td class="r nw"><b>${eur(E.debt)}</b></td><td class="r nw">${E.n}</td><td class="nw">${E.end}</td></tr>`:''}
+ </table></div><p class="note">Skola – likutinė turto vertė pagal banko grafiką (be būsimų palūkanų). Įmokos pažymimos sumokėtomis pagal banko nurašymus. Bankui atsiuntus naują grafiką (perskaičiavus palūkanas), įveskite jį – pasikeis tik būsimos įmokos.</p>`}
 /* ---- Dividendai ir EBITUM paskola (Žanetos skaičiavimas) ---- */
 let DIV={profit:0,share:{},ded:[],loan:{no:'',sum:0,rot:[],sched:[]}};
 function loanRows(){const L=DIV.loan,P=(db.bank&&db.bank.tx||[]).filter(t=>t.a<-1000&&/ebitum/i.test(t.cp)).sort((a,b)=>a.d<b.d?-1:1);
@@ -1911,7 +1934,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-14c';
+const ADMV='2026-12-14d';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
