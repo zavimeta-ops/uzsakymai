@@ -5,7 +5,12 @@ db=db||{clients:[],prices:[],orders:[],techs:[],invoices:[],iseq:1,lab:{name:'',
 const DEVK='dentlab.dev';
 const dev=()=>{try{return JSON.parse(localStorage.getItem(DEVK))||{}}catch(e){return {}}};
 const devName=()=>dev().name||'';
-const save=()=>{try{db.meta=db.meta||{};db.meta.savedAt=new Date().toISOString();db.meta.dev=devName();if(!(typeof CL!='undefined'&&(CL.mode=='tech'||CL.mode=='view')))localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('Nepavyko išsaugoti duomenų. Padarykite atsarginę kopiją.')}if(typeof clPush=='function')clPush()};
+/* Skaičiavimų atmintis: tie patys sunkūs skaičiavimai (darbų planas, išlaidos, grafikai) per vieną veiksmą atliekami tik kartą.
+   Galioja tik einamam veiksmui – išvaloma po jo, prieš kiekvieną vaizdą ir išsaugant, todėl pasenusių skaičių būti negali. */
+var MEMO=new Map(),MEMO_T=0;
+function memoClear(){MEMO.clear()}
+function memo(k,f){if(MEMO.has(k))return MEMO.get(k);const v=f();MEMO.set(k,v);if(!MEMO_T)MEMO_T=setTimeout(()=>{MEMO_T=0;MEMO.clear()},0);return v}
+const save=()=>{memoClear();try{db.meta=db.meta||{};db.meta.savedAt=new Date().toISOString();db.meta.dev=devName();if(!(typeof CL!='undefined'&&(CL.mode=='tech'||CL.mode=='view')))localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('Nepavyko išsaugoti duomenų. Padarykite atsarginę kopiją.')}if(typeof clPush=='function')clPush()};
 /* Svarbių finansinių pakeitimų žurnalas: kas, kada, ką pakeitė */
 function logAct(what,detail){db.log=db.log||[];db.log.push({t:new Date().toISOString(),dev:devName(),what,detail:detail||''});if(db.log.length>500)db.log=db.log.slice(-500)}
 const ST=['Gauta','Gamyboje','Pas kliniką','Baigta','Išduota'];
@@ -139,7 +144,7 @@ function autoAdvance(){return 0}
 const NAVG=['Pradžia','Darbai','Sąskaitos klinikoms','Mokėjimai','Dalininkai','Ataskaitos'];let NAVT=[];
 function navGo(k){const T=NAVT[k]||[];let t=T[0];try{const L=JSON.parse(localStorage.getItem('dentlab.nav')||'{}');if(T.includes(L[k]))t=L[k]}catch(e){}if(t){tab=t;render()}}
 function render(){
- refLoad();autoAdvance();
+ refLoad();autoAdvance();memoClear();
  {const h=$('header h1'),v=dev().role=='view';h.innerHTML=(CL.mode=='tech'?esc((CL.me||{}).name||'Mano užsakymai'):'<img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt="">')+(CL.mode=='view'?' <small class="red">· peržiūra: pakeitimai neišsaugomi</small>':'')+(v?' <small class="red" title="Čia įvesti pakeitimai nepateks į pagrindinį kompiuterį ir dings atkuriant kopiją. Keisti: ☰ Meniu → Nustatymai.">· peržiūros kompiuteris</small>':'')}
  const TM=CL.mode=='tech',TB=TM?[['orders','Užsakymai'],['techs','Kalendorius'],['mine','Mano darbai']]:[['home','Pradžia','Kas šiandien svarbu: vėluojantys darbai, ką išrašyti, ką mokėti, pinigai'],'|',['orders','Užsakymai','Gaminami ir atlikti, dar neišrašyti darbai'],['techs','Gamyba ir kalendorius','Darbų srautas: kas kur yra, kas liko padaryti, kalendorius ir krūvis'],['plan','Mėnesio planas','Kiekvieno dalininko (su darbuotojais) mėnesio planas, prognozė ir nuostolio riba'],'|',['bill','Išrašyti','Atliktų darbų sąrašai klinikoms ir jų užfiksavimas'],['arch','Išrašytos ir apmokėjimai','Išrašytos sąskaitos klinikoms ir jų apmokėjimai'],['clients','Klientai'],['prices','Kainynas'],'|',['ap','Mokėti tiekėjams','Ką ir iki kada mokėti tiekėjams; eksportas Žanetai'],['bank','Bankas','Banko išrašų įkėlimas ir operacijų priskyrimas'],['exp','Išlaidos','Kiek išleidome, kam ir kieno; kuras, Telia, maitinimas'],'|',['mm','Mano mėnuo','Vienas aiškus vaizdas: darbai, gauti ir laukiami pinigai, išlaidos, ką dar reikės mokėti, prognozė'],['fin','Balansas','Kiek pinigų turi kiekvienas dalininkas ir kiek jam liks'],['inc','Pajamos ir 300 000 €','Kiek gavome, iš ko ir kas dar skolingas; 300 000 € riba'],'|',['rep','Gamybos ataskaitos','Mėnesio ataskaitos klinikoms, gamyba, darbuotojų plokštelės'],['all','Darbų bazė','Visi darbai su filtrais'],['chk','Patikra'+(()=>{try{const n=chkCount();return n?' <b class="red">'+n+'</b>':' ✓'}catch(e){return ''}})(),'Duomenų patikra: neatitikimai ir ką sutvarkyti']];
  if(!TM&&tab=='find'&&!gq)tab='home';if(!TB.some(x=>Array.isArray(x)&&x[0]==tab)&&!(tab=='find'&&!TM))tab=TM?'orders':'home';document.body.classList.toggle('techm',TM);

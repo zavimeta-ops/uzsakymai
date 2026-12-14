@@ -182,7 +182,12 @@ db=db||{clients:[],prices:[],orders:[],techs:[],invoices:[],iseq:1,lab:{name:'',
 const DEVK='dentlab.dev';
 const dev=()=>{try{return JSON.parse(localStorage.getItem(DEVK))||{}}catch(e){return {}}};
 const devName=()=>dev().name||'';
-const save=()=>{try{db.meta=db.meta||{};db.meta.savedAt=new Date().toISOString();db.meta.dev=devName();if(!(typeof CL!='undefined'&&(CL.mode=='tech'||CL.mode=='view')))localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('Nepavyko išsaugoti duomenų. Padarykite atsarginę kopiją.')}if(typeof clPush=='function')clPush()};
+/* Skaičiavimų atmintis: tie patys sunkūs skaičiavimai (darbų planas, išlaidos, grafikai) per vieną veiksmą atliekami tik kartą.
+   Galioja tik einamam veiksmui – išvaloma po jo, prieš kiekvieną vaizdą ir išsaugant, todėl pasenusių skaičių būti negali. */
+var MEMO=new Map(),MEMO_T=0;
+function memoClear(){MEMO.clear()}
+function memo(k,f){if(MEMO.has(k))return MEMO.get(k);const v=f();MEMO.set(k,v);if(!MEMO_T)MEMO_T=setTimeout(()=>{MEMO_T=0;MEMO.clear()},0);return v}
+const save=()=>{memoClear();try{db.meta=db.meta||{};db.meta.savedAt=new Date().toISOString();db.meta.dev=devName();if(!(typeof CL!='undefined'&&(CL.mode=='tech'||CL.mode=='view')))localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('Nepavyko išsaugoti duomenų. Padarykite atsarginę kopiją.')}if(typeof clPush=='function')clPush()};
 /* Svarbių finansinių pakeitimų žurnalas: kas, kada, ką pakeitė */
 function logAct(what,detail){db.log=db.log||[];db.log.push({t:new Date().toISOString(),dev:devName(),what,detail:detail||''});if(db.log.length>500)db.log=db.log.slice(-500)}
 const ST=['Gauta','Gamyboje','Pas kliniką','Baigta','Išduota'];
@@ -316,7 +321,7 @@ function autoAdvance(){return 0}
 const NAVG=['Pradžia','Darbai','Sąskaitos klinikoms','Mokėjimai','Dalininkai','Ataskaitos'];let NAVT=[];
 function navGo(k){const T=NAVT[k]||[];let t=T[0];try{const L=JSON.parse(localStorage.getItem('dentlab.nav')||'{}');if(T.includes(L[k]))t=L[k]}catch(e){}if(t){tab=t;render()}}
 function render(){
- refLoad();autoAdvance();
+ refLoad();autoAdvance();memoClear();
  {const h=$('header h1'),v=dev().role=='view';h.innerHTML=(CL.mode=='tech'?esc((CL.me||{}).name||'Mano užsakymai'):'<img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt="">')+(CL.mode=='view'?' <small class="red">· peržiūra: pakeitimai neišsaugomi</small>':'')+(v?' <small class="red" title="Čia įvesti pakeitimai nepateks į pagrindinį kompiuterį ir dings atkuriant kopiją. Keisti: ☰ Meniu → Nustatymai.">· peržiūros kompiuteris</small>':'')}
  const TM=CL.mode=='tech',TB=TM?[['orders','Užsakymai'],['techs','Kalendorius'],['mine','Mano darbai']]:[['home','Pradžia','Kas šiandien svarbu: vėluojantys darbai, ką išrašyti, ką mokėti, pinigai'],'|',['orders','Užsakymai','Gaminami ir atlikti, dar neišrašyti darbai'],['techs','Gamyba ir kalendorius','Darbų srautas: kas kur yra, kas liko padaryti, kalendorius ir krūvis'],['plan','Mėnesio planas','Kiekvieno dalininko (su darbuotojais) mėnesio planas, prognozė ir nuostolio riba'],'|',['bill','Išrašyti','Atliktų darbų sąrašai klinikoms ir jų užfiksavimas'],['arch','Išrašytos ir apmokėjimai','Išrašytos sąskaitos klinikoms ir jų apmokėjimai'],['clients','Klientai'],['prices','Kainynas'],'|',['ap','Mokėti tiekėjams','Ką ir iki kada mokėti tiekėjams; eksportas Žanetai'],['bank','Bankas','Banko išrašų įkėlimas ir operacijų priskyrimas'],['exp','Išlaidos','Kiek išleidome, kam ir kieno; kuras, Telia, maitinimas'],'|',['mm','Mano mėnuo','Vienas aiškus vaizdas: darbai, gauti ir laukiami pinigai, išlaidos, ką dar reikės mokėti, prognozė'],['fin','Balansas','Kiek pinigų turi kiekvienas dalininkas ir kiek jam liks'],['inc','Pajamos ir 300 000 €','Kiek gavome, iš ko ir kas dar skolingas; 300 000 € riba'],'|',['rep','Gamybos ataskaitos','Mėnesio ataskaitos klinikoms, gamyba, darbuotojų plokštelės'],['all','Darbų bazė','Visi darbai su filtrais'],['chk','Patikra'+(()=>{try{const n=chkCount();return n?' <b class="red">'+n+'</b>':' ✓'}catch(e){return ''}})(),'Duomenų patikra: neatitikimai ir ką sutvarkyti']];
  if(!TM&&tab=='find'&&!gq)tab='home';if(!TB.some(x=>Array.isArray(x)&&x[0]==tab)&&!(tab=='find'&&!TM))tab=TM?'orders':'home';document.body.classList.toggle('techm',TM);
@@ -1700,7 +1705,7 @@ function schedHtml(){const L=(db.fin&&db.fin.sched)||[];if(!L.length)return '';c
   return {S,st,nx,last,debt:nx?nx.bal:0}});
  const E=(()=>{try{const R=loanRows(),u=R.filter(x=>!x.paid);return u.length?{nx:u[0],debt:rnd(u.reduce((a,x)=>a+x.pr,0)),end:R[R.length-1].d,n:u.length}:null}catch(e){return null}})();
  return `<h3 style="margin:20px 0 8px">Lizingai ir paskolos: kiek dar liko mokėti</h3><div class="wrap"><table><tr><th>Sutartis</th><th>Kam tenka</th><th class="r">Kita įmoka</th><th class="r">Liko skolos</th><th class="r">Liko įmokų</th><th>Pabaiga</th></tr>
- ${rows.map(x=>`<tr><td class="w"><b>${esc(x.S.l)}</b><br><small class="mu">${esc(x.S.p)}</small></td><td class="w">${esc(x.S.who||'')}</td><td class="r nw">${x.nx?eur(x.nx.left)+'<br><small class="mu">'+x.nx.d+'</small>':'—'}</td><td class="r nw"><b>${eur(x.debt)}</b></td><td class="r nw">${x.st.filter(y=>y.left>0.05).length}${x.S.partial?'+':''}</td><td class="nw">${x.S.partial?(x.S.end||'?')+'<br><small class="mu">grafikas įvestas iki '+x.last[0]+'</small>':x.last[0]}${x.last[5]>x.S.rows[0][5]*3?'<br><small class="mu">paskutinė (išpirkimas) '+eur(x.last[5])+'</small>':''}</td></tr>`).join('')}
+ ${rows.map(x=>`<tr><td class="w"><b>${esc(x.S.l)}</b><br><small class="mu">${esc(x.S.p)}</small></td><td class="w">${esc(x.S.who||'')}</td><td class="r nw">${x.nx?eur(x.nx.left)+'<br><small class="mu">'+x.nx.d+'</small>':'—'}</td><td class="r nw"><b>${eur(x.debt)}</b></td><td class="r nw">${x.st.filter(y=>y.left>0.05).length}${x.S.partial?'+':''}</td><td class="nw">${x.S.partial?(x.S.end||'?')+'<br><small class="mu">grafikas įvestas iki '+x.last[0]+'</small>':x.last[0]}${x.S.calcFrom?'<br><small class="mu">nuo '+esc(x.S.calcFrom)+' – apskaičiuota (bankas rodė tik 12 mėn.)</small>':''}${x.last[5]>x.S.rows[0][5]*3?'<br><small class="mu">paskutinė (išpirkimas) '+eur(x.last[5])+'</small>':''}</td></tr>`).join('')}
  ${E?`<tr><td class="w"><b>EBITUM paskola</b><br><small class="mu">${esc(DIV.loan.no||'')}</small></td><td class="w">pagal eilę: ${esc(DIV.loan.rot.join(', '))}</td><td class="r nw">${eur(E.nx.tot)}<br><small class="mu">${E.nx.d} – ${esc(E.nx.who)}</small></td><td class="r nw"><b>${eur(E.debt)}</b></td><td class="r nw">${E.n}</td><td class="nw">${E.end}</td></tr>`:''}
  </table></div><p class="note">Skola – likutinė turto vertė pagal banko grafiką (be būsimų palūkanų). Įmokos pažymimos sumokėtomis pagal banko nurašymus. Bankui atsiuntus naują grafiką (perskaičiavus palūkanas), įveskite jį – pasikeis tik būsimos įmokos.</p>`}
 /* ---- Dividendai ir EBITUM paskola (Žanetos skaičiavimas) ---- */
@@ -1970,7 +1975,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-15e';
+const ADMV='2026-12-15f';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -3054,12 +3059,15 @@ function vMM(pn,pm,st){const cm=today().slice(0,7);if(!mmM)mmM=cm;if(!BAL_P.incl
  return out.replace(/<!--H-->[\s\S]*?<!--\/H-->/,'').replace(/<button[^>]*>[\s\S]*?<\/button>/g,'').replace(/ onclick="[^"]*"/g,'').replace(/<a href="#"[^>]*>([\s\S]*?)<\/a>/g,'$1').replace(/<span class="mmseg">Darbų vidurkis: <\/span>/,'<small class="mu">darbų vidurkis '+mmWin+' mėn.</small>').replace(/ ontoggle="[^"]*"/g,'').replace(/ open(?=[ >])/g,'')}
 /* Telefono programėlei: dalininko „Mano mėnuo“ (ir Matui – visų dalininkų bei įmonės) – perskaičiuojama ne dažniau kaip kas 5 min. */
 var MM_SUM={t:0,h:{},co:''};
-function mmSum(){const now=Date.now();if(now-MM_SUM.t<3e5&&Object.keys(MM_SUM.h).length)return MM_SUM;const h={};
+function mmSum(){const now=Date.now();if(now-MM_SUM.t<3e5&&Object.keys(MM_SUM.h).length)return MM_SUM;memoClear();const h={};
  BAL_P.forEach(n=>{try{h[n]=vMM(n,today().slice(0,7),1)}catch(e){h[n]='<p class="note red">Nepavyko suskaičiuoti.</p>'}});
  let co='';try{const H=homeData(),B=bankBalAt((db.bank.tx||[]).reduce((m,t)=>t.d>m?t.d:m,'')),wk=dstr(new Date(Date.now()+7*864e5)),P=homePay(wk),L=limData(today().slice(0,4)),rc=db.invoices.filter(i=>!i.paid),G=hPayGroups();
   co=`<div class="mmg">${[['🏦','Banko likutis',B?eur(B.v):'—',B?B.d:'','var(--c-bank)'],['🧾','Klinikos skolingos',eur(rnd(rc.reduce((a,i)=>a+invTot(i),0))),rc.length+' sąsk.','var(--c-in)'],['📅','Mokėti per 7 dienas',eur(P.sum),'pradelsta '+eur(P.osum),'var(--c-pay)'],['📊','Pajamos iš 300 000 €',eur(L.now),'liko '+eur(rnd(300000-L.now)),'var(--c-lim)'],['🦷','Atlikta, neišrašyta',H.D?H.D.length+' darbai':'','',"var(--c-info)"]].map(x=>`<div class="mmc" style="--mc:${x[4]}"><div class="mmsum"><span class="mmi">${x[0]}</span><span class="mmt">${x[1]}</span><b>${x[2]}</b><small>${x[3]}</small></div></div>`).join('')}</div>
   <h3 style="margin:18px 0 8px">Mokėjimų eilė</h3>${G.map(g=>`<details class="mmc" style="--mc:var(--c-pay);margin-bottom:8px"><summary><span class="mmi">💸</span><span class="mmt">${esc(g.t)}</span><b>${eur(g.sum)}</b><small>${g.L.length} mokėjimai · ${esc(g.h)}</small></summary><div class="mmb"><div class="wrap"><table>${g.L.map(x=>`<tr><td class="nw">${x.d||''}</td><td class="w">${esc(x.l)}</td><td class="r nw">${eur(x.v)}</td></tr>`).join('')}</table></div></div></details>`).join('')}`}catch(e){co='<p class="note red">Įmonės suvestinės suskaičiuoti nepavyko.</p>'}
  MM_SUM={t:now,h,co,at:new Date().toLocaleString('lt-LT',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})};return MM_SUM}
+/* Sunkiems skaičiavimams – atmintis (žr. memo() 01-pagrindas.js). Rezultatai tik skaitomi, todėl saugu grąžinti tą patį objektą. */
+(function(){const w=(n,kf)=>{const f=window[n];if(typeof f!='function'||f.memo)return;const g=function(...a){return memo(n+'|'+kf(a),()=>f.apply(this,a))};g.memo=1;window[n]=g};
+ w('planData',a=>a[0]);w('expRows',()=>'');w('mmPaid',a=>a[0]+'|'+a[1]);w('mmSched',a=>a[0]+'|'+a[1]+'|'+a[2]);w('balCalc',a=>a[0])})();
 </script><script type="module">
 const V='10.12.2',U='https://www.gstatic.com/firebasejs/'+V+'/';
 try{
