@@ -27,7 +27,8 @@ function techSummary(t){const o={pay:[]};if(+t.payQuota>0)for(let k=-3;k<=0;k++)
    const g=f=>Z&&Z[f]&&Z[f][nm]!=null?Z[f][nm]:B[f][nm];F.push({m,open:g('open'),sub:g('sub'),inc:g('inc'),exp:g('exp'),mat:g('mat'),vis:g('vis'),pm:B.pm?B.pm[nm]||0:0,bal:g('bal'),isimta:g('isimta'),pct:g('pct'),lik:Z?Math.round((g('bal')-g('pct'))*100)/100:B.lik[nm],zan:!!Z})}
    const un=plannedRows().filter(x=>!x.paid),pl=Math.round(un.reduce((a,x)=>a+(x.sp[nm]||0),0)*100)/100,D=divCalc()[nm];
    const RC=recCalc()[nm],AD=apDue();BKSAL=null;const _I=apInd(),apL=(db.ap||[]).filter(x=>!x.paid&&!x.inst&&!x.noDebt&&(!x.open||apOpenOk(x,_I))).map(x=>{const v=zanFix(bkAlloc(apT(x)))[bkWho(nm)]||0;return v>0.004?[String(x.sup||'').replace(/^(UAB|AB|MB)\s+|,?\s+(UAB|AB)$/g,'').replace(/["„“]/g,'')+(x.open?'':' '+(x.no||'')),x.due||x.date||'',Math.round(v*100)/100]:null}).filter(Boolean);
-   if(F.length)o.fin={ap:AD[nm]||0,apL,at:today(),m:F,plan:pl,planL:un.filter(x=>x.sp[nm]).map(x=>[x.l,x.sp[nm]]),div:D,rec:{bank:RC.bank,cash:RC.cash,n:RC.n,L:db.invoices.filter(i=>!i.paid).map(i=>{const v=Math.round((invSplit(i)[bkWho(nm)]||0)*100)/100;return v>0?[i.rivNo||i.no,i.date||'',v,isCashInv(i)?1:0]:null}).filter(Boolean)}}}}catch(e){}
+   let MS=null;try{MS=mmSum()}catch(e){}
+   if(F.length)o.fin={mm:MS&&MS.h[nm]?{at:MS.at,h:MS.h[nm]}:null,mmAll:MS&&nm=='Matas'?{at:MS.at,h:MS.h,co:MS.co}:null,ap:AD[nm]||0,apL,at:today(),m:F,plan:pl,planL:un.filter(x=>x.sp[nm]).map(x=>[x.l,x.sp[nm]]),div:D,rec:{bank:RC.bank,cash:RC.cash,n:RC.n,L:db.invoices.filter(i=>!i.paid).map(i=>{const v=Math.round((invSplit(i)[bkWho(nm)]||0)*100)/100;return v>0?[i.rivNo||i.no,i.date||'',v,isCashInv(i)?1:0]:null}).filter(Boolean)}}}}catch(e){}
   Object.values(M.inv).forEach(I=>{I.t=r(I.t);I.p=r(I.p)});Object.keys(M.paidM).forEach(k=>M.paidM[k]=r(M.paidM[k]));Object.keys(M.unM).forEach(k=>M.unM[k]=r(M.unM[k]));M.un=r(M.un);o.money=M}
  return o}
 function clDocs(){const o={};

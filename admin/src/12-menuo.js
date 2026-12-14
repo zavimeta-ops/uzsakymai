@@ -61,9 +61,9 @@ function mmBE(D){const r=rnd,{n,pid}=D,cm=today().slice(0,7);
  if(liz)cats.push({c:'Lizingai (pagal grafikus, vid. per mėn.)',v:liz});if(ebi)cats.push({c:'EBITUM (jūsų eilės įmokos, vid. per mėn.)',v:ebi});
  const pays=[1,2,3].map(i=>mmPaid(mAdd(cm,-i),pid).pay),pay=r(pays.reduce((a,x)=>a+x,0)/3);
  const exp=r(cats.reduce((a,x)=>a+x.v,0));return {cats,exp,pay,need:r(exp+pay)}}
-function vMM(){const cm=today().slice(0,7);if(!mmM)mmM=cm;if(!BAL_P.includes(mmP))mmP=BAL_P[0];const m=mmM;let D;
- try{D=mmData(mmP,m)}catch(e){return `<p class="note red">Nepavyko suskaičiuoti: ${esc(e.message)}</p>`}
- const {B,P,S}=D,n=mmP,r=rnd,eurS=v=>eur(v),neg=v=>v?'−'+eur(Math.abs(v)):eur(0);
+function vMM(pn,pm,st){const cm=today().slice(0,7);if(!mmM)mmM=cm;if(!BAL_P.includes(mmP))mmP=BAL_P[0];const m=pm||mmM;let D;const mmP_=pn||mmP;
+ try{D=mmData(mmP_,m)}catch(e){return `<p class="note red">Nepavyko suskaičiuoti: ${esc(e.message)}</p>`}
+ const {B,P,S}=D,n=mmP_,r=rnd,eurS=v=>eur(v),neg=v=>v?'−'+eur(Math.abs(v)):eur(0);
  const team=D.team,T=k=>r(team.reduce((a,x)=>a+x[k],0));
  const recv=S(D.openInv),waitT=S(D.wait),fcT=S(D.fc),paidT=r(P.tot+P.pay),gotT=S(D.paidInv);
  const endF=r(B.bal[n]+recv-waitT-fcT),free=r(endF-B.pct[n]);
@@ -106,9 +106,9 @@ function vMM(){const cm=today().slice(0,7);if(!mmM)mmM=cm;if(!BAL_P.includes(mmP
  /* 8. Praėję mėnesiai */
  const hist=[];for(let k=6;k>=1;k--){const mm=mAdd(cm,-k);try{const b=balCalc(mm),w=(planData(mm)||[]).find(x=>x.M.id==D.pid),p=mmPaid(mm,D.pid);hist.push({m:mm,inv:w?r(w.inv):0,inc:mm<balStart?null:(ZAN_BAL[mm]?r((ZAN_BAL[mm].inc[n]||0)+((ZAN_BAL[mm].sub||{})[n]||0)):r((b.inc[n]||0)+(b.sub[n]||0))),ex:p.tot,pay:p.pay,bal:mm<balStart?null:(ZAN_BAL[mm]?ZAN_BAL[mm].bal[n]:b.bal[n]),zan:!!ZAN_BAL[mm]})}catch(e){}}
  const histH=hist.length?`<div class="wrap"><table><tr><th>Mėnuo</th><th class="r">Išrašyta darbų (komanda)</th><th class="r">Gauta pinigų</th><th class="r">Išlaidos</th><th class="r">Išmokėta sau</th><th class="r">Balansas mėn. gale</th><th></th></tr>${hist.map(x=>`<tr><td>${esc(mLabel(x.m))}${x.zan?' <small class="mu">(Žanetos)</small>':''}</td><td class="r nw">${eur(x.inv)}</td><td class="r nw">${x.inc==null?'<span class="mu">—</span>':eur(x.inc)}</td><td class="r nw">−${eur(x.ex)}</td><td class="r nw mu">${x.pay?'−'+eur(x.pay):'—'}</td><td class="r nw ${x.bal<0?'red':''}"><b>${x.bal==null?'<span class="mu">—</span>':eur(x.bal)}</b></td><td><button class="g" onclick="mmM='${x.m}';render()">Atidaryti</button></td></tr>`).join('')}</table></div><p class="note">Gauti pinigai ir balansas skaičiuojami nuo Žanetos balanso pradžios (${esc(mLabel(balStart))}); ankstesniems mėnesiams rodomi darbai ir banko išlaidos.</p>`:'';
- return `<div class="mmh"><div class="mmseg">${BAL_P.map(x=>`<button class="${x==n?'on':''}" onclick="mmP='${x}';render()">${esc(x)}</button>`).join('')}</div>
+ const out=`<!--H--><div class="mmh"><div class="mmseg">${BAL_P.map(x=>`<button class="${x==n?'on':''}" onclick="mmP='${x}';render()">${esc(x)}</button>`).join('')}</div>
   <div class="mmnav"><button class="g" onclick="mmM=mAdd(mmM,-1);render()">‹</button><b>${esc(mLabel(m))}</b><button class="g" onclick="mmM=mAdd(mmM,1);render()" ${m>=cm?'disabled':''}>›</button>${m!=cm?`<button class="g" onclick="mmM='';render()">Šis mėnuo</button>`:''}</div></div>
- <p class="note" style="margin:4px 0 12px">${esc(n)}${team.length>1?' su komanda ('+team.slice(1).map(x=>esc(x.n.split(' ')[0])).join(', ')+')':''}. Paspauskite bet kurią kortelę – pamatysite, iš ko skaičius sudarytas.</p>
+ <!--/H--><p class="note" style="margin:4px 0 12px">${esc(n)}${team.length>1?' su komanda ('+team.slice(1).map(x=>esc(x.n.split(' ')[0])).join(', ')+')':''}. Paspauskite bet kurią kortelę – pamatysite, iš ko skaičius sudarytas.</p>
  <div class="mmg">
   ${card('w','#2563eb','🦷','Darbai',eur(T('inv')+(D.past?0:T('dn')+T('go'))),D.past?'išrašyta':'išrašyta '+eur(T('inv'))+' · dar galima išrašyti '+eur(r(T('dn')+T('go'))),worksBody)}
   ${card('i','#15803d','💶','Gauta iš klinikų',eur(gotT+(B.sub[n]||0)),'laukiama dar '+eur(recv),incBody)}
@@ -118,4 +118,15 @@ function vMM(){const cm=today().slice(0,7);if(!mmM)mmM=cm;if(!BAL_P.includes(mmP
  </div>
  ${D.past?`<h3 style="margin:20px 0 8px">${esc(mLabel(m))} pabaigoje: <span class="${B.bal[n]<0?'red':''}">${eur(B.bal[n])}</span></h3><p class="note">Mėnesio pradžia ${eur(B.open[n])}, gauta ${eur(r((B.inc[n]||0)+(B.sub[n]||0)))}, išleista ${eur(r((B.exp[n]||0)+(B.mat[n]||0)+(B.vis[n]||0)+(B.pm[n]||0)))}.</p>`:`<h3 style="margin:20px 0 8px">Kiek liks mėnesio pabaigoje</h3>${wf}`}
  ${beH}${futH?`<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:24px 0 8px"><h3 style="margin:0">Ateinantys mėnesiai (prognozė)</h3><span class="mmseg">Darbų vidurkis: ${[3,6,12].map(k=>`<button class="${mmWin==k?'on':''}" style="padding:4px 12px;font-size:13px" onclick="mmWin=${k};render()">${k} mėn.${D.AV&&D.AV[k].n<k?' ('+D.AV[k].n+')':''}</button>`).join('')}</span></div>${futH}`:''}
- ${histH?`<h3 style="margin:24px 0 8px">Praėję mėnesiai</h3>${histH}`:''}`}
+ ${histH?`<h3 style="margin:24px 0 8px">Praėję mėnesiai</h3>${histH}`:''}`;
+ if(!st)return out;
+ /* telefonui: be valdymo mygtukų ir nuorodų į kitus programos langus */
+ return out.replace(/<!--H-->[\s\S]*?<!--\/H-->/,'').replace(/<button[^>]*>[\s\S]*?<\/button>/g,'').replace(/ onclick="[^"]*"/g,'').replace(/<a href="#"[^>]*>([\s\S]*?)<\/a>/g,'$1').replace(/<span class="mmseg">Darbų vidurkis: <\/span>/,'<small class="mu">darbų vidurkis '+mmWin+' mėn.</small>').replace(/ ontoggle="[^"]*"/g,'').replace(/ open(?=[ >])/g,'')}
+/* Telefono programėlei: dalininko „Mano mėnuo“ (ir Matui – visų dalininkų bei įmonės) – perskaičiuojama ne dažniau kaip kas 5 min. */
+var MM_SUM={t:0,h:{},co:''};
+function mmSum(){const now=Date.now();if(now-MM_SUM.t<3e5&&Object.keys(MM_SUM.h).length)return MM_SUM;const h={};
+ BAL_P.forEach(n=>{try{h[n]=vMM(n,today().slice(0,7),1)}catch(e){h[n]='<p class="note red">Nepavyko suskaičiuoti.</p>'}});
+ let co='';try{const H=homeData(),B=bankBalAt((db.bank.tx||[]).reduce((m,t)=>t.d>m?t.d:m,'')),wk=dstr(new Date(Date.now()+7*864e5)),P=homePay(wk),L=limData(today().slice(0,4)),rc=db.invoices.filter(i=>!i.paid),G=hPayGroups();
+  co=`<div class="mmg">${[['🏦','Banko likutis',B?eur(B.v):'—',B?B.d:'','#334155'],['🧾','Klinikos skolingos',eur(rnd(rc.reduce((a,i)=>a+invTot(i),0))),rc.length+' sąsk.','#15803d'],['📅','Mokėti per 7 dienas',eur(P.sum),'pradelsta '+eur(P.osum),'#b91c1c'],['📊','Pajamos iš 300 000 €',eur(L.now),'liko '+eur(rnd(300000-L.now)),'#7c3aed'],['🦷','Atlikta, neišrašyta',H.D?H.D.length+' darbai':'','',"#2563eb"]].map(x=>`<div class="mmc" style="--mc:${x[4]}"><div class="mmsum"><span class="mmi">${x[0]}</span><span class="mmt">${x[1]}</span><b>${x[2]}</b><small>${x[3]}</small></div></div>`).join('')}</div>
+  <h3 style="margin:18px 0 8px">Mokėjimų eilė</h3>${G.map(g=>`<details class="mmc" style="--mc:#b91c1c;margin-bottom:8px"><summary><span class="mmi">💸</span><span class="mmt">${esc(g.t)}</span><b>${eur(g.sum)}</b><small>${g.L.length} mokėjimai · ${esc(g.h)}</small></summary><div class="mmb"><div class="wrap"><table>${g.L.map(x=>`<tr><td class="nw">${x.d||''}</td><td class="w">${esc(x.l)}</td><td class="r nw">${eur(x.v)}</td></tr>`).join('')}</table></div></div></details>`).join('')}`}catch(e){co='<p class="note red">Įmonės suvestinės suskaičiuoti nepavyko.</p>'}
+ MM_SUM={t:now,h,co,at:new Date().toLocaleString('lt-LT',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})};return MM_SUM}
