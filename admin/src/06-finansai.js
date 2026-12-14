@@ -213,17 +213,18 @@ function plannedSal(){const used=new Set(),out=[];PLANNED.forEach(P=>P.items.for
 const RECUR=[
  {l:'Audi A6 lizingas (FN-22-320026)',p:/320026/,auto:1},
  {l:'Roland staklių lizingas (FC-241-22148)',p:/FC-241-22148/,auto:1},
- {l:'Volvo XC60 lizingas (FN-25-671946) – iš Žanetos algos',p:/671946/,auto:1},
+ {l:'Volvo XC60 lizingas (FN-25-671946) – iš Žanetos algos',p:/671946/,auto:1,back:7}, /* back – įmoka nurašoma kelias dienas po mėnesio galo, todėl priskiriama praėjusiam mėnesiui (pvz. 12-01–12-04 – už lapkritį) */
  {l:'Allianz draudimas',p:/allianz/i},
  {l:'Compensa gyvybės draudimas (sutartis 3126053763)',p:/3126053763/,one:1}]; /* one – mėnesio įmoka yra viena operacija (kartais sumokama už du mėn. iš karto) */
 function recRows(){const T=(db.bank&&db.bank.tx)||[];if(!T.length)return [];const cm=today().slice(0,7),out=[],r=rnd;
  const lastBank=T.reduce((m,t)=>t.d>m?t.d:m,'');
  RECUR.forEach(R=>{const M=T.filter(t=>t.a<0&&R.p.test((t.cp||'')+' '+(t.r||'')));if(!M.length)return;
-  const by={};M.forEach(t=>{const m=t.d.slice(0,7);(by[m]=by[m]||[]).push(t)});
+  const fm=t=>R.back?dstr(new Date(new Date(t.d).getTime()-R.back*864e5)):t.d;
+  const by={};M.forEach(t=>{const m=fm(t).slice(0,7);(by[m]=by[m]||[]).push(t)});
   const past=Object.keys(by).filter(m=>m<cm).sort().slice(-3);if(!past.length||past[past.length-1]<mAdd(cm,-2))return; /* nebemokama */
   const sum=m=>r(-by[m].reduce((a,t)=>a+t.a,0));let m0=past[past.length-1],exp=sum(m0);
   if(past.length>1){const pv=sum(past[past.length-2]);if(exp>pv*1.5)exp=pv} /* vienkartinė didesnė įmoka – imame įprastą */
-  const big=by[m0].slice().sort((a,b)=>a.a-b.a)[0];if(R.one)exp=r(-big.a);const day=Math.min(+big.d.slice(8),new Date(+cm.slice(0,4),+cm.slice(5),0).getDate()),due=cm+'-'+String(day).padStart(2,'0');
+  const big=by[m0].slice().sort((a,b)=>a.a-b.a)[0];if(R.one)exp=r(-big.a);const day=Math.min(+fm(big).slice(8),new Date(+cm.slice(0,4),+cm.slice(5),0).getDate()),due=cm+'-'+String(day).padStart(2,'0');
   const paidNow=r(-(by[cm]||[]).reduce((a,t)=>a+t.a,0)),left=r(exp-paidNow);
   const al=zanFix(bkAlloc(big)),bt=-big.a||1,sp={};Object.entries(al).forEach(([k,v])=>{const n=BAL_P.find(x=>bkWho(x)==k);if(n)sp[n]=r((sp[n]||0)+v/bt*Math.max(left,0))});
   const paid=left<=Math.max(1,exp*0.1)?(by[cm]||[]).map(t=>t.d).sort().pop():'';
