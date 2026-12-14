@@ -100,6 +100,22 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 .ev .evn{float:right;margin:0 0 0 6px;font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.2px}
 .lgz{width:28px;height:28px;flex:0 0 auto;margin-right:8px}@media(prefers-color-scheme:dark){.lgz{filter:invert(1)}}
 .confb{border:1px solid #e0a100;background:rgba(224,161,0,.08);border-radius:10px;padding:12px;margin:0 0 14px}.confb table td{padding:6px 6px}.confb .act button{margin:2px 0}
+.mmseg{display:flex;flex-wrap:wrap;gap:8px}.mmseg button{background:var(--card,#fff);color:inherit;border:1px solid var(--bd);border-radius:20px;padding:8px 18px;font-size:15px}.mmseg button:hover{border-color:var(--ac)}.mmseg button.on{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+.mmh{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.mmnav{display:flex;gap:8px;align-items:center}.mmnav b{min-width:150px;text-align:center;font-size:17px}
+.mmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
+.mmc{background:var(--card,#fff);border:1px solid var(--bd);border-left:5px solid var(--mc);border-radius:10px}
+.mmc[open]{grid-column:1/-1}
+.mmc summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.mmc summary::-webkit-details-marker{display:none}.mmc summary:hover{background:rgba(0,0,0,.03)}
+.mmc .mmsum{padding:14px 16px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}.mmsum b{font-size:22px;color:var(--mc)}.mmsum small{color:var(--mu)}
+.mmc .mmi{grid-row:1/4;font-size:26px}.mmc .mmt{color:var(--mu);font-size:13px}.mmc summary b{font-size:24px;color:var(--mc)}.mmc summary small{color:var(--mu)}
+.mmc summary::after{content:'▸ iš ko sudaryta';grid-column:2;font-size:12px;color:var(--mc);margin-top:4px}.mmc[open] summary::after{content:'▾ suskleisti'}
+.mmb{padding:0 16px 14px}.mmb h4{margin:12px 0 6px}
+.mmbars>div,.mmwf>div{display:grid;grid-template-columns:minmax(170px,260px) 1fr 120px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd)}
+.mmbars i,.mmwf i{display:block;height:14px;border-radius:4px;background:#b91c1c;min-width:2px}.mmbars b,.mmwf b{text-align:right;white-space:nowrap}
+.mmwf{background:var(--card,#fff);border:1px solid var(--bd);border-radius:10px;padding:8px 16px}.mmwf .eq{font-weight:600;background:rgba(29,78,216,.05)}.mmwf .eq b{font-size:18px}
+@media (max-width:700px){.mmbars>div,.mmwf>div{grid-template-columns:1fr 90px}.mmbars i,.mmwf i{display:none}}
+
 </style>
 <style>
 .login{max-width:380px;margin:8vh auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px}
@@ -641,15 +657,21 @@ function pwDlg(){const d=$('#dlg');
 /* ---- Ekranai ---- */
 function render(){
  if(CL.on)autoAdvance();
- const h=$('#ttl'),TB=[['orders','Užsakymai'],['cal','Kalendorius'],['mine','Mano darbai'],...(myFin()?[['fin','Finansai']]:[])];if(tab=='fin'&&!myFin())tab='orders';
+ const h=$('#ttl'),TB=[['orders','Užsakymai'],['cal','Kalendorius'],['mine','Mano darbai'],...(myMM()?[['mm','Mano mėnuo']]:[]),...(myFin()?[['fin','Finansai']]:[])];if(tab=='fin'&&!myFin())tab='orders';if(tab=='mm'&&!myMM())tab='orders';
  if(!CL.user||CL.err=='denied'||!CL.on){h.textContent='Užsakymai';$('#tabs').innerHTML='';
   $('#main').innerHTML=!CL.user?vLogin():CL.err=='denied'?`<div class="login"><h2>Prieiga nesuteikta</h2><p>Paskyra <b>${esc(CL.user.email)}</b> dar neturi prieigos. Kreipkitės į laboratorijos vadovą, kad jis įrašytų šį el. paštą prie jūsų vardo.</p><div class="bt"><button class="g" onclick="FB.signOut(FB.auth)">Atsijungti</button></div></div>`:'<div class="empty">Kraunami duomenys…</div>';
   return wireLogin()}
  h.textContent=CL.me.name||'Mano užsakymai';document.body.classList.toggle('nomoney',noMoney());
  $('#tabs').innerHTML=TB.map(([k,l])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('');
  const me=db.techs.find(t=>t.id==curT());
- $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>tchips()+techCal(me),mine:()=>tchips(1)+vMine(),fin:vFin}[tab])()+(tab!='mine'&&tab!='fin'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
+ $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>tchips()+techCal(me),mine:()=>tchips(1)+vMine(),fin:vFin,mm:vMMp}[tab])()+(tab!='mine'&&tab!='fin'&&tab!='mm'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
 }
+/* ---- Mano mėnuo: laboratorijos programos paruoštas dalininko mėnesio vaizdas (Matui – ir visų dalininkų bei įmonės) ---- */
+const myMM=()=>{const f=(CL.sums[myTechs()[0]]||{}).fin;return f&&(f.mm||f.mmAll)?f:null};
+let mmV='';
+function vMMp(){const F=myMM(),A=F.mmAll;if(A){const K=['Įmonė',...Object.keys(A.h)];if(!K.includes(mmV))mmV=K[0];
+  return `<div class="mmseg" style="margin-bottom:10px">${K.map(k=>`<button class="${k==mmV?'on':''}" onclick="mmV='${k}';render()">${esc(k)}</button>`).join('')}</div><p class="note">Atnaujinta ${esc(A.at||'')} (laboratorijos programa perskaičiuoja kas kelias minutes).</p>${mmV=='Įmonė'?A.co:A.h[mmV]}`}
+ return `<p class="note">Atnaujinta ${esc(F.mm.at||'')}. Paspauskite kortelę – pamatysite, iš ko skaičius sudarytas.</p>${F.mm.h}`}
 /* ---- Finansai: dalininko balansas (pagal Žanetos lentelę), matomas tik pačiam ---- */
 const myFin=()=>{const f=(CL.sums[myTechs()[0]]||{}).fin;return f&&f.m&&f.m.length?f:null};
 let finI=-1;
@@ -754,7 +776,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-11c';
+const APPV='2026-12-15a';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
