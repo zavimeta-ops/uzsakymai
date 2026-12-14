@@ -672,9 +672,12 @@ function render(){
 /* ---- Mano mėnuo: laboratorijos programos paruoštas dalininko mėnesio vaizdas (Matui – ir visų dalininkų bei įmonės) ---- */
 const myMM=()=>{const f=(CL.sums[myTechs()[0]]||{}).fin;return f&&(f.mm||f.mmAll)?f:null};
 let mmV='';
-function vMMp(){const F=myMM(),A=F.mmAll;if(A){const K=['Įmonė',...Object.keys(A.h)];if(!K.includes(mmV))mmV=K[0];
-  return `<div class="mmseg" style="margin-bottom:10px">${K.map(k=>`<button class="${k==mmV?'on':''}" onclick="mmV='${k}';render()">${esc(k)}</button>`).join('')}</div><p class="note">Atnaujinta ${esc(A.at||'')} (laboratorijos programa perskaičiuoja kas kelias minutes).</p>${mmV=='Įmonė'?A.co:A.h[mmV]}`}
- return `<p class="note">Atnaujinta ${esc(F.mm.at||'')}. Paspauskite kortelę – pamatysite, iš ko skaičius sudarytas.</p>${F.mm.h}`}
+/* Suvestines perskaičiuoja laboratorijos programa, kai ji atidaryta kompiuteryje. Jei ji ilgai neatidaryta – perspėjama, kad skaičiai seni. */
+const staleW=F=>{const a=F&&F.at;if(!/^\d{4}-\d{2}-\d{2}$/.test(a||''))return '';const d=Math.round((new Date(today())-new Date(a))/864e5);
+ return d>=2?`<p class="note" style="border-left:4px solid var(--c-pay);padding:6px 10px;background:var(--card)"><b style="color:var(--c-pay)">Skaičiai ${d} d. senumo</b> (${esc(a)}). Atidarykite laboratorijos programą kompiuteryje – jie atsinaujins.</p>`:''};
+function vMMp(){const F=myMM(),A=F.mmAll,W=staleW(F);if(A){const K=['Įmonė',...Object.keys(A.h)];if(!K.includes(mmV))mmV=K[0];
+  return W+`<div class="mmseg" style="margin-bottom:10px">${K.map(k=>`<button class="${k==mmV?'on':''}" onclick="mmV='${k}';render()">${esc(k)}</button>`).join('')}</div><p class="note">Atnaujinta ${esc(A.at||'')} (laboratorijos programa perskaičiuoja kas kelias minutes).</p>${mmV=='Įmonė'?A.co:A.h[mmV]}`}
+ return W+`<p class="note">Atnaujinta ${esc(F.mm.at||'')}. Paspauskite kortelę – pamatysite, iš ko skaičius sudarytas.</p>${F.mm.h}`}
 /* ---- Finansai: dalininko balansas (pagal Žanetos lentelę), matomas tik pačiam ---- */
 const myFin=()=>{const f=(CL.sums[myTechs()[0]]||{}).fin;return f&&f.m&&f.m.length?f:null};
 let finI=-1;
@@ -684,7 +687,7 @@ function vFin(){const F=myFin(),L=F.m,i=finI<0||finI>=L.length?L.length-1:finI,x
  const R=F.rec||{},ap=cur?(F.ap||0):0,pl=cur?(F.plan||0):0,pay=r2(ap+pl),fin=r2(x.bal-pay-x.pct),rc=r2((R.bank||0)+(R.cash||0));
  const step=(n,l,sub,v,big,cls,c)=>`<tr${big?' style="background:var(--bg)"':''}><td style="width:34px;font-size:18px;color:${c||'var(--mu)'};border-left:4px solid ${c||'transparent'}">${n}</td><td>${big?'<b>'+l+'</b>':l}${sub?`<br><small class="mu">${sub}</small>`:''}</td><td class="r nw" style="font-size:${big?'18':'15'}px">${big?'<b class="'+(cls||'')+'">':''}${v}${big?'</b>':''}</td></tr>`;
  const neg=v=>v?'−'+eur(v).replace('−',''):eur(0);
- return `<div class="seg">${L.map((y,k)=>`<button class="${k==i?'':'g'}" onclick="finI=${k};render()">${mV(y.m)[0].toUpperCase()+mV(y.m).slice(1)}${k==L.length-1?' (dabar)':''}</button>`).join('')}</div>
+ return staleW(F)+`<div class="seg">${L.map((y,k)=>`<button class="${k==i?'':'g'}" onclick="finI=${k};render()">${mV(y.m)[0].toUpperCase()+mV(y.m).slice(1)}${k==L.length-1?' (dabar)':''}</button>`).join('')}</div>
  <div class="cards"><div style="flex:1"><b class="${fin<0?'red':''}" style="font-size:28px">${eur(fin)}</b><span>${cur?'Galutinis likutis: tiek liks jums, kai bus sumokėtos visos sąskaitos ir atidėti mokesčiai':'Galutinis likutis mėnesio pabaigoje (po mokesčių)'}</span></div></div>
  <table class="st" style="font-size:15px">
  ${step('1','Einamasis balansas',cur?(x.zan?'kiek dabar turite':'kiek dabar turite · preliminaru, dar nesutikrinta su buhaltere'):'mėnesio pabaigoje',eur(x.bal),1,x.bal<0?'red':'','var(--c-bank)')}
@@ -779,7 +782,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-15b';
+const APPV='2026-12-15c';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
