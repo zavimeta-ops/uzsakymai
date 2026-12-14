@@ -1948,7 +1948,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-14k';
+const ADMV='2026-12-14l';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2906,7 +2906,7 @@ function hSplit(){const L=homeData().apNs.slice().sort((a,b)=>(a.date||'')<(b.da
    → išlaidos (sumokėta → dar laukia → prognozė pagal vidurkį) → mėnesio pabaigos prognozė → ateinantys ir praėję mėnesiai.
    Kiekviena kortelė paspaudžiama – atsiveria, iš ko skaičius sudarytas ir iš kur paimtas.
    Pastaba: šis failas surenkamas po render() iškvietimo, todėl čia tik function ir var. */
-var mmP='Matas',mmM='',mmOpen={};
+var mmP='Matas',mmM='',mmOpen={},mmWin=6;
 /* Šiam mėnesiui prognozuojamos ne visos išlaidų rūšys: algos, mokesčiai, lizingai, EBITUM ir draudimai jau žinomi tiksliai (žiniaraštis, grafikai) */
 /* Reguliarios išlaidos, kurios kartojasi kas mėnesį – tik jos prognozuojamos pagal vidurkį (vienkartinės: remontai, baldai, „Kita“ – ne) */
 var MM_REG=['Nuoma ir komunaliniai','Kuras','Maitinimas','Telia','Medžiagos','Valymas','Atliekų tvarkymas','Programos','Banko mokesčiai','Ūkio prekės'];
@@ -2950,8 +2950,10 @@ function mmData(n,m){const pid=bkWho(n),cm=today().slice(0,7),cur=m==cm,past=m<c
    kitą mėnesį ateina už šio mėnesio darbus (išrašyta + dar galima išrašyti), vėlesniais – 3 pilnų mėnesių darbų vidurkis.
    (Banko pajamų istorija programoje yra tik nuo Žanetos balanso pradžios, todėl ji vidurkiui netinka.) */
 function mmFuture(D,k,curWork){const out=[],r=rnd,{n,pid,E}=D,cm=today().slice(0,7);
- /* darbų vidurkis – 6 pilni praėję mėnesiai; mėnuo, kuriame visa laboratorija neturi duomenų, neįskaitomas */
- const wk=[1,2,3,4,5,6].map(i=>{try{const P=planData(mAdd(cm,-i))||[];if(!(P.reduce((a,x)=>a+x.inv,0)>0))return null;const w=P.find(x=>x.M.id==pid);return w?w.inv:0}catch(e){return null}}).filter(x=>x!=null),avgW=wk.length?r(wk.reduce((a,x)=>a+x,0)/wk.length):0,nW=wk.length;
+ /* darbų vidurkiai – 3, 6 ir 12 pilnų praėjusių mėnesių; mėnuo, kuriame visa laboratorija neturi duomenų, neįskaitomas */
+ const wk=[...Array(12)].map((_,j)=>{try{const P=planData(mAdd(cm,-(j+1)))||[];if(!(P.reduce((a,x)=>a+x.inv,0)>0))return null;const w=P.find(x=>x.M.id==pid);return w?w.inv:0}catch(e){return null}});
+ const AV={};[3,6,12].forEach(k=>{const L=wk.slice(0,k).filter(x=>x!=null);AV[k]={v:L.length?r(L.reduce((a,x)=>a+x,0)/L.length):0,n:L.length}});
+ const avgW=AV[mmWin].v,nW=AV[mmWin].n;D.AV=AV;
  const A=mmAvg(cm,pid,E),avg=r(Object.entries(A).filter(([c])=>MM_FUT.includes(c)).reduce((a,[,v])=>a+v,0));
  for(let i=1;i<=k;i++){const m=mAdd(cm,i),sc=mmSched(m,pid,n),inc=i==1?r(curWork):avgW;
   const ex=r(avg+sc.reduce((a,x)=>a+x.v,0));out.push({m,inc,incT:i==1?'už '+mLabel(cm)+' darbus':'darbų vidurkis ('+nW+' mėn.)',avg,sc,ex,res:r(inc-ex)})}return out}
@@ -2988,7 +2990,7 @@ function vMM(){const cm=today().slice(0,7);if(!mmM)mmM=cm;if(!BAL_P.includes(mmP
  const wf=`<div class="mmwf">${steps.map(s=>`<div class="${s[0][0]=='='?'eq':''}"><span>${s[0]}<br><small class="mu">${s[2]}</small></span><i style="width:${Math.abs(s[1])/mx*100}%;background:${s[1]<0&&s[0][0]=='='?'#b91c1c':s[3]}"></i><b class="${s[1]<0?'red':''}">${eur(s[1])}</b></div>`).join('')}</div>`;
  /* 7. Ateinantys mėnesiai */
  const F=D.cur?mmFuture(D,3,T('inv')+T('dn')+T('go')):[];let run=endF;
- const futH=F.length?`<div class="wrap"><table><tr><th>Mėnuo</th><th class="r">Pajamos (laukiama)</th><th class="r">Išlaidos (vid.)</th><th class="r">Lizingai, EBITUM</th><th class="r">Rezultatas</th><th class="r">Balansas mėn. gale</th></tr>${F.map(x=>{run=r(run+x.res);return `<tr><td>${esc(mLabel(x.m))}</td><td class="r nw">${eur(x.inc)}<br><small class="mu">${esc(x.incT)}</small></td><td class="r nw">−${eur(x.avg)}</td><td class="r nw" title="${esc(x.sc.map(y=>y.t+' '+eur(y.v)).join('\n'))}">${x.sc.length?'−'+eur(r(x.sc.reduce((a,y)=>a+y.v,0))):'—'}</td><td class="r nw ${x.res<0?'red':''}"><b>${eur(x.res)}</b></td><td class="r nw ${run<0?'red':''}">${eur(run)}</td></tr>`}).join('')}</table></div><p class="note">Pajamos – klinikos moka už praėjusio mėnesio darbus: sausį ateis už gruodžio darbus (išrašyta + dar galima išrašyti), vėliau – jūsų komandos 6 mėnesių darbų vidurkis (be Vitoldo priemokos). Išlaidos – reguliarių išlaidų, algų ir mokesčių 3 mėnesių vidurkis (be vienkartinių ir be išmokų sau); lizingai ir EBITUM – tikslios grafiko įmokos (užveskite pelę – matysite kurios). Išmokos sau (alga, atskaitingi) čia neįskaitytos – rezultatas parodo, kiek galima išsimokėti.</p>`:'';
+ const futH=F.length?`<div class="wrap"><table><tr><th>Mėnuo</th><th class="r">Pajamos (laukiama)</th><th class="r">Išlaidos (vid.)</th><th class="r">Lizingai, EBITUM</th><th class="r">Rezultatas</th><th class="r">Balansas mėn. gale</th></tr>${F.map(x=>{run=r(run+x.res);return `<tr><td>${esc(mLabel(x.m))}</td><td class="r nw">${eur(x.inc)}<br><small class="mu">${esc(x.incT)}</small>${x.m!=F[0].m?`<br><small class="mu">3 mėn. ${eur(D.AV[3].v)} · 6 mėn. ${eur(D.AV[6].v)} · 12 mėn. ${eur(D.AV[12].v)}</small>`:''}</td><td class="r nw">−${eur(x.avg)}</td><td class="r nw" title="${esc(x.sc.map(y=>y.t+' '+eur(y.v)).join('\n'))}">${x.sc.length?'−'+eur(r(x.sc.reduce((a,y)=>a+y.v,0))):'—'}</td><td class="r nw ${x.res<0?'red':''}"><b>${eur(x.res)}</b></td><td class="r nw ${run<0?'red':''}">${eur(run)}</td></tr>`}).join('')}</table></div><p class="note">Pajamos – klinikos moka už praėjusio mėnesio darbus: sausį ateis už gruodžio darbus (išrašyta + dar galima išrašyti), vėliau – jūsų komandos darbų vidurkis (pasirinkite 3, 6 ar 12 mėn.; po suma matysite visus tris, kad būtų aiškus galimas svyravimas) (be Vitoldo priemokos). Išlaidos – reguliarių išlaidų, algų ir mokesčių 3 mėnesių vidurkis (be vienkartinių ir be išmokų sau); lizingai ir EBITUM – tikslios grafiko įmokos (užveskite pelę – matysite kurios). Išmokos sau (alga, atskaitingi) čia neįskaitytos – rezultatas parodo, kiek galima išsimokėti.</p>`:'';
  /* 8. Praėję mėnesiai */
  const hist=[];for(let k=6;k>=1;k--){const mm=mAdd(cm,-k);try{const b=balCalc(mm),w=(planData(mm)||[]).find(x=>x.M.id==D.pid),p=mmPaid(mm,D.pid);hist.push({m:mm,inv:w?r(w.inv):0,inc:r((b.inc[n]||0)+(b.sub[n]||0)),ex:p.tot,pay:p.pay,bal:b.bal[n]})}catch(e){}}
  const histH=hist.length?`<div class="wrap"><table><tr><th>Mėnuo</th><th class="r">Išrašyta darbų (komanda)</th><th class="r">Gauta pinigų</th><th class="r">Išlaidos</th><th class="r">Išmokėta sau</th><th class="r">Balansas mėn. gale</th><th></th></tr>${hist.map(x=>`<tr><td>${esc(mLabel(x.m))}</td><td class="r nw">${eur(x.inv)}</td><td class="r nw">${eur(x.inc)}</td><td class="r nw">−${eur(x.ex)}</td><td class="r nw mu">${x.pay?'−'+eur(x.pay):'—'}</td><td class="r nw ${x.bal<0?'red':''}"><b>${eur(x.bal)}</b></td><td><button class="g" onclick="mmM='${x.m}';render()">Atidaryti</button></td></tr>`).join('')}</table></div>`:'';
@@ -3003,7 +3005,7 @@ function vMM(){const cm=today().slice(0,7);if(!mmM)mmM=cm;if(!BAL_P.includes(mmP
   ${D.past?'':card('f','#b45309','📈','Prognozė (vidurkis)',eur(fcT),'dar neatėjusios sąskaitos',fcBody)}
  </div>
  ${D.past?`<h3 style="margin:20px 0 8px">${esc(mLabel(m))} pabaigoje: <span class="${B.bal[n]<0?'red':''}">${eur(B.bal[n])}</span></h3><p class="note">Mėnesio pradžia ${eur(B.open[n])}, gauta ${eur(r((B.inc[n]||0)+(B.sub[n]||0)))}, išleista ${eur(r((B.exp[n]||0)+(B.mat[n]||0)+(B.vis[n]||0)+(B.pm[n]||0)))}.</p>`:`<h3 style="margin:20px 0 8px">Kiek liks mėnesio pabaigoje</h3>${wf}`}
- ${futH?`<h3 style="margin:24px 0 8px">Ateinantys mėnesiai (prognozė)</h3>${futH}`:''}
+ ${futH?`<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:24px 0 8px"><h3 style="margin:0">Ateinantys mėnesiai (prognozė)</h3><span class="mmseg">Darbų vidurkis: ${[3,6,12].map(k=>`<button class="${mmWin==k?'on':''}" style="padding:4px 12px;font-size:13px" onclick="mmWin=${k};render()">${k} mėn.${D.AV&&D.AV[k].n<k?' ('+D.AV[k].n+')':''}</button>`).join('')}</span></div>${futH}`:''}
  ${histH?`<h3 style="margin:24px 0 8px">Praėję mėnesiai</h3>${histH}`:''}`}
 </script><script type="module">
 const V='10.12.2',U='https://www.gstatic.com/firebasejs/'+V+'/';
