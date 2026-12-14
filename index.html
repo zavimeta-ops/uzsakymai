@@ -8,6 +8,9 @@
 <style>
 :root{--bg:#eef1f3;--card:#fff;--tx:#18232c;--mu:#64727e;--ac:#0b6e6e;--acx:#fff;--bd:#d5dce1;--red:#b3261e;--warn:#fdf0e1}
 @media(prefers-color-scheme:dark){:root{--bg:#12181d;--card:#1b242b;--tx:#e6ecf0;--mu:#93a1ac;--ac:#4cc9c0;--acx:#0b1418;--bd:#2e3b45;--red:#ff8a80;--warn:#3a2c1a}}
+/* Spalvų sistema – tokia pat kaip laboratorijos programoje: mėlyna – bankas, žalia – gauta / klinikos, oranžinė – mokėti, raudona – vėluoja / trūksta, violetinė – mokesčiai ir ribos */
+:root{--c-bank:#2563eb;--c-in:#15803d;--c-pay:#c2410c;--c-late:#b91c1c;--c-lim:#7c3aed;--c-info:#0b6e6e}
+@media (prefers-color-scheme:dark){:root{--c-bank:#60a5fa;--c-in:#4ade80;--c-pay:#fb923c;--c-late:#f87171;--c-lim:#a78bfa;--c-info:#4cc9c0}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--bd)}
@@ -112,8 +115,8 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 .mmc summary::after{content:'▸ iš ko sudaryta';grid-column:2;font-size:12px;color:var(--mc);margin-top:4px}.mmc[open] summary::after{content:'▾ suskleisti'}
 .mmb{padding:0 16px 14px}.mmb h4{margin:12px 0 6px}
 .mmbars>div,.mmwf>div{display:grid;grid-template-columns:minmax(170px,260px) 1fr 120px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd)}
-.mmbars i,.mmwf i{display:block;height:14px;border-radius:4px;background:#b91c1c;min-width:2px}.mmbars b,.mmwf b{text-align:right;white-space:nowrap}
-.mmwf{background:var(--card,#fff);border:1px solid var(--bd);border-radius:10px;padding:8px 16px}.mmwf .eq{font-weight:600;background:rgba(29,78,216,.05)}.mmwf .eq b{font-size:18px}
+.mmbars i,.mmwf i{display:block;height:14px;border-radius:4px;background:var(--c-pay);min-width:2px}.mmbars b,.mmwf b{text-align:right;white-space:nowrap}
+.mmwf{background:var(--card,#fff);border:1px solid var(--bd);border-radius:10px;padding:8px 16px}.mmwf .eq{font-weight:600;background:color-mix(in srgb,var(--c-bank) 6%,transparent)}.mmwf .eq b{font-size:18px}
 @media (max-width:700px){.mmbars>div,.mmwf>div{grid-template-columns:1fr 90px}.mmbars i,.mmwf i{display:none}}
 
 </style>
@@ -679,17 +682,17 @@ function vFin(){const F=myFin(),L=F.m,i=finI<0||finI>=L.length?L.length-1:finI,x
  const row=(l,v,sg)=>`<tr><td>${l}</td><td class="r nw">${eur((sg||1)*v)}</td></tr>`;
  /* Tvarka: einamasis balansas → būsimi mokėjimai (neapmokėtos sąskaitos) → kiek išimta → būsimi mokesčiai → galutinis likutis */
  const R=F.rec||{},ap=cur?(F.ap||0):0,pl=cur?(F.plan||0):0,pay=r2(ap+pl),fin=r2(x.bal-pay-x.pct),rc=r2((R.bank||0)+(R.cash||0));
- const step=(n,l,sub,v,big,cls)=>`<tr${big?' style="background:var(--bg)"':''}><td style="width:34px;font-size:18px;color:var(--mu)">${n}</td><td>${big?'<b>'+l+'</b>':l}${sub?`<br><small class="mu">${sub}</small>`:''}</td><td class="r nw" style="font-size:${big?'18':'15'}px">${big?'<b class="'+(cls||'')+'">':''}${v}${big?'</b>':''}</td></tr>`;
+ const step=(n,l,sub,v,big,cls,c)=>`<tr${big?' style="background:var(--bg)"':''}><td style="width:34px;font-size:18px;color:${c||'var(--mu)'};border-left:4px solid ${c||'transparent'}">${n}</td><td>${big?'<b>'+l+'</b>':l}${sub?`<br><small class="mu">${sub}</small>`:''}</td><td class="r nw" style="font-size:${big?'18':'15'}px">${big?'<b class="'+(cls||'')+'">':''}${v}${big?'</b>':''}</td></tr>`;
  const neg=v=>v?'−'+eur(v).replace('−',''):eur(0);
  return `<div class="seg">${L.map((y,k)=>`<button class="${k==i?'':'g'}" onclick="finI=${k};render()">${mV(y.m)[0].toUpperCase()+mV(y.m).slice(1)}${k==L.length-1?' (dabar)':''}</button>`).join('')}</div>
  <div class="cards"><div style="flex:1"><b class="${fin<0?'red':''}" style="font-size:28px">${eur(fin)}</b><span>${cur?'Galutinis likutis: tiek liks jums, kai bus sumokėtos visos sąskaitos ir atidėti mokesčiai':'Galutinis likutis mėnesio pabaigoje (po mokesčių)'}</span></div></div>
  <table class="st" style="font-size:15px">
- ${step('1','Einamasis balansas',cur?(x.zan?'kiek dabar turite':'kiek dabar turite · preliminaru, dar nesutikrinta su buhaltere'):'mėnesio pabaigoje',eur(x.bal),1,x.bal<0?'red':'')}
- ${cur?step('2','Būsimi mokėjimai',`neapmokėtos sąskaitos: tiekėjams ${eur(ap)}, algos ir mokesčiai ${eur(pl)}`,neg(pay)):''}
+ ${step('1','Einamasis balansas',cur?(x.zan?'kiek dabar turite':'kiek dabar turite · preliminaru, dar nesutikrinta su buhaltere'):'mėnesio pabaigoje',eur(x.bal),1,x.bal<0?'red':'','var(--c-bank)')}
+ ${cur?step('2','Būsimi mokėjimai',`neapmokėtos sąskaitos: tiekėjams ${eur(ap)}, algos ir mokesčiai ${eur(pl)}`,neg(pay),0,'','var(--c-pay)'):''}
  ${step(cur?'3':'2','Išimta grynaisiais per metus',`nuo šios sumos skaičiuojami mokesčiai`,eur(x.isimta))}
- ${step(cur?'4':'3','Būsimi mokesčiai',`32 % nuo išimtų grynųjų (pelno ir GPM)`,neg(x.pct))}
- ${step('=','Galutinis likutis',cur?'1 − 2 − 4':'1 − 3',eur(fin),1,fin<0?'red':'')}</table>
- ${cur&&rc?`<p style="margin:8px 0">Klinikos jums dar skolingos: <b>${eur(rc)}</b><br><small class="mu">Kai sumokės, einamasis balansas ir galutinis likutis padidės šia suma.</small></p>`:''}
+ ${step(cur?'4':'3','Būsimi mokesčiai',`32 % nuo išimtų grynųjų (pelno ir GPM)`,neg(x.pct),0,'','var(--c-lim)')}
+ ${step('=','Galutinis likutis',cur?'1 − 2 − 4':'1 − 3',eur(fin),1,fin<0?'red':'',fin<0?'var(--c-late)':'var(--c-info)')}</table>
+ ${cur&&rc?`<p style="margin:8px 0">Klinikos jums dar skolingos: <b style="color:var(--c-in)">${eur(rc)}</b><br><small class="mu">Kai sumokės, einamasis balansas ir galutinis likutis padidės šia suma.</small></p>`:''}
  ${cur&&(F.apL||[]).length?`<details><summary>2 · Neapmokėtos tiekėjų sąskaitos (${F.apL.length}) – ${eur(ap)}</summary><table class="st">${F.apL.map(([n,d,v])=>`<tr><td>${esc(n)}<br><small class="mu">${esc(d)}</small></td><td class="r nw">${eur(v)}</td></tr>`).join('')}</table></details>`:''}
  ${cur&&(F.planL||[]).length?`<details><summary>2 · Algos ir mokesčiai (${F.planL.length}) – ${eur(pl)}</summary><table class="st">${F.planL.map(([l,v])=>row(esc(l),v,-1)).join('')}</table></details>`:''}
  ${cur&&(R.L||[]).length?`<details><summary>Klinikų neapmokėtos sąskaitos (${R.L.length}) – ${eur(rc)}</summary><table class="st">${R.L.map(([n,d,v,c])=>`<tr><td>${esc(n)}<br><small class="mu">${esc(d)}${c?' · grynaisiais':''}</small></td><td class="r nw">${eur(v)}</td></tr>`).join('')}</table></details>`:''}
@@ -743,9 +746,9 @@ function vMineMoney(t){const W=wipOf(t),N=niOf(t),O=oldNI(N),m=monOf(t);
  return monBar()+`<div class="cards">
  <div><b>${eur(sum(W))}</b><span>Dabar gaminama (${W.length} užs.)</span></div>
  <div><b>${eur(sum(N))}</b><span>Atlikta, dar neįtraukta į sąskaitą (${N.length} užs.)${O.length?`<br>iš jų ankstesnių mėn.: ${eur(sum(O))}`:''}</span></div>
- ${m?`<div><b>${eur(m.it)}</b><span>Išrašyta už ${mN(m.pm)} darbus<br>✓ apmokėta ${eur(m.ip)}${m.iu?`<br><span class="red">laukiama ${eur(m.iu)}</span>`:''}</span></div>
- <div><b>${eur(m.got)}</b><span>Gauta per ${mV(mym)}<br><small>pagal apmokėjimo datą</small></span></div>
- <div><b class="${m.un?'red':''}">${eur(m.un)}</b><span>Iš viso laukiama apmokėjimo (visi mėn.)</span></div>`:'<div><b>—</b><span>Išrašymo ir apmokėjimo duomenys atsiras, kai laboratorijos programa bus atidaryta</span></div>'}</div>
+ ${m?`<div><b>${eur(m.it)}</b><span>Išrašyta už ${mN(m.pm)} darbus<br>✓ apmokėta ${eur(m.ip)}${m.iu?`<br><span style="color:var(--c-in);font-weight:600">laukiama ${eur(m.iu)}</span>`:''}</span></div>
+ <div><b style="color:var(--c-in)">${eur(m.got)}</b><span>Gauta per ${mV(mym)}<br><small>pagal apmokėjimo datą</small></span></div>
+ <div><b style="color:var(--c-in)">${eur(m.un)}</b><span>Iš viso laukiama apmokėjimo (visi mėn.)</span></div>`:'<div><b>—</b><span>Išrašymo ir apmokėjimo duomenys atsiras, kai laboratorijos programa bus atidaryta</span></div>'}</div>
  <p class="note">Neįtraukti į sąskaitą darbai persikelia į kitą mėnesį ir sumuojasi. Jei sąskaita apmokama pavėluotai, suma pereina į tą mėnesį, kada gauti pinigai.${m?' Išrašymo duomenys atnaujinti '+esc(m.at)+'.':''}</p>`+niList(N,false)}
 /* Plokštelių darbuotojas: sau – tik plokštelės; meistrui – plokštelės ir sumos */
 function vMinePl(t,money){const W=wipOf(t),N=mine().filter(o=>o.techId==t&&!o.invoiceId&&plOut(o)),O=oldNI(N),SM=CL.sums[t]||{},P=(SM.pay||[]).find(x=>x.m==mym);
@@ -764,19 +767,19 @@ function vMineAll(){const T=tList();
  <div><b>${eur(S(x=>sum(x.W)))}</b><span>Dabar gaminama (visi)</span></div>
  <div><b>${eur(S(x=>sum(x.N)))}</b><span>Atlikta, dar neįtraukta į sąskaitą (visi)</span></div>
  <div><b>${eur(S(x=>x.m&&x.m.it))}</b><span>Išrašyta už ${mN(pm)} darbus<br>✓ apmokėta ${eur(S(x=>x.m&&x.m.ip))}</span></div>
- <div><b>${eur(S(x=>x.m&&x.m.got))}</b><span>Gauta per ${mV(mym)}</span></div>
- <div><b class="${S(x=>x.m&&x.m.un)?'red':''}">${eur(S(x=>x.m&&x.m.un))}</b><span>Laukiama apmokėjimo (visi mėn.)</span></div></div>
+ <div><b style="color:var(--c-in)">${eur(S(x=>x.m&&x.m.got))}</b><span>Gauta per ${mV(mym)}</span></div>
+ <div><b style="color:var(--c-in)">${eur(S(x=>x.m&&x.m.un))}</b><span>Laukiama apmokėjimo (visi mėn.)</span></div></div>
  <table class="st"><tr><th>Technikas</th><th class="r">Gaminama</th><th class="r">Neįtraukta</th><th class="r">Išrašyta ${esc(mN(pm))}</th><th class="r">Gauta ${esc(mV(mym))}</th></tr>
  ${R.map(x=>`<tr><td>${esc(x.t.name.split(' ')[0])}${x.pl?`<br><small class="mu">${x.P?'norma '+x.P.n+'/'+x.P.q+(x.P.over?' · +'+x.P.over:''):'plokštelės'}</small>`:''}</td>
   <td class="r nw">${eur(sum(x.W))}${x.pl?`<br><small class="mu">${x.pw} plokšt.</small>`:''}</td><td class="r nw">${eur(sum(x.N))}${x.pl?`<br><small class="mu">${x.po} plokšt.</small>`:''}</td>
-  <td class="r nw">${x.m?eur(x.m.it)+(x.m.iu?`<br><small class="red">laukiama ${eur(x.m.iu)}</small>`:''):'<span class="mu">—</span>'}</td><td class="r nw">${x.m?eur(x.m.got):'<span class="mu">—</span>'}</td></tr>`).join('')}
+  <td class="r nw">${x.m?eur(x.m.it)+(x.m.iu?`<br><small style="color:var(--c-in)">laukiama ${eur(x.m.iu)}</small>`:''):'<span class="mu">—</span>'}</td><td class="r nw">${x.m?eur(x.m.got):'<span class="mu">—</span>'}</td></tr>`).join('')}
  <tr><td><b>Iš viso</b></td><td class="r nw"><b>${eur(S(x=>sum(x.W)))}</b></td><td class="r nw"><b>${eur(S(x=>sum(x.N)))}</b></td><td class="r nw"><b>${eur(S(x=>x.m&&x.m.it))}</b></td><td class="r nw"><b>${eur(S(x=>x.m&&x.m.got))}</b></td></tr></table>
  <p class="note">Rimos darbai atlyginimui skaičiuojami pagal plokšteles, todėl jos išrašymo ir apmokėjimo stulpeliai tušti. Apmokėjimas skaičiuojamas tą mėnesį, kada gauti pinigai.</p>`+niList(AN,false)}
 /* Technikui, kuriam mokama pagal plokšteles – senas pavadinimas paliktas suderinamumui */
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-15a';
+const APPV='2026-12-15b';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
