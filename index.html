@@ -125,10 +125,10 @@ header h1{margin:0 6px 0 0;white-space:nowrap}
 .login h2{margin:0 0 6px;font-size:20px}.login label{display:block;margin:12px 0 0}.login input{width:100%;padding:10px;font-size:16px}
 .login .bt{display:flex;flex-direction:column;gap:8px;margin-top:16px}.login .bt button{padding:11px;font-size:16px}
 .login a{color:var(--ac);font-size:14px}.msg{margin:10px 0 0;font-size:14px}
-.oc{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px}
+.oc{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:8px}.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .oc.lt{border-left:4px solid var(--red)}.oc.onw{border-left:4px solid #e0a100;background:#fff3b0;color:#000}.oc.onw .w,.oc.onw .mu{color:#4a4a4a}.oc .nwl{display:inline-block;background:#e0a100;color:#000;font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;margin-bottom:6px}
 .oc .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.oc .t b{font-size:16px}.oc .t .sp{flex:1}
-.oc .w{color:var(--mu);font-size:14px;margin:4px 0}.oc .a{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.oc .a button{padding:9px 14px}
+.oc .w{color:var(--mu);font-size:13px;margin:3px 0}.oc .a{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.oc .a button{padding:7px 12px;font-size:14px}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:14px 20px;border-radius:30px;font-size:16px;font-weight:650;box-shadow:0 4px 14px #0004;z-index:20}
 main{padding-bottom:90px}
 /* Technikams, kuriems mokama pagal plokšteles: pinigų sumos nerodomos */
@@ -480,6 +480,18 @@ const IMP_RE=/\s+ant implanto$/i;
 const isImp=n=>IMP_RE.test(String(n));
 const implantable=n=>/vainikel/.test(nz(String(n).replace(IMP_RE,'')));
 const worksTxt=o=>o.items.filter(i=>!i.base&&String(i.name).trim()).map(i=>(i.qty>1?i.qty+'× ':'')+i.name).join(', ');
+/* Kompaktiškas rodymas (kaip laboratorijos programoje): trumpi klinikų ir darbų pavadinimai */
+const clShort=n=>String(n||'').replace(/^\s*(UAB|VšĮ|VŠĮ|MB|AB|IĮ)\s+/i,'').replace(/["„“”]/g,'').replace(/\brajono\b/gi,'r.').replace(/\bsavivaldybės\b/gi,'sav.').replace(/\bsveikatos centras\b/gi,'SC').replace(/\bodontologijos centras\b/gi,'OC').replace(/\s+/g,' ').trim();
+const WSHORT=[[/Termoplastiniai lankstūs protezai, 2-3 dantys(\s*\(jei ne pilnas gomurys\))?/i,'Termoplastinis protezas (2–3 d.)'],[/Termoplastiniai lankstūs protezai, 4 ir daugiau dantų/i,'Termoplastinis protezas (4+ d.)'],[/Termoplastinis lankstus protezas, 1 dantis/i,'Termoplastinis protezas (1 d.)'],
+ [/Hibridinis protezas 4 implantų sistema su metaline sija(\s*\(All on 4\))?/i,'All on 4 su metaline sija'],[/Hibridinis laikinas dantų protezas ant implantų(\s*\(All on 4\))?/i,'All on 4 laikinas'],[/Plokštelės naujinimas \(apnašų valymas, poliravimas\)/i,'Plokštelės naujinimas'],
+ [/Kapa sąkandžio kėlimui \(su ortodontine plastmase\)/i,'Kapa sąkandžio kėlimui'],[/Estetinė 1-2 dantų akrilinė plokštelė be kabliukų/i,'Estetinė plokštelė (1–2 d.)'],[/Plokštelės lūžis \(skilimas\) \+ pastiprinimas/i,'Lūžis + pastiprinimas'],
+ [/Pilno kontūro cirkonio vainikėlis/i,'Cirkonio vainikėlis'],[/Metalo keramikos vainikėlis/i,'MK vainikėlis'],[/Kapa nuo bruksizmo \(dviejų sluoksnių\)/i,'Kapa nuo bruksizmo (2 sl.)'],[/Kapa nuo bruksizmo \(vieno sluoksnio\)/i,'Kapa nuo bruksizmo (1 sl.)']];
+const wShort=n=>{let t=String(n||'').trim();for(const [r,v] of WSHORT)t=t.replace(r,v);return t};
+const worksS=o=>o.items.filter(i=>!i.base&&String(i.name).trim()).map(i=>(i.qty>1?i.qty+'× ':'')+wShort(i.name)).join(', ');
+const cnoS=o=>{const sub=o.subK&&subName(o.clientId,o.subK)?' ('+subName(o.clientId,o.subK)+')':'',pay=payOpt(o.clientId)&&PAYT[o.pay]?' · '+payShort(o.clientId,o.pay):'';return clShort(cn(o.clientId))+sub+pay};
+const dueS=o=>{if(!o.due)return '';const t=today(),tm=dstr(new Date(Date.now()+864e5)),d=o.due==t?'šiandien':o.due==tm?'rytoj':o.due.slice(5);return d+(o.dueTime?' '+o.dueTime.replace(/^iki\s+/,''):'')};
+const stS=o=>{const l=(o.hist||[]).slice(-1)[0];if(o.status=='Pas kliniką')return `<b>Pas kliniką</b>${l?' <span class="mu">· atiduota '+esc(l.s)+' '+String(l.d||'').slice(5)+'</span>':''}`;
+ if(done(o.status))return `<b>✓ ${esc(o.status)}</b>${o.doneAt?' <span class="mu">'+o.doneAt.slice(5)+'</span>':''}`;return o.stage?`<b>${esc(o.stage)}</b> <span class="mu">· gaminama</span>`:`<span class="red">Etapas nenustatytas</span>`};
 function ask(msg,yes,okLabel){let m=document.getElementById('askd');if(m)m.remove();m=document.createElement('dialog');m.id='askd';
  m.innerHTML=`<p style="margin:0 0 16px;white-space:pre-line">${esc(msg)}</p><div class="bt"><button class="g" id="ask_n">Atšaukti</button><button id="ask_y">${okLabel||'Taip'}</button></div>`;
  document.body.appendChild(m);m.querySelector('#ask_n').onclick=()=>m.close();m.querySelector('#ask_y').onclick=()=>{m.close();yes()};m.onclose=()=>m.remove();m.showModal()}
@@ -712,8 +724,8 @@ const plTxt=n=>n+' plokšt.';
 const tchips=all=>multi()?`<div class="seg">${all?`<button class="${vt=='*'?'':'g'}" onclick="vt='*';render()">Visi kartu</button>`:''}${tList().map(t=>`<button class="${t.id==curT()&&!(all&&vt=='*')?'':'g'}" onclick="vt='${t.id}';tw=0;render()">${esc(t.name)}</button>`).join('')}</div>`:'';
 function card(o){const l=lastH(o);
  return `<div class="oc ${late(o)?'lt':''} ${o.id==lastNew?'onw':''}">${o.id==lastNew?`<span class="nwl">✓ Ką tik pakeista: ${esc(o.status=='Pas kliniką'?'atiduota klinikai':o.status)}</span>`:''}<div class="t"><b>${esc(o.num)}</b>${o.extNo?'<small class="mu">'+esc(o.extNo)+'</small>':''}<span>${esc(o.patient)}</span><span class="sp"></span><b>${noMoney()?(plQ(o)?plTxt(plQ(o)):''):eur(total(o))}</b></div>
- <div class="w">${esc(cno(o))}${multi()?' · <b>'+esc(tn(o.techId))+'</b>':''}</div><div>${esc(worksTxt(o))}</div>
- <div class="w">${stCell(o)}${labSt(o.status)&&o.due?` · <b class="${late(o)?'red':''}">terminas ${o.due}${o.dueTime?' '+esc(o.dueTime):''}</b>`:''}</div>
+ <div class="w" title="${esc(cno(o))}">${esc(cnoS(o))}${multi()?' · <b>'+esc(tn(o.techId).split(' ')[0])+'</b>':''}</div><div class="clamp" title="${esc(worksTxt(o))}">${esc(worksS(o))}</div>
+ <div class="w">${stS(o)}${labSt(o.status)&&o.due?` · <b class="${late(o)?'red':''}">${esc(dueS(o))}</b>`:''}</div>
  ${o.notes?`<div class="w">📝 ${esc(o.notes)}</div>`:''}
  <div class="a">${o.invoiceId?'<span class="out">Įtraukta į ataskaitą klinikai, keisti negalima.</span>':actBtn(o)+`<button class="g" onclick="editOrder('${o.id}')">Atidaryti</button>`}</div></div>`}
 let otf='';
@@ -782,7 +794,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-15c';
+const APPV='2026-12-15d';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
