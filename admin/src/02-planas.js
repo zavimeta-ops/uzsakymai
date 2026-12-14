@@ -62,7 +62,7 @@ function cashFlow(days){days=days||90;BKSAL=null;const td=today(),cm=td.slice(0,
  /* banko istorija pagal rūšis */
  const H={};(db.bank.tx||[]).filter(t=>t.d>=M3[2]+'-01').forEach(t=>{const R=bkRule(t);if(!R||R.cat=='Vidiniai pervedimai'||R.cat=='Dalininkų įnešimai'||R.cat=='Draudimo išmokos')return;if(R.kind=='int'&&t.a<0)return;if(R.cat=='Klinikų apmokėjimai')return;const k=R.cat,m=t.d.slice(0,7);const h=H[k]=H[k]||{m:{},days:[],dir:t.a>0?1:-1};h.m[m]=(h.m[m]||0)+t.a;h.days.push(+t.d.slice(8))});
  const plan=plannedRows(),planM=new Set(plan.map(x=>x.due.slice(0,7)));
- plan.filter(x=>!x.paid).forEach(x=>ev(x.due,-x.v,x.l,'plan'));
+ plan.filter(x=>!x.paid&&!x.rec).forEach(x=>ev(x.due,-x.v,x.l,'plan')); /* nuolatiniai (lizingai ir pan.) jau prognozuojami pagal banko istoriją */
  const apU=(db.ap||[]).filter(a=>!a.paid&&!a.noDebt&&!a.open);
  Object.entries(H).forEach(([k,h])=>{if(CF_SKIP.includes(k))return;const md=h.dir>0?M3.reduce((a,m)=>a+(h.m[m]||0),0)/3:med(M3.map(m=>h.m[m]||0));if(Math.abs(md)<1)return;const day=Math.round(med(h.days))||15;
   months.forEach(m=>{if(CF_PLAN.includes(k)&&planM.has(m))return;let v=md;if(m==cm)v=md-(h.m[cm]||0);

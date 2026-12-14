@@ -66,12 +66,13 @@ function vFind(){const k=nz(gq),num=+gq.replace(/\s/g,'').replace(',','.');const
 function hPrio(id,ev){if(ev)ev.stopPropagation();const a=(db.ap||[]).find(x=>x.id==id);if(!a)return;a.prio=!a.prio;logAct((a.prio?'Pažymėta prioritetine: ':'Nuimtas prioritetas: ')+String(a.sup).replace(/["„“]/g,'')+' '+(a.no||''));save();render()}
 function hPayGroups(){const td=today(),wk=dstr(new Date(Date.now()+7*864e5)),d70=dstr(new Date(Date.now()-70*864e5)),P=homePay(wk),G=[
  {k:'must',t:'Privaloma',h:'Sodra, VMI, pelno mokestis, darbuotojų algos – kitaip blokuos sąskaitas',L:[]},
- {k:'sal',t:'Dalininkų atlyginimai',h:'Matas, Žaneta, Vitoldas, Mečislovas',L:[]},
+ {k:'auto',t:'Nurašys bankas arba pagal grafiką',h:'lizingai, draudimai, EBITUM paskola – sąskaitoje turi būti pinigų',L:[]},
+  {k:'sal',t:'Dalininkų atlyginimai',h:'Matas, Žaneta, Vitoldas, Mečislovas',L:[]},
  {k:'old',t:'Labai vėluoja (daugiau nei 70 d.)',h:'seniausios pirmiausia',L:[]},
  {k:'prio',t:'Pažymėtos prioritetinės',h:'★ – pažymėjote, kad mokėti pirmiausia',L:[]},
  {k:'od',t:'Pradelstos',h:'iki 70 d.',L:[]},
  {k:'soon',t:'Artimiausios 7 dienos',h:'',L:[]}];const g=k=>G.find(x=>x.k==k).L;
- P.all.forEach(x=>{if(x.pl){(/atlyginimas/i.test(x.l)&&!/Rima|Klaudij/i.test(x.l)?g('sal'):g('must')).push(x);return}
+ P.all.forEach(x=>{if(x.pl&&x.pl.rec){g('auto').push(x);return}if(x.pl){(/atlyginimas/i.test(x.l)&&!/Rima|Klaudij/i.test(x.l)?g('sal'):g('must')).push(x);return}
   if(x.ap&&x.ap.prio)g('prio').push(x);else if(x.d&&x.d<d70)g('old').push(x);else if(x.d&&x.d<td)g('od').push(x);else if(x.d&&x.d<=wk)g('soon').push(x)});
  G.forEach(x=>{x.L.sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);x.sum=rnd(x.L.reduce((s,y)=>s+y.v,0))});return G.filter(x=>x.L.length)}
 function hPaySec(B){const td=today(),G=hPayGroups(),bank=B?B.v:0;let cum=0,cutShown=false;

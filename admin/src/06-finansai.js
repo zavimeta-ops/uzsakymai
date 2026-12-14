@@ -197,7 +197,8 @@ function balCalc(m){const K=BAL_P.map(n=>[n,bkWho(n)]),z={},E=()=>Object.fromEnt
 /* ---- Numatomi mokėjimai: priskaičiuoti, bet dar neišmokėti atlyginimai ir mokesčiai (Žanetos žiniaraštis) ----
    part: kam tenka ('*' – „Visų“, ÷4; '-' – įmonės mokėjimas, dalininkams nedalijamas, pvz. avansinis pelno mokestis). Įvykdytas, kai banke nuo 'from' randamas toks pat mokėjimas (gavėjas, suma). */
 let PLANNED=[];
-function plannedRows(){const used=new Set(),out=[];PLANNED.forEach(P=>P.items.forEach(([l,part,v,who])=>{
+function plannedRows(){return plannedSal().concat(recRows())}
+function plannedSal(){const used=new Set(),out=[];PLANNED.forEach(P=>P.items.forEach(([l,part,v,who])=>{
  /* Žanetos alga: iš jos išskaičiuojamas Volvo XC60 lizingas (FN-25-671946), nurašytas tą patį mėnesį, kai mokama alga */
  let gross=v,lz=0;if(/^zaneta/.test(nz(String(l)))&&P.due){const m=P.due.slice(0,7);lz=Math.round(-(db.bank&&db.bank.tx||[]).filter(t=>t.a<0&&String(t.d).slice(0,7)==m&&/671946/.test(t.r||'')).reduce((a,t)=>a+t.a,0)*100)/100;
   if(lz>0){v=Math.max(0,Math.round((gross-lz)*100)/100);const k=gross?v/gross:0;if(typeof part=='object'&&part)part=Object.fromEntries(Object.entries(part).map(([n2,x])=>[n2,Math.round(x*k*100)/100]));l=l+' (alga '+eur(gross)+' − Volvo lizingas '+eur(lz)+')'}}
@@ -205,6 +206,31 @@ function plannedRows(){const used=new Set(),out=[];PLANNED.forEach(P=>P.items.fo
  const sp={};const addp=(n,x)=>{if(n=='*')BAL_P.forEach(b=>sp[b]=Math.round(((sp[b]||0)+x/4)*100)/100);else sp[n]=Math.round(((sp[n]||0)+x)*100)/100};
  if(part=='-'){}else if(typeof part=='string')addp(part,v);else Object.entries(part).forEach(([n,x])=>addp(n,x));
  out.push({src:P.src,due:P.due,l,v,sp,paid:t?t.d:''})}));return out}
+/* ---- Nuolatiniai mokėjimai: lizingai, draudimai ir EBITUM paskolos įmoka ----
+   Bankas juos nurašo kas mėnesį (arba mokami pagal grafiką), todėl dalininkas turi matyti, kad jie dar laukia.
+   Suma ir diena imama iš praėjusių mėnesių banko išrašo, paskirstymas – toks pat kaip paskutinio tokio mokėjimo.
+   Kai šį mėnesį banke atsiranda toks mokėjimas, eilutė pažymima sumokėta (kaip ir algos). */
+const RECUR=[
+ {l:'Audi A6 lizingas (FN-22-320026)',p:/320026/,auto:1},
+ {l:'Roland staklių lizingas (FC-241-22148)',p:/FC-241-22148/,auto:1},
+ {l:'Volvo XC60 lizingas (FN-25-671946) – iš Žanetos algos',p:/671946/,auto:1},
+ {l:'Allianz draudimas',p:/allianz/i},
+ {l:'Compensa gyvybės draudimas',p:/compensa/i}];
+function recRows(){const T=(db.bank&&db.bank.tx)||[];if(!T.length)return [];const cm=today().slice(0,7),out=[],r=rnd;
+ const lastBank=T.reduce((m,t)=>t.d>m?t.d:m,'');
+ RECUR.forEach(R=>{const M=T.filter(t=>t.a<0&&R.p.test((t.cp||'')+' '+(t.r||'')));if(!M.length)return;
+  const by={};M.forEach(t=>{const m=t.d.slice(0,7);(by[m]=by[m]||[]).push(t)});
+  const past=Object.keys(by).filter(m=>m<cm).sort().slice(-3);if(!past.length||past[past.length-1]<mAdd(cm,-2))return; /* nebemokama */
+  const sum=m=>r(-by[m].reduce((a,t)=>a+t.a,0));let m0=past[past.length-1],exp=sum(m0);
+  if(past.length>1){const pv=sum(past[past.length-2]);if(exp>pv*1.5)exp=pv} /* vienkartinė didesnė įmoka – imame įprastą */
+  const big=by[m0].slice().sort((a,b)=>a.a-b.a)[0],day=Math.min(+big.d.slice(8),new Date(+cm.slice(0,4),+cm.slice(5),0).getDate()),due=cm+'-'+String(day).padStart(2,'0');
+  const paidNow=r(-(by[cm]||[]).reduce((a,t)=>a+t.a,0)),left=r(exp-paidNow);
+  const al=zanFix(bkAlloc(big)),bt=-big.a||1,sp={};Object.entries(al).forEach(([k,v])=>{const n=BAL_P.find(x=>bkWho(x)==k);if(n)sp[n]=r((sp[n]||0)+v/bt*Math.max(left,0))});
+  const paid=left<=Math.max(1,exp*0.1)?(by[cm]||[]).map(t=>t.d).sort().pop():'';
+  out.push({src:'Nuolatinis mokėjimas'+(R.auto?' (nurašo bankas)':''),due,l:R.l+(paidNow&&!paid?' – liko '+eur(left):''),v:paid?exp:left,sp:paid?{}:sp,paid,rec:1,auto:R.auto?1:0,est:!paid&&due>lastBank})});
+ /* EBITUM paskola: šio ir praėjusių mėnesių nesumokėtos įmokos pagal grafiką; moka eilės dalininkas */
+ try{loanRows().filter(x=>!x.paid&&x.d.slice(0,7)<=cm).forEach(x=>out.push({src:'EBITUM paskolos grafikas ('+(DIV.loan.no||'')+')',due:x.d,l:'EBITUM paskolos įmoka Nr. '+x.n+' – moka '+x.who,v:x.tot,sp:{[x.who]:x.tot},paid:'',rec:1,auto:0}))}catch(e){}
+ return out}
 /* ---- Dividendai ir EBITUM paskola (Žanetos skaičiavimas) ---- */
 let DIV={profit:0,share:{},ded:[],loan:{no:'',sum:0,rot:[],sched:[]}};
 function loanRows(){const L=DIV.loan,P=(db.bank&&db.bank.tx||[]).filter(t=>t.a<-1000&&/ebitum/i.test(t.cp)).sort((a,b)=>a.d<b.d?-1:1);
@@ -219,10 +245,10 @@ function divHtml(){const D=divCalc(),R=loanRows(),S=k=>BAL_P.reduce((a,n)=>a+D[n
  ${R.map(r=>`<tr><td>${r.n}</td><td class="nw">${r.d}</td><td class="r">${eur(r.pr)}</td><td class="r">${eur(r.it)}</td><td class="r"><b>${eur(r.tot)}</b></td><td>${esc(r.who)}</td><td class="nw">${r.paid?'✓ '+r.paid:'<span class="mu">laukia</span>'}</td></tr>`).join('')}</table></div>
  <p class="note">Įmokas paeiliui moka Mečislovas, Matas ir Tadas. Sumokėtos įmokos randamos banko išraše automatiškai. Vitoldas EBITUM įmokų nemoka.</p></details>`}
 function plannedHtml(m){const L=plannedRows().filter(x=>x.due.slice(0,7)>=m||!x.paid);if(!L.length||m<'2026-12')return '';const un=L.filter(x=>!x.paid),T=n=>un.reduce((a,x)=>a+(x.sp[n]||0),0);
- return `<h3 style="margin:20px 0 8px">Būsimi algų ir mokesčių mokėjimai</h3><div class="wrap"><table><tr><th>Mokėjimas</th><th class="r">Suma</th>${BAL_P.map(n=>`<th class="r">${esc(n)}</th>`).join('')}<th>Būsena</th></tr>
+ return `<h3 style="margin:20px 0 8px">Būsimi mokėjimai: algos, mokesčiai, lizingai, draudimai, EBITUM</h3><div class="wrap"><table><tr><th>Mokėjimas</th><th class="r">Suma</th>${BAL_P.map(n=>`<th class="r">${esc(n)}</th>`).join('')}<th>Būsena</th></tr>
  ${L.map(x=>`<tr class="${x.paid?'mu':''}"><td class="w">${esc(x.l)}<br><small class="mu">${esc(x.src)}, iki ${x.due}</small></td><td class="r nw">${eur(x.v)}</td>${BAL_P.map(n=>`<td class="r nw">${x.sp[n]?eur(x.sp[n]):''}</td>`).join('')}<td class="nw">${x.paid?'✓ sumokėta '+x.paid:'<b>laukia</b>'}</td></tr>`).join('')}
  <tr class="tot"><th>Dar nesumokėta</th><th class="r nw">${eur(un.reduce((a,x)=>a+x.v,0))}</th>${BAL_P.map(n=>`<th class="r nw">${eur(T(n))}</th>`).join('')}<th></th></tr></table></div>
- <p class="note">Kai mokėjimas atsiranda banko išraše, jis pažymimas sumokėtu ir patenka į balansą kaip išlaida. „Visų“ (Žanetos) dalis dalinama keturiems.</p>`}
+ <p class="note">Kai mokėjimas atsiranda banko išraše, jis pažymimas sumokėtu ir patenka į balansą kaip išlaida. „Visų“ (Žanetos) dalis dalinama keturiems. Lizingų ir draudimų sumos – pagal praėjusį mėnesį (tiksli suma paaiškės, kai bankas nurašys); EBITUM – pagal paskolos grafiką ir eilę.</p>`}
 /* Išrašytos, dar neapmokėtos sąskaitos pagal dalininkus (pagal tą pačią dalių taisyklę kaip pajamos). Apmokėjus – suma iš čia dingsta ir pereina į pajamas */
 function recCalc(){const o={},r=rnd;BAL_P.forEach(n=>o[n]={bank:0,cash:0,n:0});
  db.invoices.filter(i=>!i.paid).forEach(i=>{const S=invSplit(i),c=isCashInv(i);Object.entries(S).forEach(([k,v])=>{const n=BAL_P.find(x=>bkWho(x)==k);if(!n||!(v>0))return;o[n][c?'cash':'bank']+=v;o[n].n++})});
@@ -247,7 +273,7 @@ function recHtml(r){const R=recCalc(),A=apDue(),un=plannedRows().filter(x=>!x.pa
  const th=(t,h)=>`<th class="r" style="white-space:normal;min-width:110px">${t}${h?`<br><small style="font-weight:400">${h}</small>`:''}</th>`;
  return `<h3 style="margin:20px 0 8px">Galutinis likutis: kiek liks kiekvienam, kai viskas bus sumokėta (šiandien)</h3>
  <p class="note" style="margin:0 0 8px">Skaičiuojama iš kairės į dešinę: <b>kiek dabar turi</b> → atimame, <b>ką dar reikia sumokėti</b> → <b>kiek liks</b> → atimame <b>32 % mokesčiams</b> → <b>kiek galutinai liks sau</b>.</p>
- <div class="wrap"><table><tr><th>Kas</th>${th('① Dabar turi','balansas')}${th('② Reikia sumokėti tiekėjams','neapmokėtos sąskaitos')}${th('③ Reikia sumokėti algas ir mokesčius','Sodra, VMI, algos')}${th('④ Liks sumokėjus','① − ② − ③')}${th('⑤ Reikės sumokėti mokesčių','32 % nuo išimtų grynųjų')}${th('⑥ Galutinai liks sau','④ − ⑤')}<th class="r mu" style="white-space:normal;min-width:120px;border-left:2px solid var(--bd)">Klinikos dar skolingos<br><small style="font-weight:400">kai sumokės, ① padidės</small></th></tr>
+ <div class="wrap"><table><tr><th>Kas</th>${th('① Dabar turi','balansas')}${th('② Reikia sumokėti tiekėjams','neapmokėtos sąskaitos')}${th('③ Reikia sumokėti algas, mokesčius, lizingus','Sodra, VMI, algos, lizingai, draudimai, EBITUM')}${th('④ Liks sumokėjus','① − ② − ③')}${th('⑤ Reikės sumokėti mokesčių','32 % nuo išimtų grynųjų')}${th('⑥ Galutinai liks sau','④ − ⑤')}<th class="r mu" style="white-space:normal;min-width:120px;border-left:2px solid var(--bd)">Klinikos dar skolingos<br><small style="font-weight:400">kai sumokės, ① padidės</small></th></tr>
  ${BAL_P.map(n=>`<tr><td><b>${esc(n)}</b></td><td class="r nw">${eur(r.bal[n])}</td><td class="r nw">${neg(A[n])}</td><td class="r nw">${neg(pl(n))}</td><td class="r nw"><b class="${F(n).left<0?'red':''}">${eur(F(n).left)}</b></td><td class="r nw">${neg(r.pct[n])}</td><td class="r nw"><b class="${F(n).fin<0?'red':''}">${eur(F(n).fin)}</b></td><td class="r nw mu" style="border-left:2px solid var(--bd)">${rc(n)?'+'+eur(rc(n)):'—'}</td></tr>`).join('')}
  <tr class="tot"><th>Iš viso</th><th class="r nw">${eur(S(n=>r.bal[n]))}</th><th class="r nw">${neg(S(n=>A[n]))}</th><th class="r nw">${neg(S(pl))}</th><th class="r nw">${eur(S(n=>F(n).left))}</th><th class="r nw">${neg(S(n=>r.pct[n]))}</th><th class="r nw">${eur(S(n=>F(n).fin))}</th><th class="r nw" style="border-left:2px solid var(--bd)">+${eur(S(rc))}</th></tr></table></div>
  ${A['']?`<p class="note red" style="margin:8px 0 0">Dar ${eur(A[''])} tiekėjų sąskaitų nepaskirstyta dalims, todėl stulpelyje ② jų nėra. Paskirstykite jas skiltyje „Tiekėjų sąskaitos“.</p>`:''}
