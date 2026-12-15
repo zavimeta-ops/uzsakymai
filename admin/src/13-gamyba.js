@@ -20,8 +20,10 @@ function gTechOpts(){return `<option value="">Visi technikai</option>`+parts().m
 var GL={};
 /* raktas – trumpas maišos kodas, kad pavadinimai su kabutėmis nesugadintų onclick */
 function gKey(k,L){let h=0;for(const ch of String(k))h=(h*31+ch.charCodeAt(0))|0;const id='k'+(h>>>0).toString(36);GL[id]=L;return id}
-function gLink(k,L,v){k=gKey(k,L);return `<a href="#" onclick="gOpen=gOpen=='${k}'?'':'${k}';render();return false">${v}</a>`}
-function gCard(k,L,v,l,color,sub){k=gKey(k,L);return `<div class="clk gk ${gOpen==k?'on':''}" style="--kc:${color}" onclick="gOpen=gOpen=='${k}'?'':'${k}';render()"><b style="color:${color}">${v}</b><span>${l}</span>${sub?`<small class="mu">${sub}</small>`:''}</div>`}
+function gLink(k,L,v){k=gKey(k,L);return `<a href="#" onclick="gGo('${k}');return false">${v}</a>`}
+function gCard(k,L,v,l,color,sub){k=gKey(k,L);return `<div class="clk gk ${gOpen==k?'on':''}" style="--kc:${color}" onclick="gGo('${k}')"><b style="color:${color}">${v}</b><span>${l}</span>${sub?`<small class="mu">${sub}</small>`:''}</div>`}
+/* atidaro / uždaro sąrašą ir nuslenka prie jo */
+function gGo(k){gOpen=gOpen==k?'':k;render();if(gOpen)setTimeout(()=>{const l=document.querySelector('.olist');if(l)l.scrollIntoView({behavior:'smooth',block:'start'})},0)}
 function gList(){if(!gOpen||!GL[gOpen])return '';return ordList(GL[gOpen],esc(GL[gOpen].title||'Užsakymai'),"gOpen=''")}
 function gBar(v,mx,color){return `<i class="gbar" style="width:${mx?Math.max(2,v/mx*100):0}%;background:${color}"></i>`}
 
@@ -32,7 +34,7 @@ function gNow(){const td=today(),W=db.orders.filter(o=>!o.invoiceId&&!done(o.sta
  const wk=dstr(new Date(Date.now()+7*864e5)),soon=T(lab.filter(o=>o.due&&o.due<=wk),'Atiduoti per 7 dienas');
  const lastD=o=>{const h=(o.hist||[]).slice(-1)[0];return h?h.d:o.date},stuck=T(cl.filter(o=>gDays(lastD(o),td)>14),'Pas kliniką ilgiau nei 14 d.');
  const old=T(W.filter(o=>gDays(o.date,td)>30),'Gamyboje ilgiau nei 30 d.');
- let h=`<div class="cards">${gCard('n-lab',lab,lab.length,'Gaminama laboratorijoje','var(--c-bank)',eur(S(lab)))}${gCard('n-cl',cl,cl.length,'Pas kliniką, laukiama grįžtant','var(--c-info)',eur(S(cl)))}${gCard('n-late',lt,lt.length,'Vėluoja',lt.length?'var(--c-late)':'var(--mu)','terminas praėjo')}${gCard('n-soon',soon,soon.length,'Atiduoti per 7 dienas','var(--c-pay)',eur(S(soon)))}${gCard('n-stuck',stuck,stuck.length,'Pas kliniką > 14 d.',stuck.length?'var(--c-pay)':'var(--mu)','galbūt pamiršta')}${gCard('n-old',old,old.length,'Gamyboje > 30 d.',old.length?'var(--c-late)':'var(--mu)','nuo gavimo')}</div>${gList()}`;
+ let h=`<div class="cards">${gCard('n-lab',lab,lab.length,'Gaminama laboratorijoje','var(--c-bank)',eur(S(lab)))}${gCard('n-cl',cl,cl.length,'Pas kliniką, laukiama grįžtant','var(--c-info)',eur(S(cl)))}${gCard('n-late',lt,lt.length,'Vėluoja',lt.length?'var(--c-late)':'var(--mu)','terminas praėjo')}${gCard('n-soon',soon,soon.length,'Atiduoti per 7 dienas','var(--c-pay)',eur(S(soon)))}${gCard('n-stuck',stuck,stuck.length,'Pas kliniką > 14 d.',stuck.length?'var(--c-pay)':'var(--mu)','galbūt pamiršta')}${gCard('n-old',old,old.length,'Gamyboje > 30 d.',old.length?'var(--c-late)':'var(--mu)','nuo gavimo')}</div><!--GLIST-->`;
  /* Kur stovi darbai: etapai laboratorijoje ir paskutinis atiduotas etapas pas kliniką */
  const rows=[];STAGES.forEach(s=>{const L=T(lab.filter(o=>o.stage==s),'Laboratorijoje: '+s);if(L.length)rows.push({l:'🔧 '+s,sub:'gaminama laboratorijoje',L,k:'s-l-'+s})});
  const noS=T(lab.filter(o=>!STAGES.includes(o.stage)),'Laboratorijoje: kitas etapas');if(noS.length)rows.push({l:'🔧 Kitas / nenustatytas etapas',sub:'gaminama laboratorijoje',L:noS,k:'s-l-x'});
@@ -69,7 +71,7 @@ function gDone(){const P=gPeriod(),inP=o=>{const m=(o.doneAt||'').slice(0,7);ret
  <div class="cards">${gCard('d-all',D,D.length,'Užbaigta užsakymų','var(--c-in)',esc(P.l))}${gCard('d-sum',D,eur(S(D)),'Pagaminta už','var(--c-in)',D.length?'vid. užsakymas '+eur(S(D)/D.length):'')}
  <div class="gk" style="--kc:var(--c-info)"><b style="color:var(--c-info)">${dur==null?'—':dur+' d.'}</b><span>Vid. gamybos trukmė</span><small class="mu">nuo gavimo iki atidavimo${D.filter(real).length<D.length?' · iš '+D.filter(real).length+' užs.':''}</small></div>
  ${gCard('d-cor',cor,cor.length,'Su korekcija',cor.length?'var(--c-pay)':'var(--mu)',D.length?Math.round(cor.length/D.length*100)+' % užsakymų':'')}
- <div class="gk" style="--kc:var(--c-lim)"><b style="color:var(--c-lim)">${ontime==null?'—':ontime+' %'}</b><span>Etapai atiduoti laiku</span><small class="mu">${ontime==null?'skaičiuojama nuo 2026-12-16':'pagal etapo terminą'}</small></div></div>${gList()}`;
+ <div class="gk" style="--kc:var(--c-lim)"><b style="color:var(--c-lim)">${ontime==null?'—':ontime+' %'}</b><span>Etapai atiduoti laiku</span><small class="mu">${ontime==null?'skaičiuojama nuo 2026-12-16':'pagal etapo terminą'}</small></div></div><!--GLIST-->`;
  if(!D.length)return h+'<div class="wrap"><div class="empty">Per šį laikotarpį užbaigtų užsakymų nėra (pagal filtrus).</div></div>';
  /* Darbų rūšys */
  const R={};D.forEach(o=>gItems(o).forEach(i=>{const g=R[i.g]=R[i.g]||{q:0,v:0,n:{},O:new Set()};g.q+=i.q;g.v+=i.v;g.O.add(o);const x=g.n[i.n]=g.n[i.n]||{q:0,v:0,O:new Set()};x.q+=i.q;x.v+=i.v;x.O.add(o)}));
@@ -106,5 +108,6 @@ function gDone(){const P=gPeriod(),inP=o=>{const m=(o.doneAt||'').slice(0,7);ret
 function vRep(){GL={};const secs=[['now','🔧 Dabar gamyboje'],['done','✅ Pagaminta'],['pay','👩‍🔧 Atlyginimai'],['bill','🧾 Išrašymas klinikoms']];
  const cls=db.clients.filter(c=>db.orders.some(o=>o.clientId==c.id)).sort((a,b)=>clShort(a.name).localeCompare(clShort(b.name),'lt'));
  const filt=gsec=='now'||gsec=='done'?`<div class="bar"><select onchange="gT=this.value;gOpen='';render()">${gTechOpts()}</select><select onchange="gC=this.value;gOpen='';render()"><option value="">Visos klinikos</option>${cls.map(c=>`<option value="${c.id}" ${gC==c.id?'selected':''}>${esc(clShort(c.name))}</option>`).join('')}</select>${gT||gC?`<button class="g" onclick="gT='';gC='';gOpen='';render()">Išvalyti filtrus</button>`:''}</div>`:'';
- const body=gsec=='now'?gNow():gsec=='done'?gDone():gsec=='pay'?payHtml():vRep0();
+ /* sąrašas įterpiamas po kortelėmis, kai jau žinomi visi paspaudžiami raktai (ir lentelių eilučių) */
+ let body=gsec=='now'?gNow():gsec=='done'?gDone():gsec=='pay'?payHtml():vRep0();body=body.replace('<!--GLIST-->',gList());
  return `<div class="mmseg" style="margin-bottom:12px">${secs.map(([k,l])=>`<button class="${gsec==k?'on':''}" onclick="gsec='${k}';gOpen='';render()">${l}</button>`).join('')}</div>${filt}${body}`}
