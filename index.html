@@ -76,6 +76,10 @@ table.rt th,table.rt td{border:1px solid var(--bd);padding:6px 8px}table.rt{bord
 @page{margin:0}@media print{#inv{-webkit-box-decoration-break:clone;box-decoration-break:clone}#inv table.rt th,#inv table.rt td{border:1px solid #000}#inv table.rt{border-collapse:collapse}#inv tr.grp td{background:#eee}body{background:#fff;color:#000}header,main,dialog{display:none!important}#inv{display:block;padding:14mm 14mm;font:13px/1.5 Arial,sans-serif}#inv table{width:100%;margin:12px 0}#inv th,#inv td{border-bottom:1px solid #999;color:#000}}
 @media(max-width:640px){.it>button{height:36px}.it .ls{padding-bottom:0}}
 /* iPhone: 16px laukeliuose, kad naršyklė nepriartintų ekrano (dėl to šokinėdavo sąrašai) */
+.selb{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:3px;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;font-size:15px;font-weight:400;min-height:40px}.selb::after{content:'▾';color:var(--mu)}.selb:disabled{opacity:.5}
+.selsheet{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center}.selbg{position:absolute;inset:0;background:#0006}
+.selp{position:relative;background:var(--card);color:var(--tx);width:min(520px,100%);max-height:70vh;overflow:auto;border-radius:14px 14px 0 0;padding:6px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #0004}
+.selh{position:sticky;top:-6px;z-index:1;background:var(--card);padding:12px 16px 10px;font-size:13px;color:var(--mu);font-weight:600;border-bottom:1px solid var(--bd)}.selo{display:block;width:100%;text-align:left;background:none;color:var(--tx);border:0;border-top:1px solid var(--bd);border-radius:0;padding:14px 16px;font-size:16px;font-weight:400}.selo.on{font-weight:700;color:var(--ac)}.selo.on::before{content:'✓ '}
 @media(max-width:640px){input,select,textarea{font-size:16px!important}.aci{padding:11px 12px}}.stit{display:flex;flex-direction:column;gap:4px;margin:10px 0 4px}.stit .ck{display:flex;gap:8px;align-items:center;font-weight:400;margin:0}.stit .ck input{width:auto;margin:0}.ev .sti{display:block;color:var(--mu);white-space:normal;overflow:visible}tr.newo td{background:#fff3b0!important;color:#000}tr.newo{scroll-margin-top:90px}tr.newo td:first-child{box-shadow:inset 4px 0 0 #e0a100}.cards .lc{flex:1;min-width:210px;cursor:pointer}.cards .lc:hover{border-color:var(--ac)}.cards .lc.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}.cards .lc span{display:block;font-size:13px}.cards .lc b{font-size:26px;margin:2px 0}.cards .lc small{display:block;color:var(--mu);font-size:13px}.cards .lc i{display:block;font-style:normal;color:var(--ac);font-size:12px;font-weight:600;margin-top:6px}
 .lbar{position:relative;height:14px;background:var(--bg);border:1px solid var(--bd);border-radius:7px;overflow:hidden}.lbar div{position:absolute;top:0;bottom:0;left:0}.lleg{display:flex;gap:14px;font-size:12px;color:var(--mu);margin:4px 0 0}.lleg .sp{flex:1}.lleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .lpan{margin-top:14px;border-top:1px solid var(--bd);padding-top:4px}.lpan h4{margin:10px 0 4px}table.led td{white-space:normal}table.led .lsg{width:28px;text-align:center;font-weight:700;color:var(--mu)}table.led tr.ltot td{border-top:2px solid var(--tx);background:var(--bg)}table.led tr.mu td{color:var(--mu)}
@@ -542,6 +546,24 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
  t.value=!v?'':r?`${r[1]}-${r[2].padStart(2,'0')}-${r[3].padStart(2,'0')}`:''},true);
 document.addEventListener('keydown',e=>{if(e.key=='Escape')dpClose()});
 new MutationObserver(dpWire).observe(document.body,{childList:true,subtree:true});
+/* ---- Pasirinkimo sąrašai be iPhone sistemos meniu ----
+   iPhone (Safari, programėlė pradžios ekrane) sistemos išskleidžiamasis sąrašas kartais „užstringa“ – paspaudus nieko nevyksta, kol telefonas neperkraunamas
+   (WebKit klaida 238318). Todėl kiekvienas <select> rodomas kaip mygtukas, o pasirinkimai – programėlės lange. Tikrasis <select> lieka paslėptas:
+   programa iš jo skaito reikšmę, o pasirinkus išsiunčiamas įprastas „change“ įvykis. */
+function selTxt(s){const o=s.options[s.selectedIndex];return o?o.text:''}
+function selWire(){document.querySelectorAll('select:not([data-sw])').forEach(s=>{s.dataset.sw='1';s.style.display='none';
+  const b=document.createElement('button');b.type='button';b.className='selb';b.textContent=selTxt(s)||'Pasirinkite…';s.after(b);
+  b.onclick=e=>{e.preventDefault();selOpen(s,b)};s.addEventListener('change',()=>{b.textContent=selTxt(s)||'Pasirinkite…'})});
+ document.querySelectorAll('select[data-sw]').forEach(s=>{const b=s.nextElementSibling;if(b&&b.classList.contains('selb')){const t=selTxt(s)||'Pasirinkite…';if(b.textContent!=t)b.textContent=t;b.disabled=s.disabled}})}
+function selClose(){const x=document.querySelector('.selsheet');if(x)x.remove()}
+function selOpen(s,b){selClose();if(s.disabled)return;const host=s.closest('dialog[open]')||document.body,lab=(s.closest('label')&&s.closest('label').firstChild&&s.closest('label').firstChild.nodeType==3)?s.closest('label').firstChild.textContent.trim():'';
+ const w=document.createElement('div');w.className='selsheet';
+ w.innerHTML=`<div class="selbg"></div><div class="selp" role="listbox">${lab?`<div class="selh">${esc(lab)}</div>`:''}${[...s.options].map((o,i)=>`<button type="button" class="selo ${i==s.selectedIndex?'on':''}" data-i="${i}" ${o.disabled?'disabled':''}>${esc(o.text)}</button>`).join('')}</div>`;
+ w.querySelector('.selbg').onclick=selClose;
+ w.querySelectorAll('.selo').forEach(x=>x.onclick=()=>{const i=+x.dataset.i;selClose();if(i!=s.selectedIndex){s.selectedIndex=i;b.textContent=selTxt(s);s.dispatchEvent(new Event('change',{bubbles:true}))}});
+ host.appendChild(w);const on=w.querySelector('.selo.on');if(on)on.scrollIntoView({block:'center'})}
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&document.querySelector('.selsheet')){e.stopPropagation();selClose()}},true);
+new MutationObserver(selWire).observe(document.body,{childList:true,subtree:true});
 
 /* ---- Šios programėlės dalys ---- */
 var CL={user:null,me:null,R:{},synced:{},loaded:{},unsub:[],unsubU:[],pend:0,err:'',later:false,sums:{},cat:null,on:false};
@@ -794,7 +816,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-15d';
+const APPV='2026-12-15e';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
