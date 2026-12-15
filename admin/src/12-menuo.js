@@ -10,7 +10,7 @@ function mmWho(team,n){const L=(team&&team.length?team.map(x=>x.n):[n]).map(mmGe
 var mmP='Matas',mmM='',mmOpen={},mmWin=6;
 /* Šiam mėnesiui prognozuojamos ne visos išlaidų rūšys: algos, mokesčiai, lizingai, EBITUM ir draudimai jau žinomi tiksliai (žiniaraštis, grafikai) */
 /* Reguliarios išlaidos, kurios kartojasi kas mėnesį – tik jos prognozuojamos pagal vidurkį (vienkartinės: remontai, baldai, „Kita“ – ne) */
-var MM_REG=['Nuoma ir komunaliniai','Kuras','Maitinimas','Telia','Medžiagos','Valymas','Atliekų tvarkymas','Programos','Banko mokesčiai','Ūkio prekės'];
+var MM_REG=['Nuoma ir komunaliniai','Kuras','Maitinimas','Telia','Medžiagos','Atliekų tvarkymas','Programos','Banko mokesčiai','Ūkio prekės'];
 var MM_FUT=MM_REG.concat(['Darbuotojų algos','Žanetos alga','Mokesčiai (VMI)','Sodra ir PSD','Draudimas']);
 var MM_KNOWN=['Darbuotojų algos','Žanetos alga','Mokesčiai (VMI)','Sodra ir PSD','Pelno mokestis','Paskola Ebitum','Lizingas: Audi A6','Lizingas: Volvo XC60','Lizingas: staklės Roland','Draudimas'];
 function mmEnd(m){return m+'-'+String(new Date(+m.slice(0,4),+m.slice(5),0).getDate()).padStart(2,'0')}

@@ -1986,7 +1986,7 @@ const BK_DEF=[
  {dir:'out',f:'cp',p:'Techdentika|MP Dental|Medavita|Megagen|Implantpro|Vilniaus medicinos|Valumina',cat:'Medžiagos',kind:'exp',sp:'man'},
  {dir:'out',f:'cp',p:'Maistas dabar',cat:'Maitinimas',kind:'exp',sp:'man'},
  {dir:'out',f:'cp',p:'Telia',cat:'Telia',kind:'exp',sp:'tel'},
- {dir:'out',f:'cp',p:'Monkuvien',cat:'Valymas',kind:'exp',sp:'by5'},
+ {dir:'out',f:'cp',p:'Monkuvien',cat:'Išmokos dalininkams',kind:'pay',sp:'who',who:'Matas'}, /* Mato asmeninė valytoja (2026-12-15) – ne įmonės išlaida */
  {dir:'out',f:'cp',p:'Allianz',cat:'Draudimas',kind:'exp',sp:'who',who:'Vitoldas'},
  {dir:'out',f:'cp',p:'Compensa',cat:'Draudimas',kind:'exp',sp:'who',who:'Matas'},
  {dir:'out',f:'cp',p:'Aon|ERGO',cat:'Draudimas',kind:'exp',sp:'man'},
@@ -2003,7 +2003,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-15j';
+const ADMV='2026-12-15k';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2973,7 +2973,7 @@ function mmWho(team,n){const L=(team&&team.length?team.map(x=>x.n):[n]).map(mmGe
 var mmP='Matas',mmM='',mmOpen={},mmWin=6;
 /* Šiam mėnesiui prognozuojamos ne visos išlaidų rūšys: algos, mokesčiai, lizingai, EBITUM ir draudimai jau žinomi tiksliai (žiniaraštis, grafikai) */
 /* Reguliarios išlaidos, kurios kartojasi kas mėnesį – tik jos prognozuojamos pagal vidurkį (vienkartinės: remontai, baldai, „Kita“ – ne) */
-var MM_REG=['Nuoma ir komunaliniai','Kuras','Maitinimas','Telia','Medžiagos','Valymas','Atliekų tvarkymas','Programos','Banko mokesčiai','Ūkio prekės'];
+var MM_REG=['Nuoma ir komunaliniai','Kuras','Maitinimas','Telia','Medžiagos','Atliekų tvarkymas','Programos','Banko mokesčiai','Ūkio prekės'];
 var MM_FUT=MM_REG.concat(['Darbuotojų algos','Žanetos alga','Mokesčiai (VMI)','Sodra ir PSD','Draudimas']);
 var MM_KNOWN=['Darbuotojų algos','Žanetos alga','Mokesčiai (VMI)','Sodra ir PSD','Pelno mokestis','Paskola Ebitum','Lizingas: Audi A6','Lizingas: Volvo XC60','Lizingas: staklės Roland','Draudimas'];
 function mmEnd(m){return m+'-'+String(new Date(+m.slice(0,4),+m.slice(5),0).getDate()).padStart(2,'0')}
