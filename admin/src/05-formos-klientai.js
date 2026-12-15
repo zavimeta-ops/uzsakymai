@@ -168,7 +168,7 @@ function printPay(){const t=db.techs.find(x=>x.id==pt);if(!t)return;const R=payR
  const ti=document.title;document.title=t.name+' plokšteles '+pm;const back=()=>{document.title=ti;window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);window.print()}
 
 /* ---- Mėnesio ataskaitos (atlikti darbai, nesvarbu ar jau išrašyta / apmokėta) ---- */
-function vRep(){return wipHtml()+payHtml()+vRep0()}
+/* vRep – 13-gamyba.js */
 function vRep0(){
  const L=monthList(rm),by={};
  L.forEach(o=>{const b=by[o.clientId]||(by[o.clientId]={n:0,s:0,u:0});b.n++;b.s+=total(o);if(!paid(o))b.u+=total(o)});

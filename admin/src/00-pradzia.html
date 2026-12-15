@@ -169,6 +169,18 @@ main td small.mu{font-size:12px}
 td.act{white-space:nowrap;min-width:0}td.act button{margin:1px 0;padding:4px 9px;font-size:13px}
 main .wrap>table td button{padding:4px 9px;font-size:13px}
 @media (max-width:1500px){main th,main td{padding:6px 8px}}
+
+/* ===== Gamybos ataskaita ===== */
+.cards .gk,.cards div.gk{border-top:4px solid var(--kc,var(--bd))}.cards .gk b{font-size:22px}.cards .gk small{display:block;margin-top:2px;font-size:12px}
+.gbar{display:block;height:12px;border-radius:4px;min-width:0}
+tr.gsub td{font-size:13px;background:transparent}tr.grp td{background:color-mix(in srgb,var(--c-in) 6%,var(--card))}
+table.gload td,table.gload th{padding:5px 6px;text-align:center}table.gload td:first-child,table.gload th:first-child{text-align:left}
+main .wrap>table.gload td.we,table.gload th.we{color:var(--mu);background:color-mix(in srgb,var(--bg) 60%,transparent)}main .wrap>table.gload td.mid{background:color-mix(in srgb,var(--c-pay) 14%,var(--card));font-weight:600}main .wrap>table.gload td.hot{background:color-mix(in srgb,var(--c-late) 22%,var(--card));font-weight:700}
+.gtrend{position:relative;display:flex;gap:6px;align-items:flex-end;height:180px;padding:8px 12px 0;background:var(--card);border:1px solid var(--bd);border-radius:10px}
+.gtrend>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.gtrend>div i{display:block;width:70%;max-width:46px;background:var(--c-in);border-radius:4px 4px 0 0;min-height:1px}
+.gtrend>div b{font-size:11px;color:var(--mu);margin-bottom:2px;white-space:nowrap}.gtrend>div span{font-size:11px;color:var(--mu);padding:4px 0}
+.gtrend em{position:absolute;left:8px;right:8px;border-top:2px dashed var(--c-lim);pointer-events:none}
 </style></head><body>
 <header><h1 class="lgh"><img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt=""></h1><nav id="tabs" aria-label="Skyriai"></nav>
 <div class="hr"><input id="gsr" class="adm" type="search" placeholder="Ieškoti: pacientas, LAB nr., tiekėjas, suma" aria-label="Paieška" onkeydown="if(event.key=='Enter')gSearch(this.value)" onsearch="gSearch(this.value)"><button class="g" id="cloudb" onclick="cloudDlg()">☁ …</button>

@@ -55,7 +55,7 @@ const readSti=()=>[...document.querySelectorAll('#dlg [data-sti]')].filter(e=>e.
 /* Etapas atliktas: atidavimo etape pažymimi atiduoti darbai; jei liko negamintų, darbas laukia grįžtant iš klinikos */
 function finishStage(o,d){const st=o.stage,fin=st==STG.DEL;let left=[];
  if(fin){stageItems(o).forEach(x=>{x.i.out=d});left=actItems(o).filter(x=>catOf(x.i.name)!='tray');if(!left.length||!actAll(o).some(x=>catOf(x.i.name)=='plate'))actAll(o).filter(x=>catOf(x.i.name)=='tray').forEach(x=>{x.i.out=d});if(!left.length)o.items.forEach(i=>{if(!i.base&&!i.out&&String(i.name).trim())i.out=d})}
- o.hist=o.hist||[];o.hist.push({s:st,d});o.stage='';o.stSel=null;delete o.appt;o.dueTime='';o.due='';
+ o.hist=o.hist||[];o.hist.push({s:st,d,...(o.due?{due:o.due}:{})});o.stage='';o.stSel=null;delete o.appt;o.dueTime='';o.due='';
  if(fin&&!left.length){applySt(o,'Baigta');o.doneAt=d}else applySt(o,'Pas kliniką');return left}
 const labSt=s=>s=='Gauta'||s=='Gamyboje';
 function stageOptions(o,cur){
