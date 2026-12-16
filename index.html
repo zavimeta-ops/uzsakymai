@@ -77,6 +77,8 @@ table.rt th,table.rt td{border:1px solid var(--bd);padding:6px 8px}table.rt{bord
 @media(max-width:640px){.it>button{height:36px}.it .ls{padding-bottom:0}}
 /* iPhone: 16px laukeliuose, kad naršyklė nepriartintų ekrano (dėl to šokinėdavo sąrašai) */
 .selb{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:3px;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;font-size:15px;font-weight:400;min-height:40px}.selb::after{content:'▾';color:var(--mu)}.selb:disabled{opacity:.5}
+.it .n{cursor:pointer;padding-right:30px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 11px center}
+.wks{position:sticky;top:-6px;z-index:1;background:var(--card);padding:10px 12px;border-bottom:1px solid var(--bd)}.wks input{width:100%;font-size:16px}.selo small{display:block;color:var(--mu);font-size:13px;margin-top:2px}.selo.nw{color:var(--ac);font-weight:600}
 .selsheet{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center}.selbg{position:absolute;inset:0;background:#0006}
 .selp{position:relative;background:var(--card);color:var(--tx);width:min(520px,100%);max-height:70vh;overflow:auto;border-radius:14px 14px 0 0;padding:6px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #0004}
 .selh{position:sticky;top:-6px;z-index:1;background:var(--card);padding:12px 16px 10px;font-size:13px;color:var(--mu);font-weight:600;border-bottom:1px solid var(--bd)}.selo{display:block;width:100%;text-align:left;background:none;color:var(--tx);border:0;border-top:1px solid var(--bd);border-radius:0;padding:14px 16px;font-size:16px;font-weight:400}.selo.on{font-weight:700;color:var(--ac)}.selo.on::before{content:'✓ '}
@@ -392,9 +394,9 @@ function editOrder(id){
   <label>Statusas<select id="f_s">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></label>
   ${done(o.status)?`<label>Atlikimo data<input id="f_dn" type="date" value="${o.doneAt||''}"></label>`:''}</div>
   <p style="margin:10px 0 6px;color:var(--mu);font-size:13px">Darbai: spauskite paslaugą, kad ji būtų pridėta (dar kartą spaudus kiekis padidėja)</p>${pickerHtml()}
-  <datalist id="pl">${db.prices.map(p=>`<option value="${esc(p.name)}">${pLabel(p)}</option>`).join('')}</datalist>
+  
   <div class="ith"><span>Darbas (rašykite pirmas raides arba pasirinkite iš sąrašo)</span><span>Kiekis</span><span>Kaina už vnt.</span><span class="r">Suma</span><span></span></div>
-  ${o.items.map((it,i)=>`<div class="it" ${it.base?'data-base="1"':''} ${it.out?`data-out="${esc(it.out)}"`:''}><div class="nc"><input class="n" list="pl" autocomplete="off" placeholder="Darbo pavadinimas" value="${esc(it.name)}">${it.out?`<span class="jaw"><button type="button" class="chip on" onclick="togOut(${i})" title="Spauskite, jei šis darbas dar neatiduotas">✓ Atiduota ${esc(it.out)}</button></span>`:''}${!it.base&&jawable(it.name)?`<span class="jaw" title="Žandikaulis">${JAWS.map(j=>`<button type="button" class="chip ${jawOf(it.name)==j?'on':''}" onclick="setJaw(${i},'${j}')">${j}</button>`).join('')}</span>`:''}${!it.base&&implantable(it.name)?`<span class="jaw"><button type="button" class="chip ${isImp(it.name)?'on':''}" onclick="setImp(${i})" title="Vainikėlio kaina nesikeičia, pridedama pasirinktos implantų sistemos Ti bazė">Ant implanto</button></span>`:''}</div><label><small>Kiekis</small><span class="qs"><button type="button" class="g" onclick="qStep(${i},-1)" aria-label="Mažiau">−</button><input class="q" type="number" inputmode="numeric" min="1" step="1" value="${it.qty}" onfocus="const e=this;setTimeout(()=>e.select(),0)"><button type="button" class="g" onclick="qStep(${i},1)" aria-label="Daugiau">+</button></span></label><label><small>Kaina, €</small><input class="p" type="number" inputmode="decimal" step="0.01" value="${it.price}"></label><span class="ls">${eur(it.qty*it.price)}</span><button class="g" onclick="rmItem(${i})">×</button></div>`).join('')}
+  ${o.items.map((it,i)=>`<div class="it" ${it.base?'data-base="1"':''} ${it.out?`data-out="${esc(it.out)}"`:''}><div class="nc"><input class="n" readonly autocomplete="off" placeholder="Pasirinkite darbą…" value="${esc(it.name)}" onclick="wkOpen(this)">${it.out?`<span class="jaw"><button type="button" class="chip on" onclick="togOut(${i})" title="Spauskite, jei šis darbas dar neatiduotas">✓ Atiduota ${esc(it.out)}</button></span>`:''}${!it.base&&jawable(it.name)?`<span class="jaw" title="Žandikaulis">${JAWS.map(j=>`<button type="button" class="chip ${jawOf(it.name)==j?'on':''}" onclick="setJaw(${i},'${j}')">${j}</button>`).join('')}</span>`:''}${!it.base&&implantable(it.name)?`<span class="jaw"><button type="button" class="chip ${isImp(it.name)?'on':''}" onclick="setImp(${i})" title="Vainikėlio kaina nesikeičia, pridedama pasirinktos implantų sistemos Ti bazė">Ant implanto</button></span>`:''}</div><label><small>Kiekis</small><span class="qs"><button type="button" class="g" onclick="qStep(${i},-1)" aria-label="Mažiau">−</button><input class="q" type="number" inputmode="numeric" min="1" step="1" value="${it.qty}" onfocus="const e=this;setTimeout(()=>e.select(),0)"><button type="button" class="g" onclick="qStep(${i},1)" aria-label="Daugiau">+</button></span></label><label><small>Kaina, €</small><input class="p" type="number" inputmode="decimal" step="0.01" value="${it.price}"></label><span class="ls">${eur(it.qty*it.price)}</span><button class="g" onclick="rmItem(${i})">×</button></div>`).join('')}
   <button class="g" onclick="addItem()">Pridėti darbą</button>
   <div id="impbox">${impBox()}</div>
   <div id="stgbox" style="margin-top:12px">${stgBox()}</div>
@@ -425,7 +427,7 @@ function editOrder(id){
  window.setJaw=(idx,j)=>{sync();const it=o.items[idx];if(!it)return;const prev=jawOf(it.name);it.name=it.name.replace(JAW_RE,'').trim()+', '+j;if(j=='VŽ + AŽ')it.qty=2;else if(prev=='VŽ + AŽ')it.qty=1;fixBase();const st=d.scrollTop;draw();d.scrollTop=st};
  window.setImp=idx=>{sync();const it=o.items[idx];if(!it)return;it.name=isImp(it.name)?it.name.replace(IMP_RE,''):it.name.trim()+' ant implanto';fixBase();const st=d.scrollTop;draw();d.scrollTop=st};
  window.qStep=(i,k)=>{sync();const it=o.items[i];if(!it)return;it.qty=Math.max(1,(+it.qty||1)+k);if(it.base)it.man=1;fixBase();const st=d.scrollTop;draw();d.scrollTop=st};
- window.addItem=()=>{sync();o.items.push({name:'',qty:1,price:0});draw()};
+ window.addItem=()=>{sync();o.items.push({name:'',qty:1,price:0});draw();const ns=d.querySelectorAll('.n');if(ns.length)wkOpen(ns[ns.length-1])};
  window.togOut=i=>{sync();const it=o.items[i];if(it)delete it.out;o.stSel=null;const st=d.scrollTop;draw();d.scrollTop=st};
  window.rmItem=i=>{sync();o.stSel=null;const r=o.items.splice(i,1)[0];if(r&&r.base)o.implantId='';else fixBase();draw()};
  d.onclose=null;draw();d.showModal();
@@ -555,6 +557,21 @@ function selWire(){document.querySelectorAll('select:not([data-sw])').forEach(s=
   const b=document.createElement('button');b.type='button';b.className='selb';b.textContent=selTxt(s)||'Pasirinkite…';s.after(b);
   b.onclick=e=>{e.preventDefault();selOpen(s,b)};s.addEventListener('change',()=>{b.textContent=selTxt(s)||'Pasirinkite…'})});
  document.querySelectorAll('select[data-sw]').forEach(s=>{const b=s.nextElementSibling;if(b&&b.classList.contains('selb')){const t=selTxt(s)||'Pasirinkite…';if(b.textContent!=t)b.textContent=t;b.disabled=s.disabled}})}
+const wkNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function wkOpen(inp){selClose();const host=inp.closest('dialog[open]')||document.body,cur=inp.value.trim(),base=cur.replace(JAW_RE,'').replace(IMP_RE,'');
+ const w=document.createElement('div');w.className='selsheet';
+ w.innerHTML=`<div class="selbg"></div><div class="selp" role="listbox"><div class="wks"><input type="search" placeholder="Ieškoti arba įrašyti naują darbą" autocomplete="off" enterkeyhint="done"></div><div class="wkl"></div></div>`;
+ const q=w.querySelector('input'),L=w.querySelector('.wkl');
+ const pick=v=>{selClose();v=v.trim();if(v==base)return;if(v&&v!=inp.value){inp.value=v;inp.dispatchEvent(new Event('change',{bubbles:true}))}};
+ const draw=()=>{const t=q.value.trim(),W=wkNorm(t).split(/\s+/).filter(Boolean);
+  const P=db.prices.filter(p=>{const n=wkNorm(p.name);return W.every(x=>n.includes(x))});
+  L.innerHTML=(t&&!db.prices.some(p=>wkNorm(p.name)==wkNorm(t))?`<button type="button" class="selo nw" data-v="${esc(t)}">+ Naujas darbas: „${esc(t)}“</button>`:'')+
+   P.map(p=>`<button type="button" class="selo ${p.name==base?'on':''}" data-v="${esc(p.name)}">${esc(p.name)}<small>${pLabel(p)}</small></button>`).join('')+
+   (!P.length&&!t?'<div class="selh">Kainyne darbų nėra</div>':'');
+  L.querySelectorAll('.selo').forEach(x=>x.onclick=()=>pick(x.dataset.v))};
+ q.oninput=draw;q.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();const f=L.querySelector('.selo');if(f)pick(f.dataset.v)}};
+ w.querySelector('.selbg').onclick=selClose;draw();host.appendChild(w);
+ const on=L.querySelector('.selo.on');if(on)on.scrollIntoView({block:'center'});else if(!cur)setTimeout(()=>q.focus(),50)}
 function selClose(){const x=document.querySelector('.selsheet');if(x)x.remove()}
 function selOpen(s,b){selClose();if(s.disabled)return;const host=s.closest('dialog[open]')||document.body,lab=(s.closest('label')&&s.closest('label').firstChild&&s.closest('label').firstChild.nodeType==3)?s.closest('label').firstChild.textContent.trim():'';
  const w=document.createElement('div');w.className='selsheet';
@@ -816,7 +833,7 @@ function vMineAll(){const T=tList();
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-15f';
+const APPV='2026-12-16a';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>
