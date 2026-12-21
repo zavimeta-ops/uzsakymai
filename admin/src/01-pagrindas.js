@@ -68,9 +68,11 @@ function migrate(){const RN={'CO nustatymas':'CO','CO2 nustatymas':'CO2','CO2 ko
  if(mt)db.techs.forEach(t=>{if(isE(t)&&!t.masterId)t.masterId=mt.id})}db.iseq=db.iseq||1;[['Cirkonio daugiasluoksnis vainikėlis','Pilno kontūro cirkonio vainikėlis'],['Cirkonio daugiasluoksnis vainikėlis ant implanto','Pilno kontūro cirkonio vainikėlis ant implanto'],['Cirkonio – keramikos vainikėlis','Cirkonio–keramikos vainikėlis'],['Cirkonio – keramikos vainikėlis ant implanto','Cirkonio–keramikos vainikėlis ant implanto']].forEach(([a,b])=>{const x=db.prices.find(p=>p.name==a);if(x&&!db.prices.some(p=>p.name==b))x.name=b});{const a=db.prices.find(p=>p.name=='Išimamas protezas be individualaus šaukšto');if(a&&!db.prices.some(p=>p.name=='Plokštelinis protezas'))a.name='Plokštelinis protezas'}db.lab=db.lab||{name:'',info:''};db.fin=db.fin||{};db.fin.extra=db.fin.extra||{};db.fin.conf=db.fin.conf||{};db.fin.add=db.fin.add||{};db.fin.plan=db.fin.plan||{};db.fin.wip=db.fin.wip||{};
  db.clients.forEach(c=>{if(!c.letter)c.letter=freeLetter(c.name,c.id)});
  db.orders.forEach(o=>{if(!o.hist)o.hist=[];if(o.stage==null)o.stage='';o.stage=RN[o.stage]||o.stage;o.hist.forEach(h=>h.s=RN[h.s]||h.s);if(!o.num)o.num='U-'+String(o.no||0).padStart(4,'0');if(o.status=='Pasimatuojama')o.status='Pas kliniką';if(done(o.status)&&!o.doneAt)o.doneAt=o.date||today()});
- seedVit();seedPay3();seedExt();
+ seedVit();seedPay3();seedExt();seedBrs();
 }
 /* VšĮ turi savo užsakymų numerius KUR/26-… (vieną kartą; vėliau keičiama skiltyje „Klientai“) */
+/* VšĮ: Kuršėnai (numatytasis, KUR/…) ir Kairiai (tik numeris) */
+function seedBrs(){db.flags=db.flags||{};if(db.flags.brs)return;db.clients.forEach(c=>{if(c.brs===undefined&&c.extPfx&&/(^|[^a-z])vsi([^a-z]|$)/.test(nz(c.name))){c.brs=['Kuršėnai','Kairiai'];window.SEEDED=1}});db.flags.brs=1}
 function seedExt(){db.flags=db.flags||{};if(db.flags.ext)return;db.clients.forEach(c=>{if(c.extPfx===undefined&&/(^|[^a-z])vsi([^a-z]|$)/.test(nz(c.name)))c.extPfx='KUR/{yy}-'});db.flags.ext=1}
 /* Vitoldo dalis nuo kitų technikų darbų įjungiama MB Imagyta (galima keisti skiltyje „Klientai“) */
 function seedVit(){db.clients.forEach(c=>{if(c.vitFee===undefined)c.vitFee=/imagyta/.test(nz(c.name))?'1':''})}

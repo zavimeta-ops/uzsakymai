@@ -44,7 +44,14 @@ function repTitle(L){const ds=L.map(o=>o.doneAt||o.date).filter(Boolean).sort(),
  if(ms.length==1){const[y,m]=ms[0].split('-');return `${y} m. ${MG[+m-1]} mėnesį atlikti darbai:`}
  return ds.length?`${ds[0]} – ${ds[ds.length-1]} atlikti darbai:`:'Atlikti darbai:'}
 function clientReport(L,cid){
- return `<div style="text-align:center"><h3 style="margin:0">${esc(cn(cid)+subTxt(cid,(L[0]||{}).subK))}</h3>${payOpt(cid)&&PAYT[(L[0]||{}).pay]?`<p style="margin:2px 0 0">${esc(payTitle(cid,L[0].pay))}</p>`:''}<p style="margin:2px 0 10px">${repTitle(L)}</p></div><table class="rt"><tr>${L.some(o=>o.extNo)?'<th>JŪSŲ UŽS. NR.</th>':''}<th>UŽSAKYMO NUMERIS</th><th>PAVARDĖ VARDAS</th><th>ATLIKTI DARBAI</th><th class="r">SUMA</th></tr>${L.map(o=>`<tr>${L.some(x=>x.extNo)?`<td class="nw">${esc(o.extNo||'')}</td>`:''}<td class="nw">${esc(o.num)}</td><td>${esc(o.patient)}</td><td>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr>${L.some(o=>o.extNo)?'<td></td>':''}<td></td><td></td><th>VISO</th><th class="r">${eur(sum(L))}</th></tr></table>`}
+ const B=brsOf(cid),bk=o=>Math.max(0,B.indexOf(o.br||B[0])),G=B.length?[...new Set(L.map(bk))]:[];
+ if(G.length>1){L=[...L].sort((a,b)=>bk(a)-bk(b));const nc=(L.some(o=>o.extNo)?1:0)+4,row=(t,cls)=>`<tr class="grp"><th>${t}</th>${'<td></td>'.repeat(nc-1)}</tr>`;
+  let h=clientReport0(L,cid);G.forEach(g=>{const f=L.find(o=>bk(o)==g),k=h.indexOf(`data-o="${f.id}"`),r=h.lastIndexOf('<tr',k);h=h.slice(0,r)+row(esc(B[g]).toUpperCase())+h.slice(r)});
+  const tot=G.map(g=>{const X=L.filter(o=>bk(o)==g);return `<tr>${'<td></td>'.repeat(nc-2)}<td>${esc(B[g])} (${X.length} užs.)</td><td class="r nw">${eur(sum(X))}</td></tr>`}).join('');
+  const v=h.lastIndexOf('<tr');return h.slice(0,v)+tot+h.slice(v)}
+ return clientReport0(L,cid)}
+function clientReport0(L,cid){
+ return `<div style="text-align:center"><h3 style="margin:0">${esc(cn(cid)+subTxt(cid,(L[0]||{}).subK))}</h3>${payOpt(cid)&&PAYT[(L[0]||{}).pay]?`<p style="margin:2px 0 0">${esc(payTitle(cid,L[0].pay))}</p>`:''}<p style="margin:2px 0 10px">${repTitle(L)}</p></div><table class="rt"><tr>${L.some(o=>o.extNo)?'<th>JŪSŲ UŽS. NR.</th>':''}<th>UŽSAKYMO NUMERIS</th><th>PAVARDĖ VARDAS</th><th>ATLIKTI DARBAI</th><th class="r">SUMA</th></tr>${L.map(o=>`<tr data-o="${o.id}">${L.some(x=>x.extNo)?`<td class="nw">${esc(o.extNo||'')}</td>`:''}<td class="nw">${esc(o.num)}</td><td>${esc(o.patient)}</td><td>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr>${L.some(o=>o.extNo)?'<td></td>':''}<td></td><td></td><th>VISO</th><th class="r">${eur(sum(L))}</th></tr></table>`}
 let repHtml='',repMeta={};
 /* Logotipas ataskaitose ir kainyne (spausdinant ir PDF) */
 const LOGO=new Image();LOGO.src='../brand/logo-1200.png';const LOGOHDR='<div style="text-align:right;margin:0 0 4mm"><img src="../brand/logo.svg" alt="Žavimeta" style="height:17mm"></div>';
@@ -343,7 +350,7 @@ const cno=o=>cn(o.clientId)+subTxt(o.clientId,o.subK)+payTxt2(o.clientId,o.pay);
 /* ---- Kompaktiškas rodymas lentelėse: trumpi pavadinimai, pilnas tekstas – užvedus pelę (title) ---- */
 const clShort=n=>String(n||'').replace(/^\s*(UAB|VšĮ|VŠĮ|MB|AB|IĮ)\s+/i,'').replace(/["„“”]/g,'').replace(/\brajono\b/gi,'r.').replace(/\bsavivaldybės\b/gi,'sav.').replace(/\bsveikatos centras\b/gi,'SC').replace(/\bodontologijos centras\b/gi,'OC').replace(/\s+/g,' ').trim();
 const cnoH=o=>{const c=cl(o.clientId),f=cno(o),sub=o.subK&&subName(o.clientId,o.subK)?' ('+subName(o.clientId,o.subK)+')':'',pay=payOpt(o.clientId)&&PAYT[o.pay]?payShort(o.clientId,o.pay):'';
- return `<span title="${esc(f)}">${esc(clShort(c.name||'—')+sub)}</span>${pay?`<br><small class="mu">${esc(pay)}</small>`:''}`};
+ return `<span title="${esc(f)}">${esc(clShort(c.name||'—')+(o.br?' · '+o.br:'')+sub)}</span>${pay?`<br><small class="mu">${esc(pay)}</small>`:''}`};
 const tnH=id=>{const n=tn(id);return `<span title="${esc(n)}">${esc(n.split(' ')[0])}</span>`};
 const WSHORT=[[/Termoplastiniai lankstūs protezai, 2-3 dantys(\s*\(jei ne pilnas gomurys\))?/i,'Termoplastinis protezas (2–3 d.)'],[/Termoplastiniai lankstūs protezai, 4 ir daugiau dantų/i,'Termoplastinis protezas (4+ d.)'],[/Termoplastinis lankstus protezas, 1 dantis/i,'Termoplastinis protezas (1 d.)'],
  [/Hibridinis protezas 4 implantų sistema su metaline sija(\s*\(All on 4\))?/i,'All on 4 su metaline sija'],[/Hibridinis laikinas dantų protezas ant implantų(\s*\(All on 4\))?/i,'All on 4 laikinas'],[/Plokštelės naujinimas \(apnašų valymas, poliravimas\)/i,'Plokštelės naujinimas'],
@@ -356,6 +363,9 @@ const nmShort=h=>String(h).replace(/\b(Matas|Tadas|Vitoldas) Šukys\b/g,'$1').re
 
 /* Klinikos savas užsakymo numeris (pvz. VšĮ: KUR/26-123). Kliento nustatymuose nurodoma pradžia, {yy} – gavimo metų du paskutiniai skaitmenys */
 const extPfxOf=(cid,d)=>String(cl(cid).extPfx||'').replace(/\{yy\}/gi,String(d||today()).slice(2,4));
+const brsOf=cid=>cl(cid).brs||[];
+/* Padalinys: pirmasis (numatytasis) naudoja kliento numerio pradžią (pvz. KUR/26-), kiti – tik numerį */
+const brPfx=(cid,br,d)=>br?'':extPfxOf(cid,d);
 const extNorm=x=>String(x||'').toUpperCase().replace(/\s+/g,'');
 const cni=i=>cn(i.clientId)+subTxt(i.clientId,i.subK)+payTxt2(i.clientId,i.payType);
 function seedSubs(){db.clients.forEach(c=>{if(c.subs!==undefined)return;c.subs=/odontologijos centr/.test(nz(c.name))?[{k:'A',name:'Agnė'},{k:'G',name:'Gritė'}]:[]})}

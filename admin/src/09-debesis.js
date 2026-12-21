@@ -14,7 +14,7 @@ const oDoc=x=>({j:JSON.stringify(x),techId:x.techId||'',inv:!!x.invoiceId});
 const myTechs=()=>CL.mode=='tech'&&CL.me?CL.me.techs||[]:null;
 /* Kataloge technikams: klientai (be rekvizitų), kainynas, technikų vardai ir paskutiniai užsakymų numeriai pagal raidę. Atlyginimo sąlygos čia nededamos: kiekvienas technikas jas mato tik savo suvestinėje */
 function catalog(){const nx={};db.orders.forEach(o=>{const r=String(o.num).match(/^(.+?)-(\d+)/);if(r)nx[r[1]]=Math.max(nx[r[1]]||0,+r[2])});
- return {clients:db.clients.map(c=>({id:c.id,name:c.name,letter:c.letter,dueMode:c.dueMode||'',dueOff:c.dueOff||0,dueTime:c.dueTime||'',subs:c.subs||[],payChoice:c.payChoice||'',extPfx:c.extPfx||''})),
+ return {clients:db.clients.map(c=>({id:c.id,name:c.name,letter:c.letter,dueMode:c.dueMode||'',dueOff:c.dueOff||0,dueTime:c.dueTime||'',subs:c.subs||[],payChoice:c.payChoice||'',extPfx:c.extPfx||'',brs:c.brs||[]})),
   prices:db.prices,implants:db.implants,techs:db.techs.map(t=>({id:t.id,name:t.name,lim:t.lim,masterId:t.masterId||''})),lab:{name:db.lab.name||''},next:nx}}
 /* Techniko suvestinė: plokštelės, norma ir priedas paskutiniams 4 mėnesiams (pagal ataskaitų klinikoms darbų mėnesį) */
 function techSummary(t){const o={pay:[]};if(+t.payQuota>0)for(let k=-3;k<=0;k++){const m=mAdd(today().slice(0,7),k),c=payCalc(t,payRows(t.id,m),m);o.pay.push({m,n:c.tot,q:c.q,own:c.n,use:c.use,keep:c.keep,res:c.after,over:c.paidOver,left:c.left,bonus:Math.round(c.bonus*100)/100,base:+t.payBase||0,pct:+t.payPct||0})}
@@ -120,7 +120,7 @@ function clFirst(){const n=(o)=>`${o.orders.length} užsakymų, ${o.invoices.len
   return ask(`Debesyje duomenų dar nėra.\n\nĮkelti šio kompiuterio duomenis į debesį?\n${n(db)}, ${db.clients.length} klientų.\n\nPrieš įkeliant bus padaryta atsarginė kopija. Šio kompiuterio duomenys nepasikeis.`,()=>{backup();CL.on=true;seedEmails();const c=clFlush();logAct('Duomenys įkelti į debesį',`${c} dokumentų`);save();toast('Duomenys keliami į debesį. Kai būsena viršuje rodys „Sinchronizuota“, viskas išsaugota.')},'Įkelti į debesį')}
  const C=clBuild(),L=clDocs(),core=p=>/^(meta|orders|invoices|banktx)\//.test(p),nm=v=>{const o=JSON.parse(v.j);delete o.meta;return JSON.stringify(o)},
   same=JSON.stringify(Object.keys(L).filter(core).sort())==JSON.stringify(Object.keys(CL.synced).filter(core).sort())&&Object.entries(L).filter(([p])=>core(p)).every(([p,v])=>p=='meta/main'?nm(v)==nm(CL.R.meta):CL.synced[p]==canon(v));
- const use=()=>{db=clBuild();migrate();seedBank();CL.on=true;setTimeout(autoBackupQuiet,1500);if(seedEmails())save();clLocalSave();render();clFlush();clStat()};
+ const use=()=>{db=clBuild();migrate();seedBank();CL.on=true;setTimeout(autoBackupQuiet,1500);if(seedEmails()||window.SEEDED){window.SEEDED=0;save()}clLocalSave();render();clFlush();clStat()};
  if(!has||same)return use();
  ask(`Debesyje: ${n(C)}.\nŠiame kompiuteryje: ${n(db)}.\n\nBus naudojami DEBESIES duomenys. Šio kompiuterio duomenys prieš tai bus išsaugoti atsarginėje kopijoje, todėl, jei reikės, juos galėsite atkurti: ☰ Meniu → Atkurti iš atsarginės kopijos.`,()=>{backup();use();toast('Naudojami debesies duomenys.')},'Naudoti debesies duomenis')}
 function colL(c,ref){CL.R[c]=CL.R[c]||{};return FB.onSnapshot(ref,s=>{let remote=false;
