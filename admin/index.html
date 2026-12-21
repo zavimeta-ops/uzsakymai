@@ -827,7 +827,7 @@ function editOrder(id){
    if(subsOf(o.clientId).length&&!subsOf(o.clientId).some(s=>s.k==o.subK))return alert('Pasirinkite, kam skirtas užsakymas: '+subsOf(o.clientId).map(s=>s.name).join(' ar ')+'.');if(!subsOf(o.clientId).length)o.subK='';if(payOpt(o.clientId)&&!PAYT[o.pay])return alert('Pasirinkite apmokėjimą: '+payLbl(o.clientId,'inv')+' ar '+payLbl(o.clientId,'cash')+'.');if(!payOpt(o.clientId))o.pay='';
    if(!brsOf(o.clientId).length)o.br='';if(cl(o.clientId).extPfx){if(!o.extNo&&!o.br)return alert('Įveskite klinikos užsakymo numerį ('+extPfxOf(o.clientId,o.date)+'…). Jo reikia, kad mėnesio pabaigoje darbus būtų galima sutikrinti su klinikos sąrašu.');const dup=o.extNo&&db.orders.find(x=>x.id!=o.id&&x.clientId==o.clientId&&(x.br||'')==(o.br||'')&&extNorm(x.extNo)==extNorm(o.extNo));if(dup)return alert('Klinikos užsakymo nr. '+o.extNo+' jau įvestas užsakyme '+dup.num+' ('+dup.patient+').')}
    o.num=o.num.trim()||genNum(o.clientId,o.techId,o.subK);
-   if(db.orders.some(x=>x.id!=o.id&&x.num==o.num))return alert('Numeris '+o.num+' jau naudojamas.');
+   {const dn=db.orders.find(x=>x.id!=o.id&&x.clientId==o.clientId&&String(x.num).trim().toUpperCase()==String(o.num).trim().toUpperCase());if(dn)return alert('Numeris '+o.num+' šiai klinikai jau naudojamas (pacientas '+dn.patient+'). Kitų klinikų numeriai gali sutapti.')}
    const wasNew=!!o.isNew;if(o.isNew){delete o.isNew;o.createdAt=new Date().toISOString();db.orders.push(o)}else db.orders[db.orders.findIndex(x=>x.id==o.id)]=o;
    lastNew=o.id;if(wasNew&&typeof ocard!='undefined'&&tab=='orders'){ocard='';otf='';fs='';q='';opf='';ocf=o.clientId}save();d.close();render();toTop();if(wasNew){toast('Įvestas užsakymas '+o.num+'. Rodomas '+cn(o.clientId)+' sąrašas, naujas užsakymas viršuje.');const w=$('#tbl');if(w)w.scrollTop=0;window.scrollTo(0,0)}};
   if(id)$('#del').onclick=()=>{ask('Ištrinti užsakymą '+o.num+'?',()=>{db.orders=db.orders.filter(x=>x.id!=o.id);save();d.close();render()})};
@@ -1615,7 +1615,7 @@ function chkList(){const P=[],r2=rnd,nm=n=>esc(String(n||'').replace(/["„“]/
  const U=unmTx();if(U.length)add('Klientų sąskaitos','unm',`<b>${U.length} banko įplaukos nesusietos su sąskaita</b> (${eur(U.reduce((a,t)=>a+t.a,0))}) – kol nesusietos, šios pajamos nepriskirtos dalims.`,btn('Susieti',"tab='arch';render()"));
  /* Užsakymai */
  const ids=new Set(db.invoices.map(i=>i.id));db.orders.filter(o=>o.invoiceId&&!ids.has(o.invoiceId)).forEach(o=>add('Užsakymai','oinv:'+o.id,`<b>Rodo į ištrintą sąskaitą:</b> ${esc(o.num)} ${esc(o.patient)}.`,btn('Atidaryti',`showOrder('${o.id}')`)));
- const on={};db.orders.forEach(o=>{(on[o.num]=on[o.num]||[]).push(o)});Object.entries(on).filter(([k,L])=>L.length>1).forEach(([k,L])=>add('Užsakymai','onum:'+k,`<b>Pasikartojantis numeris:</b> ${esc(k)} ×${L.length} (${L.map(o=>esc(o.patient)).join(', ')}).`));
+ const on={};db.orders.forEach(o=>{const k=o.clientId+'|'+o.num;(on[k]=on[k]||[]).push(o)});Object.entries(on).filter(([k,L])=>L.length>1).forEach(([k,L])=>add('Užsakymai','onum:'+k,`<b>Pasikartojantis numeris:</b> ${esc(L[0].num)} – ${esc(cn(L[0].clientId))} ×${L.length} (${L.map(o=>esc(o.patient)).join(', ')}).`));
  db.orders.filter(o=>!o.invoiceId&&o.items.some(i=>!i.base&&String(i.name).trim()&&!(+i.price>0))).forEach(o=>add('Užsakymai','oprc:'+o.id,`<b>Darbas be kainos:</b> ${esc(o.num)} ${esc(cno(o))} – ${esc(o.items.filter(i=>!i.base&&!(+i.price>0)).map(i=>i.name).join(', '))}.`,btn('Atidaryti',`showOrder('${o.id}')`)));
  const old=db.orders.filter(o=>!o.invoiceId&&done(o.status)&&(o.doneAt||'')<mAdd(today().slice(0,7),-1)+'-01');if(old.length)add('Užsakymai','oold',`Atlikta, bet seniau nei praėjusį mėnesį ir dar neįtraukta į sąskaitą: ${old.length} užs., ${eur(sum(old))}.`,btn('Žiūrėti',"tab='arch';acard='n';render()"),1);
  /* Balansas */
@@ -2027,7 +2027,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-21a';
+const ADMV='2026-12-21b';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
