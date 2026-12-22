@@ -38,7 +38,7 @@ function vBill(){
  const TL=[...new Set(L.map(o=>o.techId))].map(id=>[id,tn(id)]).sort((a,b)=>a[1].localeCompare(b[1])),S=L.filter(o=>sel.has(o.id)),po=payOpt(ic),nNone=po?db.orders.filter(o=>billBase(o)&&!PAYT[o.pay]).length:0,blk=po&&ipay=='none';
  return `<div class="bar"><label>Klientas <select onchange="ic=this.value;sel.clear();ibReset();ibMsg='';render()">${db.clients.map(c=>`<option value="${c.id}" ${c.id==ic?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${subsOf(ic).length?`<label>Kam <select onchange="isub=this.value;sel.clear();render()">${subsOf(ic).map(s=>`<option value="${esc(s.k)}" ${s.k==isub?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}
  <label>Atlikimo mėnuo <input type="month" value="${im}" onchange="im=this.value;render()"></label><button class="g" onclick="im='';render()">Visi mėnesiai</button>${po?`<label>Apmokėjimas <select onchange="ipay=this.value;sel.clear();render()">${payOptsHtml(ic,ipay)}<option value="none" ${ipay=='none'?'selected':''}>Nepasirinktas (${nNone})</option></select></label>`:''}
- <span class="sp"></span>${po?`<button class="g" ${S.length?'':'disabled'} onclick="billSetPay('inv')" title="Pažymėtiems darbams nustatyti apmokėjimą: ${esc(payLbl(ic,'inv'))}">Pažymėtus → ${esc(payShort(ic,'inv'))}</button><button class="g" ${S.length?'':'disabled'} onclick="billSetPay('cash')" title="Pažymėtiems darbams nustatyti apmokėjimą grynaisiais">Pažymėtus → grynieji</button>`:''}${cl(ic).extPfx?'<button class="g" onclick="selByList()" title="Įklijuokite klinikos atsiųstą sąrašą: programa pažymės darbus pagal jų užsakymo numerius">Pažymėti pagal klinikos sąrašą</button>':''}<button ${S.length?'':'disabled'} onclick="showRep('c')">Darbų sąrašas klinikai</button><button ${S.length?'':'disabled'} onclick="showRep('t')">Technikų ataskaita</button><button ${S.length?'':'disabled'} onclick="showRep('m')">Meistro ataskaita</button><button class="g" ${S.length&&!blk?'':'disabled'} onclick="issue()" title="${blk?'Pirmiausia pažymėkite apmokėjimo būdą':'Darbai paslepiami iš užsakymų ir pereina į skiltį „Sąskaitos“'}">Užfiksuoti sąskaitą</button></div>
+ <span class="sp"></span>${po?`<button class="g" ${S.length?'':'disabled'} onclick="billSetPay('inv')" title="Pažymėtiems darbams nustatyti apmokėjimą: ${esc(payLbl(ic,'inv'))}">Pažymėtus → ${esc(payShort(ic,'inv'))}</button><button class="g" ${S.length?'':'disabled'} onclick="billSetPay('cash')" title="Pažymėtiems darbams nustatyti apmokėjimą grynaisiais">Pažymėtus → grynieji</button>`:''}<button class="g" onclick="selByList()" title="Įklijuokite klinikos atsiųstą sąrašą: programa pažymės darbus pagal užsakymo numerius arba pacientus">Pažymėti pagal klinikos sąrašą</button><button ${S.length?'':'disabled'} onclick="showRep('c')">Darbų sąrašas klinikai</button><button ${S.length?'':'disabled'} onclick="showRep('t')">Technikų ataskaita</button><button ${S.length?'':'disabled'} onclick="showRep('m')">Meistro ataskaita</button><button class="g" ${S.length&&!blk?'':'disabled'} onclick="issue()" title="${blk?'Pirmiausia pažymėkite apmokėjimo būdą':'Darbai paslepiami iš užsakymų ir pereina į skiltį „Sąskaitos“'}">Užfiksuoti sąskaitą</button></div>
  ${po&&ipay!='none'&&nNone?`<p class="note red">Yra ${nNone} šios klinikos darb. be pasirinkto apmokėjimo: jie čia nerodomi ir į ataskaitą nepateks. <a href="#" onclick="ipay='none';sel.clear();render();return false">Rodyti juos ir pažymėti</a></p>`:''}
  ${blk&&L.length?`<p class="note">Pažymėkite darbus ir spauskite „Pažymėtus → ${esc(payShort(ic,'inv'))}“ arba „Pažymėtus → grynieji“. Tada jie atsiras atitinkamame sąraše.</p>`:''}
  ${L.length?`<div class="bar"><span class="chips">${IBS.map(([k,t])=>`<button class="chip ${ibs==k?'on':''}" onclick="ibs='${k}';render()">${t}<small>${k?L.filter(o=>ibsK(o)==k).length:L.length}</small></button>`).join('')}</span><label>Technikas <select onchange="ibt=this.value;render()"><option value="">Visi</option>${TL.map(([id,n])=>`<option value="${id}" ${id==ibt?'selected':''}>${esc(n)} (${L.filter(o=>o.techId==id).length})</option>`).join('')}</select></label><input id="ib_q" type="search" autocomplete="off" style="min-width:270px" placeholder="${cl(ic).extPfx?'Nr. (pvz. 183) + Enter pažymi':'Paieška: nr., pacientas, darbas'}" title="Ieško pagal numerį, pacientą, techniką ir darbą. Enter pažymi rastą darbą." value="${esc(ibq)}" oninput="ibq=this.value;ibMsg='';ibTbl()" onkeydown="if(event.key=='Enter'){event.preventDefault();ibEnter()}"></div>`:''}
@@ -46,26 +46,58 @@ function vBill(){
  <h3 style="margin:20px 0 8px">Technikų ataskaita</h3><div class="wrap">${S.length?techReport(S):'<div class="empty">Pažymėkite darbus, pagal kuriuos sudaroma ataskaita.</div>'}</div>
  <h3 style="margin:20px 0 8px">Mano (meistro) ataskaita: darbuotojų darbai</h3><div class="wrap">${S.length?masterReport(S):'<div class="empty">Pažymėkite darbus.</div>'}</div>`;
 }
-/* Mėnesio pabaigos sąrašas iš klinikos: įklijuotame tekste randami jų užsakymų numeriai ir pažymimi atitinkami darbai */
-function selByList(){const d=$('#dlg'),pre=extPfxOf(ic,today());
- d.innerHTML=`<h3>Pažymėti pagal klinikos sąrašą</h3><p class="note" style="margin-top:-6px">Įklijuokite klinikos atsiųstą sąrašą (iš laiško, Excel ar PDF). Programa ras jame užsakymų numerius (pvz. ${esc(pre)}123) ir pažymės tuos darbus. Jei sąraše tik skaičiai, bus ieškoma pagal numerio pabaigą.</p>
- <textarea id="sl_t" rows="10" style="width:100%" placeholder="${esc(pre)}101\n${esc(pre)}102\n…"></textarea><div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="sl_ok">Pažymėti</button></div>`;
+/* Mėnesio pabaigos sąrašas iš klinikos: darbai randami pagal jų užsakymo numerį, o likę – pagal pacientą (tai patvirtina žmogus) */
+const slRe=()=>/([A-Za-zĄ-Žą-ž]{2,})(?:\s*\/\s*)?(\d{2})\s*[-\/\u2010-\u2015\u001e]\s*(\d+)/g;
+const slCanon=x=>{const m=slRe().exec(String(x||''));return m?m[1].toUpperCase()+'/'+m[2]+'-'+(+m[3]):extNorm(x)};
+const slWords=x=>nz(String(x||'').replace(slRe(),' ')).split(/[^a-z]+/).filter(w=>w.length>2);
+/* Ar tas pats žodis: sutampa, skiriasi galūne (Rimas/Rimo) arba viena raide (tik ilgesni žodžiai) */
+function slSame(a,b){if(a==b)return true;const n=Math.min(a.length,b.length),m=Math.max(a.length,b.length);if(n<5||m-n>2)return false;
+ let p=0;while(p<n&&a[p]==b[p])p++;if(p>=Math.max(4,m-2))return true;if(n<6||m-n>1)return false;
+ let q=0;while(q<n-p&&a[a.length-1-q]==b[b.length-1-q])q++;return p+q>=m-1}
+/* 2 – sutampa vardas ir pavardė, 1.5 – programoje įrašytas tik vienas žodis ir jis sutampa tiksliai, 1 – tik pavardė, 0 – nesutampa */
+function slScore(o,W){const T=slWords(o.patient);if(!T.length)return 0;const h=T.filter(t=>W.some(w=>slSame(t,w))).length;
+ return h>1?2:T.length==1&&W.includes(T[0])?1.5:h&&W.some(w=>slSame(T[T.length-1],w))?1:0}
+function slFind(t){const X=!!cl(ic).extPfx,A=db.orders.filter(o=>!o.invoiceId&&o.clientId==ic&&(!subsOf(ic).length||o.subK==isub)),
+  R=t.split(/\r?\n/).filter(l=>l.trim()).map(l=>({l,no:[...l.matchAll(slRe())].map(m=>slCanon(m[0])),w:slWords(l),used:false})),
+  full=R.some(r=>r.no.length),hit=new Set(),miss=[],by=[];
+ if(X)R.forEach(r=>{const K=full?r.no:(r.l.replace(/\d{4}[-.]\d{1,2}[-.]\d{1,2}/g,' ').replace(/\d+[.,]\d+/g,' ').replace(/\d+\s*€/g,' ').match(/\d+/g)||[]);
+  K.forEach(k=>{const L=A.filter(o=>{const n=clinNo(o);return n&&(full?slCanon(n)==k:(n.match(/(\d+)\s*$/)||[])[1]==String(+k))});
+   if(L.length){r.used=true;L.forEach(o=>{hit.add(o.id);by.push([o,r])})}else miss.push([k,r])})});
+ /* Pagal pacientą: tik neatpažinti darbai ir tik dar nepanaudotos eilutės */
+ const C=[];A.filter(o=>!hit.has(o.id)).forEach(o=>{const M=R.filter(r=>!r.used).map(r=>[slScore(o,r.w),r]).filter(x=>x[0]);if(!M.length)return;
+  const b=Math.max(...M.map(x=>x[0])),B=M.filter(x=>x[0]==b);C.push({o,s:b,r:B[0][1],n:B.length})});
+ C.forEach(c=>{const same=C.filter(x=>x.r==c.r);c.best=c.s==Math.max(...same.map(x=>x.s));c.sure=c.s>1&&c.n==1&&same.filter(x=>x.s==c.s).length==1&&c.best;
+  const k=c.r.no.length==1?c.r.no[0]:'',own=clinNo(c.o);c.own=own;c.k=k;
+  c.fill=k&&!own&&!c.o.br&&k.startsWith(slCanon(extPfxOf(ic,today())+'1').split('/')[0]+'/')&&!A.some(x=>x!=c.o&&slCanon(clinNo(x))==k)?k:''});
+ const N=by.filter(([o,r])=>slScore(o,r.w)),odd=N.length*2>by.length?by.filter(([o,r])=>slWords(o.patient).length&&!slScore(o,r.w)):[];
+ return {A,hit,miss,odd,C:C.filter(c=>c.best)}}
+function selByList(){const d=$('#dlg'),X=!!cl(ic).extPfx,pre=X?extPfxOf(ic,today()):'';
+ d.innerHTML=`<h3>Pažymėti pagal klinikos sąrašą</h3><p class="note" style="margin-top:-6px">Nukopijuokite klinikos sąrašą (iš Word, Excel, laiško ar PDF) ir įklijuokite čia. ${X?`Programa ras darbus pagal užsakymo numerius (pvz. ${esc(pre)}123), o neturinčius numerio – pagal pacientą.`:'Programa ras darbus pagal pacientą.'} Rastus pagal pacientą prieš pažymint parodys patikrinti.</p>
+ <textarea id="sl_t" rows="10" style="width:100%" placeholder="${X?esc(pre)+'101 Vardas Pavardė':'Vardas Pavardė'}\n…"></textarea><div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="sl_ok">Pažymėti</button></div>`;
  $('#sl_ok').onclick=()=>{const t=$('#sl_t').value;if(!t.trim())return alert('Įklijuokite sąrašą.');
-  const P=db.orders.filter(o=>!o.invoiceId&&o.clientId==ic&&(!subsOf(ic).length||o.subK==isub)&&clinNo(o));
-  const full=(t.match(/[A-Za-zĄ-Žą-ž]+\s*\/\s*\d{2}\s*-\s*\d+/g)||[]).map(extNorm);
-  const toks=full.length?full:(t.match(/\d+/g)||[]);
-  const hit=new Set(),miss=[];
-  toks.forEach(k=>{const L=full.length?P.filter(o=>extNorm(clinNo(o))==k):P.filter(o=>(extNorm(clinNo(o)).match(/(\d+)$/)||[])[1]==String(+k));if(L.length)L.forEach(o=>hit.add(o.id));else miss.push(k)});
-  if(!hit.size)return alert('Sąraše nerasta nė vieno neišrašyto šios klinikos užsakymo numerio.');
-  const H=db.orders.filter(o=>hit.has(o.id)),nd=H.filter(o=>!done(o.status)),pays=[...new Set(H.map(o=>payOpt(ic)?(PAYT[o.pay]?o.pay:'none'):''))];
-  im='';if(payOpt(ic)&&pays.length==1)ipay=pays[0];sel=new Set([...hit]);d.close();render();
-  const L2=invList(),vis=L2.filter(o=>hit.has(o.id)).length,
-   other=db.orders.filter(o=>!o.invoiceId&&o.clientId==ic&&(!subsOf(ic).length||o.subK==isub)&&done(o.status)&&!hit.has(o.id));
-  alert(`Pažymėta ${hit.size} darb.`+(vis<hit.size?` (${hit.size-vis} nematomi dėl apmokėjimo filtro)`:'')
-   +(nd.length?`\n\n⚠ Dar nebaigti (${nd.length}): ${nd.map(o=>o.extNo+' '+o.patient).join(', ')}`:'')
-   +(miss.length?`\n\n⚠ Sąraše yra, bet programoje nerasta (${miss.length}): ${miss.slice(0,30).join(', ')}${miss.length>30?' …':''}`:'')
-   +(other.length?`\n\nAtlikta, bet klinikos sąraše nėra (${other.length}): ${other.slice(0,30).map(o=>(o.extNo||o.num)+' '+o.patient).join(', ')}`:''))};
+  const F=slFind(t);if(!F.hit.size&&!F.C.length)return alert('Sąraše nerasta nė vieno neišrašyto šios klinikos darbo.');
+  if(F.C.length)slAsk(F);else slApply(F,[])};
  d.onclose=null;d.showModal();setTimeout(()=>$('#sl_t').focus(),50)}
+function slAsk(F){const d=$('#dlg');
+ d.innerHTML=`<h3>Rasta pagal pacientą – patikrinkite</h3><p class="note" style="margin-top:-6px">Pagal numerį rasta: ${F.hit.size}. Žemiau – darbai, kurių numeris nerastas, bet sutampa pacientas. Palikite varneles tik prie teisingų.</p>
+ <div class="wrap"><table class="slt"><tr><th style="width:44px"></th><th>Darbas programoje</th><th>Eilutė klinikos sąraše</th></tr>${F.C.map((c,i)=>`<tr><td><input type="checkbox" data-c="${i}" ${c.sure?'checked':''}></td><td><b>${esc(c.o.patient)}</b><br><small class="mu">${esc((c.own||c.o.num)+' · '+worksT(c.o))} · ${eur(total(c.o))}</small></td><td class="tx">${esc(c.r.l.replace(/\s+/g,' ').trim().slice(0,160))}${(x=>x?'<br><small>'+x+'</small>':'')([c.s==1?'<span class="red">sutampa tik pavardė</span>':c.s==1.5?'programoje įrašytas tik vienas žodis':'',c.n>1?'<span class="red">tinka kelios eilutės</span>':'',!c.sure&&c.s>1&&c.n==1?'<span class="red">tinka keli darbai</span>':'',c.fill?`bus įrašytas nr. <b>${esc(c.fill)}</b>`:'',c.own&&c.k&&slCanon(c.own)!=c.k?`<span class="red">numeriai skiriasi: pas mus ${esc(c.own)}, sąraše ${esc(c.k)}</span>`:''].filter(Boolean).join('<br>'))}</td></tr>`).join('')}</table></div>
+ ${F.C.some(c=>c.fill)?'<label style="display:flex;flex-direction:row;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="sl_f" checked style="width:auto"> Įrašyti klinikos numerį į darbus, kurie jo neturi</label>':''}
+ <div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="sl_go">Pažymėti</button></div>`;
+ $('#sl_go').onclick=()=>slApply(F,[...d.querySelectorAll('[data-c]:checked')].map(e=>F.C[+e.dataset.c]),!!($('#sl_f')||{}).checked)}
+function slApply(F,Y,fill){const d=$('#dlg'),hit=new Set([...F.hit,...Y.map(c=>c.o.id)]);
+ if(!hit.size)return alert('Nepažymėtas nė vienas darbas.');
+ const seen=new Set(),W=fill?Y.filter(c=>c.fill&&!seen.has(c.fill)&&seen.add(c.fill)).map(c=>[c.o.id,c.fill]):[];
+ if(W.length){W.forEach(([id,k])=>{const o=db.orders.find(x=>x.id==id);if(o)o.extNo=k});save()}
+ const H=db.orders.filter(o=>hit.has(o.id)),nd=H.filter(o=>!done(o.status)),pays=[...new Set(H.map(o=>payOpt(ic)?(PAYT[o.pay]?o.pay:'none'):''))],nm=o=>(clinNo(o)||o.num)+' '+o.patient,
+  yR=new Set(Y.map(c=>c.r)),miss=F.miss.filter(([k,r])=>!yR.has(r)).map(x=>x[0]);
+ im='';ibReset();ibMsg='';if(payOpt(ic)&&pays.length==1)ipay=pays[0];sel=new Set([...hit]);d.close();render();
+ const vis=invList().filter(o=>hit.has(o.id)).length,other=F.A.filter(o=>done(o.status)&&!hit.has(o.id)),cut=L=>L.slice(0,30).join(', ')+(L.length>30?' …':'');
+ alert(`Pažymėta ${hit.size} darb.`+(Y.length?` (pagal numerį ${F.hit.size}, pagal pacientą ${Y.length})`:'')+(vis<hit.size?` (${hit.size-vis} nematomi dėl apmokėjimo filtro)`:'')
+  +(W.length?`\n\nĮrašyti klinikos numeriai: ${W.map(x=>x[1]).join(', ')}`:'')
+  +(F.odd.length?`\n\n⚠ Numeris sutampa, bet pacientas sąraše kitas (${F.odd.length}): ${cut(F.odd.map(x=>nm(x[0])))}`:'')
+  +(nd.length?`\n\n⚠ Dar nebaigti (${nd.length}): ${nd.map(nm).join(', ')}`:'')
+  +(miss.length?`\n\n⚠ Sąraše yra, bet programoje nerasta (${miss.length}): ${cut(miss)}`:'')
+  +(other.length?`\n\nAtlikta, bet klinikos sąraše nėra (${other.length}): ${cut(other.map(nm))}`:''))}
 function billSetPay(k){const S=invList().filter(o=>sel.has(o.id));if(!S.length)return;const prev=S.map(o=>[o.id,o.pay]);
  S.forEach(o=>o.pay=k);sel.clear();save();render();
  toast(`${S.length} darb. pažymėta: ${payShort(ic,k)}.`,()=>{prev.forEach(([id,p])=>{const o=db.orders.find(x=>x.id==id);if(o)o.pay=p});save();render()})}
