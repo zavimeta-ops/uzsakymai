@@ -17,6 +17,9 @@ const ST=['Gauta','Gamyboje','Pas kliniką','Baigta','Išduota'];
 const done=s=>s=='Baigta'||s=='Išduota';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Ikonos: vienodo stiliaus linijinės (vietoj jaustukų, kurie kiekviename įrenginyje atrodo kitaip) */
+const ICO={tooth:'M12 5.5C10.500 4 8.500 3.500 7 4 4.500 4.800 4 7.500 4.500 10c.4 2 1.200 3 1.600 5.500.3 2 .6 4.500 1.900 4.500 1.500 0 1.500-3 2.200-4.500.4-.9 1-1.300 1.800-1.300s1.400.4 1.800 1.300c.7 1.500.7 4.500 2.200 4.500 1.300 0 1.600-2.500 1.900-4.500.4-2.500 1.200-3.500 1.600-5.500.5-2.500 0-5.200-2.500-6C15.500 3.500 13.500 4 12 5.500z',in:'M12 4v12M7 11l5 5 5-5M5 20h14',out:'M12 16V4M7 9l5-5 5 5M5 20h14',cal:'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',trend:'M4 17l5-5 4 3 7-8M15 7h5v5',bank:'M4 9l8-5 8 5M5 9h14M7 9v8M12 9v8M17 9v8M4 20h16',doc:'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5',limit:'M4 18a8 8 0 1 1 16 0M12 18l4-6',alert:'M12 4l9 16H3zM12 10v4M12 17v.5',list:'M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5'};
+const ico=k=>`<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]||ICO.list}"/></svg>`;
 const uid=()=>Math.random().toString(36).slice(2,9);
 const eur=n=>(+n||0).toLocaleString('lt-LT',{style:'currency',currency:'EUR'});
 const dstr=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -145,6 +148,10 @@ migrate();seedRules();seedSubs();seedPay();seedPay2();seedRes1();seedCash();merg
 function autoAdvance(){return 0}
 const NAVG=['Pradžia','Darbai','Sąskaitos klinikoms','Mokėjimai','Dalininkai','Ataskaitos'];let NAVT=[];
 function navGo(k){const T=NAVT[k]||[];let t=T[0];try{const L=JSON.parse(localStorage.getItem('dentlab.nav')||'{}');if(T.includes(L[k]))t=L[k]}catch(e){}if(t){tab=t;render()}}
+/* Jei viena skiltis sugenda, kitos veikia toliau: vietoj tuščio lango – aiškus pranešimas su klaidos tekstu */
+function errBox(e){console.error(e);return `<div class="tc"><h3 style="margin:0 0 8px">Šios skilties parodyti nepavyko</h3><p style="margin:0 0 8px">Duomenys nepažeisti, kitos skiltys veikia. Atsiųskite šį tekstą Claude:</p><p class="note" style="user-select:all;margin:0 0 12px">${esc(tab)} · ${esc(typeof ADMV!='undefined'?ADMV:'')} · ${esc((e&&e.message)||e)} · ${esc(String((e&&e.stack)||'').split('\n')[1]||'').trim().slice(0,160)}</p><button onclick="render()">Bandyti dar kartą</button> <button class="g" onclick="location.reload()">Perkrauti programą</button></div>`}
+/* Neapdorotos klaidos (pvz. paspaudus mygtuką) – trumpas pranešimas, kad nebūtų tylaus neveikimo */
+let ERRT=0;addEventListener('error',e=>{if(!e.message||Date.now()-ERRT<15000||/ResizeObserver|Script error/.test(e.message))return;ERRT=Date.now();try{toast('Veiksmas nepavyko: '+e.message.slice(0,120)+'. Jei kartosis – perkraukite programą ir praneškite Claude.')}catch(x){}});
 function render(){
  refLoad();autoAdvance();memoClear();
  {const h=$('header h1'),v=dev().role=='view';h.innerHTML=(CL.mode=='tech'?esc((CL.me||{}).name||'Mano užsakymai'):'<img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt="">')+(CL.mode=='view'?' <small class="red">· peržiūra: pakeitimai neišsaugomi</small>':'')+(v?' <small class="red" title="Čia įvesti pakeitimai nepateks į pagrindinį kompiuterį ir dings atkuriant kopiją. Keisti: ☰ Meniu → Nustatymai.">· peržiūros kompiuteris</small>':'')}
@@ -156,7 +163,8 @@ function render(){
   if(TM){$('#tabs').innerHTML=G[0][1].map(btn).join('');$('#sub').innerHTML='';$('#sub').hidden=true}
   else{$('#tabs').innerHTML=G.map((g,k)=>{const badge=g[1].map(x=>(x[1].match(/<b class="red">.*?<\/b>/)||[''])[0]).join('');return `<button class="ng${k==gi?' on':''}" title="${g[1].map(x=>x[1].replace(/<[^>]+>/g,'').trim()).join(' · ')}" onclick="navGo(${k})">${g[0]}${badge?' '+badge:''}</button>`}).join('');const one=tab=='find'||G[gi][1].length<2;$('#sub').hidden=one;$('#sub').innerHTML=one?'':G[gi][1].map(btn).join('');NAVT=G.map(g=>g[1].map(x=>x[0]))}
   {const b=$('#sub .on');if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest',inline:'nearest'})}}
- $('#main').innerHTML=(TM?'':refBanner())+{orders:vOrders,techs:vTechs,bill:vBill,arch:vArch,all:vAll,clients:vClients,prices:vPrices,rep:vRep,plan:planHtml,fin:vFin,mm:vMM,inc:vInc,ap:vAp,exp:vExp,bank:vBank,mine:vMine,chk:vChk,home:vHome,find:vFind}[tab]();
+ let H;try{H={orders:vOrders,techs:vTechs,bill:vBill,arch:vArch,all:vAll,clients:vClients,prices:vPrices,rep:vRep,plan:planHtml,fin:vFin,mm:vMM,inc:vInc,ap:vAp,exp:vExp,bank:vBank,mine:vMine,chk:vChk,home:vHome,find:vFind}[tab]()}catch(e){H=errBox(e)}
+ $('#main').innerHTML=(TM?'':refBanner())+H;
  fitWraps();
 }
 /* Didelės lentelės užpildo likusį ekrano aukštį, kad slinkties juosta visada matoma */

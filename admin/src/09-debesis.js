@@ -81,7 +81,13 @@ function clFlush(){if(!CL.on||!window.FB||CL.mode=='view')return;const D=clDocs(
 function clWriteErr(e){const c=(e&&e.code)||'klaida';toast(c=='permission-denied'?'Šio pakeitimo išsaugoti negalima: nėra teisių. Grąžinta paskutinė išsaugota būsena.':'Nepavyko išsaugoti debesyje ('+c+'). Bandysiu vėliau.');
  if(c=='permission-denied'){Object.keys(CL.synced).forEach(p=>{const[col,id]=p.split('/');const v=p=='meta/main'?CL.R.meta:(CL.R[col]||{})[id];if(v)CL.synced[p]=canon(v);else delete CL.synced[p]});clRebuild()}clStat()}
 /* Užsakymas priskiriamas sąskaitai tik tada, kai tai pažymėjo administratorius (inv). Technikas pats užsakymo į sąskaitą įtraukti negali */
-const pj=(v,col)=>{const x=JSON.parse(v.j);if(col=='orders'){if(v.techId!==undefined)x.techId=v.techId;if(v.inv!==true)delete x.invoiceId}return x};
+const pj=(v,col)=>{const x=JSON.parse(v.j);if(col=='orders'){if(v.techId!==undefined)x.techId=v.techId;if(v.inv!==true)delete x.invoiceId;ordClean(x)}return x};
+/* Užsakymus rašo ir technikai, todėl laukai, kurie rodomi be apdorojimo (datos, būsena, ID, skaičiai), priimami tik tinkamo pavidalo */
+function ordClean(x){const D=/^\d{4}-\d\d-\d\d$/,I=/^[\w-]{1,60}$/,str=(k,re)=>{if(x[k]!=null&&x[k]!==''&&!re.test(String(x[k])))x[k]=''};
+ ['date','due','doneAt','appt'].forEach(k=>str(k,D));['techId','clientId','invoiceId'].forEach(k=>str(k,I));['subK','pay'].forEach(k=>str(k,/^[^<>"'`]{0,20}$/));str('dueTime',/^[^<>"'`]{0,40}$/);str('stage',/^[^<>"'`]{0,80}$/);
+ if(!ST.includes(x.status))x.status=x.doneAt?'Baigta':'Gauta';
+ x.items=(Array.isArray(x.items)?x.items:[]).filter(i=>i&&typeof i=='object');x.items.forEach(i=>{if(typeof i.qty!='number')i.qty=+i.qty||0;if(typeof i.price!='number')i.price=+i.price||0});
+ x.hist=(Array.isArray(x.hist)?x.hist:[]).filter(h=>h&&typeof h=='object')}
 /* Atmetami užsakymai su netinkamu ID (galėtų būti kenkėjiškas kodas) arba ID, nesutampančiu su dokumento pavadinimu */
 const okOrd=(id,v)=>{let ok=false;try{const x=JSON.parse(v.j);ok=typeof x.id=='string'&&x.id.length<=60&&!/['"<>\\`\s]/.test(x.id)&&sid(x.id)==id}catch(e){}
  if(!ok){CL.bad=CL.bad||new Set();if(!CL.bad.has('orders/'+id)){CL.bad.add('orders/'+id);console.warn('Praleistas netinkamas užsakymas',id);setTimeout(()=>toast('Debesyje rastas netinkamas užsakymo įrašas („'+String(id).slice(0,20)+'“). Jis nerodomas ir neištrinamas – praneškite Claude.'),500)}}
@@ -110,7 +116,7 @@ document.addEventListener('close',e=>{if(e.target&&e.target.id=='dlg'&&CL.later)
 function clApply(remote){if(!CL.need.every(c=>CL.loaded[c]))return;if(CL.on&&CL.mode=='admin'){setTimeout(autoBackupQuiet,1500);if(!CL.imDone){CL.imDone=1;setTimeout(()=>{try{const b=JSON.stringify([db.invoices,db.ap]);apMatch();invMatch();if(JSON.stringify([db.invoices,db.ap])!=b){save();render()}}catch(e){}},2000)}}
  if(CL.first){CL.first=false;if(CL.mode=='admin')return clFirst();CL.on=true;clRebuild();return clStat()}
  if(!remote||!CL.on)return;clRebuild()}
-/* Prieigos el. paštai pagal vardus (vieną kartą; vėliau keičiama skiltyje „Technikai“ ir Nustatymuose) */
+/* Prieigos el. paštai pagal vardus (vieną kartą; vėliau keičiama skiltyje „Gamyba ir kalendorius“ ir Nustatymuose) */
 function seedEmails(){db.flags=db.flags||{};if(db.flags.emails)return false;const E={};
  db.techs.forEach(t=>{const n=nz(t.name).split(/\s+/)[0];if(!t.email&&E[n])t.email=E[n]});db.flags.emails=1;return true}
 /* Pirmas įkėlimas po prisijungimo (administratorius): tuščias debesis → pasiūloma įkelti; kitaip naudojami debesies duomenys (šio kompiuterio išsaugomi kopijoje) */

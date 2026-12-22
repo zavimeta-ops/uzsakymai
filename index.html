@@ -4,6 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b6e6e">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-v2.svg"><link rel="apple-touch-icon" href="icon-v2.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://zavimeta-71a0c.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
 <title>Užsakymai</title>
 <style>
 :root{--bg:#eef1f3;--card:#fff;--tx:#18232c;--mu:#64727e;--ac:#0b6e6e;--acx:#fff;--bd:#d5dce1;--red:#b3261e;--warn:#fdf0e1}
@@ -142,7 +143,41 @@ body.nomoney .chip small,body.nomoney .aci small,body.nomoney .it label:has(.p),
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.seg button{padding:8px 12px}
 .out{font-size:14px;color:var(--mu)}
 @media(max-width:640px){dialog{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;margin:0;border-radius:0}}
-.st{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;margin:8px 0;font-size:13px;table-layout:fixed}.st th,.st td{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left;white-space:normal;overflow-wrap:anywhere}.st th:first-child,.st td:first-child{width:22%}.st th{font-size:12px}.st .r{text-align:right}.nw{white-space:nowrap}</style></head><body>
+.st{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;margin:8px 0;font-size:13px;table-layout:fixed}.st th,.st td{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left;white-space:normal;overflow-wrap:anywhere}.st th:first-child,.st td:first-child{width:22%}.st th{font-size:12px}.st .r{text-align:right}.nw{white-space:nowrap}
+/* ===== Išvaizda 2026-12-22: vienas stilius abiem programoms. Spalva žymi tik reikšmę (žr. spalvų sistemą), puošybos ja nedarome ===== */
+:root{--bg:#f3f5f6;--bd:#dfe5e8;--mu:#5b6973;--sh:0 1px 2px rgba(24,35,44,.05)}
+@media(prefers-color-scheme:dark){:root{--bg:#11171b;--bd:#2b3740;--mu:#9aa8b2;--sh:none}}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h2,h3{letter-spacing:-.01em;text-wrap:balance}
+button{border-radius:8px;transition:background-color .12s,border-color .12s}button.g:hover{border-color:var(--ac);color:var(--ac)}button.g{background:var(--card)}
+input,select,textarea{border-radius:8px}
+.cards div,.hk,.hsec,.mmc,.mmwf,.tc,.wrap,.oc{box-shadow:var(--sh)}
+dialog{border-radius:14px;box-shadow:0 20px 60px rgba(10,20,28,.25)}
+.mmc{border-left:1px solid var(--bd)}.mmc .mmi{color:var(--mc);display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--mc) 11%,transparent)}
+.mmc summary b,.mmsum b{color:var(--tx)!important;font-weight:700;letter-spacing:-.02em}.mmc summary::after{font-weight:600}
+.mmbars i,.mmwf i{height:10px;border-radius:5px}
+/* Sprendimai */
+.decs{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px 6px;margin-bottom:14px;box-shadow:var(--sh)}.decs h3{margin:0 0 4px;font-size:16px}
+.dec{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--bd)}.dec:first-of-type{border-top:0}.dec[onclick]{cursor:pointer}.dec[onclick]:hover b{color:var(--ac)}
+.dec>div{flex:1;min-width:0}.dec b{font-size:15px}.dec p{margin:2px 0 0;color:var(--mu);font-size:14px;max-width:95ch}
+.dec .di{flex:none;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--dc);background:color-mix(in srgb,var(--dc) 12%,transparent)}.dec .di svg{width:22px;height:22px}
+.d-late{--dc:var(--c-late)}.d-pay{--dc:var(--c-pay)}.d-lim{--dc:var(--c-lim)}
+.dec .dl{flex:none;align-self:center;color:var(--ac);font-weight:600;font-size:14px;white-space:nowrap}
+/* Telefonas: skiltys apačioje, po nykščiu */
+header{padding:10px 14px}header h1{font-size:17px}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;flex-wrap:nowrap;gap:0;overflow:visible;background:var(--card);border-top:1px solid var(--bd);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#tabs:empty{display:none}
+#tabs button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11.500px;font-weight:600;border:0;border-radius:10px;color:var(--mu);background:none}
+#tabs button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#tabs button.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 9%,transparent)}
+main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.fab{bottom:calc(76px + env(safe-area-inset-bottom))}#toast{margin-bottom:64px}
+.sw{display:flex;background:color-mix(in srgb,var(--bd) 60%,var(--bg));border-radius:10px;padding:3px;margin-bottom:12px}.sw button{flex:1;background:none;border:0;color:var(--mu);font-weight:600;padding:9px 6px}.sw button.on{background:var(--card);color:var(--tx);box-shadow:var(--sh)}
+.seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}.seg button{flex:none;border-radius:20px;padding:8px 14px}
+.cot{table-layout:auto}.cot td,.cot th{overflow-wrap:normal}.cot td.nw{white-space:nowrap}.cot th:first-child,.cot td:first-child{width:auto}
+.copg h3{margin:20px 0 8px;font-size:17px}.copg .decs h3{margin:0 0 4px}.copg .st{font-size:14px}
+.cogrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cok{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;box-shadow:var(--sh);min-width:0}.cok>span{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mu)}.cok svg{width:18px;height:18px;color:var(--mc);flex:none}.cok>b{display:block;font-size:19px;letter-spacing:-.02em;margin:4px 0 2px}.cok small{color:var(--mu);font-size:12px}
+.coq{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin:0 0 8px;padding:0 12px}.coq summary{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--tx);margin:0;padding:11px 0;list-style:none}.coq summary::-webkit-details-marker{display:none}.coq summary small{display:block;color:var(--mu);font-weight:400}.coq summary b{white-space:nowrap}
+@media(max-width:800px){.dc{min-height:0}}.mmc summary{padding:12px 14px}.mmg{gap:10px}.mmc,.mmg details{margin:0}.mmwf{padding:6px 12px}.mmwf>div{grid-template-columns:1fr auto}.mmwf .eq b{font-size:16px}.mmwf .eq{margin:0 -12px;padding:8px 12px}.mmwf .eq small,.mmc summary small{font-weight:400}
+</style></head><body>
 <header><img class="lgz" src="brand/zenklas.svg" alt="Žavimeta" width="28" height="28"><h1 id="ttl">Užsakymai</h1><div id="tabs"></div><button class="g" id="cloudb" onclick="acct()">☁ …</button><button class="g" id="acctb" onclick="acct()" hidden>👤 Paskyra</button></header>
 <main id="main"><div class="empty">Kraunama…</div></main><dialog id="dlg"></dialog>
 <script>
@@ -355,7 +390,7 @@ function extRead(o,d){const x=$('#f_extn'),e=$('#f_extp');if(!x){if(!cl(o.client
  o.extNo=v?(/[\/\\]/.test(v)?v:p+v):'';return o.br?null:ep}
 function editOrder(id){
  if(!db.clients.length)return alert('Pirmiausia pridėkite klientą skiltyje „Klientai“.');
- if(!db.techs.length)return alert('Pirmiausia pridėkite dantų techniką skiltyje „Technikai“.');
+ if(!db.techs.length)return alert('Pirmiausia pridėkite dantų techniką skiltyje „Gamyba ir kalendorius“.');
  const o=id?JSON.parse(JSON.stringify(db.orders.find(x=>x.id==id))):{id:uid(),num:'',clientId:db.clients[0].id,techId:(myTechs()||[])[0]||'',patient:'',date:today(),due:'',status:ST[0],stage:'',hist:[],implantId:'',items:[{name:'',qty:1,price:0}],notes:'',paid:false,isNew:true};
  o.hist=o.hist||[];o.stage=o.stage||'';
  const d=$('#dlg');let extP=null,oth=false,touched=false;
@@ -400,7 +435,7 @@ function editOrder(id){
   <label>Mūsų užsakymo nr.<input id="f_no" placeholder="Automatinis" value="${esc(o.num)}"></label>
   <label>Dantų technikas<select id="f_t">${o.techId?'':'<option value="">Pasirinkite…</option>'}${tList().map(t=>`<option value="${t.id}" ${t.id==o.techId?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
   <label>Gavimo data<input id="f_d" type="date" value="${o.date}"></label>
-  <label>Statusas<select id="f_s">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></label>
+  <label>Būsena<select id="f_s">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></label>
   ${done(o.status)?`<label>Atlikimo data<input id="f_dn" type="date" value="${o.doneAt||''}"></label>`:''}</div>
   <p style="margin:10px 0 6px;color:var(--mu);font-size:13px">Darbai: spauskite paslaugą, kad ji būtų pridėta (dar kartą spaudus kiekis padidėja)</p>${pickerHtml()}
   
@@ -598,7 +633,7 @@ new MutationObserver(selWire).observe(document.body,{childList:true,subtree:true
 var CL={user:null,me:null,R:{},synced:{},loaded:{},unsub:[],unsubU:[],pend:0,err:'',later:false,sums:{},cat:null,on:false};
 let vt='*';/* kurio techniko kalendorius ir darbai rodomi (meistrui su darbuotojais) */
 const curT=()=>myTechs().includes(vt)?vt:myTechs()[0];
-let tab='orders',ofl='act',q='',tw=0;
+let tab='',ofl='act',q='',tw=0;
 const myTechs=()=>CL.me?CL.me.techs||[]:[];
 const tList=()=>db.techs.filter(t=>myTechs().includes(t.id));
 const toTop=()=>window.scrollTo(0,0);
@@ -723,24 +758,34 @@ function pwDlg(){const d=$('#dlg');
 /* ---- Ekranai ---- */
 function render(){
  if(CL.on)autoAdvance();
- const h=$('#ttl'),TB=[['orders','Užsakymai'],['cal','Kalendorius'],['mine','Mano darbai'],...(myMM()?[['mm','Mano mėnuo']]:[]),...(myFin()?[['fin','Finansai']]:[])];if(tab=='fin'&&!myFin())tab='orders';if(tab=='mm'&&!myMM())tab='orders';
+ const h=$('#ttl'),co=isBoss(),TB=[...(co?[['co','Įmonė','home']]:[]),['orders','Užsakymai','list'],['cal','Kalendorius','cal'],['mine',co?'Darbai':'Mano darbai','tooth'],...(myFin()||myMM()?[['fin',co?'Pinigai':'Mano pinigai','coin']]:[])];if(!tab)tab=co?'co':'orders';if(!TB.some(x=>x[0]==tab)&&CL.on&&CL.user)tab='orders';
  if(!CL.user||CL.err=='denied'||!CL.on){h.textContent='Užsakymai';$('#tabs').innerHTML='';
   $('#main').innerHTML=!CL.user?vLogin():CL.err=='denied'?`<div class="login"><h2>Prieiga nesuteikta</h2><p>Paskyra <b>${esc(CL.user.email)}</b> dar neturi prieigos. Kreipkitės į laboratorijos vadovą, kad jis įrašytų šį el. paštą prie jūsų vardo.</p><div class="bt"><button class="g" onclick="FB.signOut(FB.auth)">Atsijungti</button></div></div>`:'<div class="empty">Kraunami duomenys…</div>';
   return wireLogin()}
  h.textContent=CL.me.name||'Mano užsakymai';document.body.classList.toggle('nomoney',noMoney());
- $('#tabs').innerHTML=TB.map(([k,l])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('');
+ $('#tabs').innerHTML=TB.map(([k,l,i])=>`<button class="${tab==k?'on':''}" ${tab==k?'aria-current="page"':''} onclick="if(tab!='${k}'){tab='${k}';render();scrollTo(0,0)}else scrollTo({top:0,behavior:'smooth'})">${nico(i)}<span>${l}</span></button>`).join('');
  const me=db.techs.find(t=>t.id==curT());
- $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>tchips()+techCal(me),mine:()=>tchips(1)+vMine(),fin:vFin,mm:vMMp}[tab])()+(tab!='mine'&&tab!='fin'&&tab!='mm'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
+ $('#main').innerHTML=!me?'<div class="empty">Laukiama duomenų iš laboratorijos…</div>':({orders:vOrders,cal:()=>tchips()+techCal(me),mine:()=>tchips(1)+vMine(),fin:vMoney,co:vCo}[tab])()+(tab=='orders'||tab=='cal'?'<button class="fab" onclick="editOrder()">+ Naujas užsakymas</button>':'');
 }
+/* Apatinės juostos ikonos */
+const NICO={home:'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6',list:'M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5',cal:'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',tooth:'M12 5.500C10.500 4 8.500 3.500 7 4 4.500 4.800 4 7.500 4.500 10c.4 2 1.200 3 1.600 5.500.3 2 .6 4.500 1.900 4.500 1.500 0 1.500-3 2.200-4.500.4-.9 1-1.300 1.800-1.300s1.400.4 1.800 1.300c.7 1.500.7 4.500 2.200 4.500 1.300 0 1.600-2.500 1.900-4.500.4-2.500 1.200-3.500 1.600-5.500.5-2.500 0-5.200-2.500-6C15.500 3.500 13.500 4 12 5.500z',coin:'M4 7h16v11H4zM4 11h16M15 15h2'};
+const nico=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${NICO[k]}"/></svg>`;
+/* Įmonės vaizdą gauna tik vadovas (jį į jo suvestinę įrašo laboratorijos programa) */
+const isBoss=()=>!!(myMM()||{}).mmAll;
+function vCo(){const F=myMM(),A=F.mmAll;return staleW(F)+`<div class="copg">${A.co}</div><p class="note">Atnaujinta ${esc(A.at||'')}. Skaičius perskaičiuoja laboratorijos programa, kai ji atidaryta kompiuteryje.</p>`}
+/* Mano pinigai: „Mėnuo“ – prognozė iki mėnesio pabaigos, „Balansas“ – kiek liktų sumokėjus visas skolas */
+let monV='';
+function vMoney(){const m=!!myMM(),f=!!myFin();if(!monV)monV=m?'mm':'fin';if(monV=='mm'&&!m)monV='fin';if(monV=='fin'&&!f)monV='mm';
+ return (m&&f?`<div class="sw">${[['mm','Šis mėnuo'],['fin','Balansas ir skolos']].map(([k,l])=>`<button class="${monV==k?'on':''}" onclick="monV='${k}';render()">${l}</button>`).join('')}</div>`:'')+(monV=='mm'?vMMp():vFin())}
 /* ---- Mano mėnuo: laboratorijos programos paruoštas dalininko mėnesio vaizdas (Matui – ir visų dalininkų bei įmonės) ---- */
 const myMM=()=>{const f=(CL.sums[myTechs()[0]]||{}).fin;return f&&(f.mm||f.mmAll)?f:null};
 let mmV='';
 /* Suvestines perskaičiuoja laboratorijos programa, kai ji atidaryta kompiuteryje. Jei ji ilgai neatidaryta – perspėjama, kad skaičiai seni. */
 const staleW=F=>{const a=F&&F.at;if(!/^\d{4}-\d{2}-\d{2}$/.test(a||''))return '';const d=Math.round((new Date(today())-new Date(a))/864e5);
  return d>=2?`<p class="note" style="border-left:4px solid var(--c-pay);padding:6px 10px;background:var(--card)"><b style="color:var(--c-pay)">Skaičiai ${d} d. senumo</b> (${esc(a)}). Atidarykite laboratorijos programą kompiuteryje – jie atsinaujins.</p>`:''};
-function vMMp(){const F=myMM(),A=F.mmAll,W=staleW(F);if(A){const K=['Įmonė',...Object.keys(A.h)];if(!K.includes(mmV))mmV=K[0];
-  return W+`<div class="mmseg" style="margin-bottom:10px">${K.map(k=>`<button class="${k==mmV?'on':''}" onclick="mmV='${k}';render()">${esc(k)}</button>`).join('')}</div><p class="note">Atnaujinta ${esc(A.at||'')} (laboratorijos programa perskaičiuoja kas kelias minutes).</p>${mmV=='Įmonė'?A.co:A.h[mmV]}`}
- return W+`<p class="note">Atnaujinta ${esc(F.mm.at||'')}. Paspauskite kortelę – pamatysite, iš ko skaičius sudarytas.</p>${F.mm.h}`}
+function vMMp(){const F=myMM(),A=F.mmAll,W=staleW(F);if(A){const K=Object.keys(A.h);if(!K.includes(mmV))mmV=K[0];
+  return W+`<div class="mmseg" style="margin-bottom:10px">${K.map(k=>`<button class="${k==mmV?'on':''}" onclick="mmV='${k}';render()">${esc(k)}</button>`).join('')}</div><p class="note">Atnaujinta ${esc(A.at||'')} (laboratorijos programa perskaičiuoja kas kelias minutes).</p>${A.h[mmV]}`}
+ return W+`<p class="note">Atnaujinta ${esc(F.mm.at||'')}.</p>${F.mm.h}`}
 /* ---- Finansai: dalininko balansas (pagal Žanetos lentelę), matomas tik pačiam ---- */
 const myFin=()=>{const f=(CL.sums[myTechs()[0]]||{}).fin;return f&&f.m&&f.m.length?f:null};
 let finI=-1;
@@ -750,15 +795,15 @@ function vFin(){const F=myFin(),L=F.m,i=finI<0||finI>=L.length?L.length-1:finI,x
  const R=F.rec||{},ap=cur?(F.ap||0):0,pl=cur?(F.plan||0):0,pay=r2(ap+pl),fin=r2(x.bal-pay-x.pct),rc=r2((R.bank||0)+(R.cash||0));
  const step=(n,l,sub,v,big,cls,c)=>`<tr${big?' style="background:var(--bg)"':''}><td style="width:34px;font-size:18px;color:${c||'var(--mu)'};border-left:4px solid ${c||'transparent'}">${n}</td><td>${big?'<b>'+l+'</b>':l}${sub?`<br><small class="mu">${sub}</small>`:''}</td><td class="r nw" style="font-size:${big?'18':'15'}px">${big?'<b class="'+(cls||'')+'">':''}${v}${big?'</b>':''}</td></tr>`;
  const neg=v=>v?'−'+eur(v).replace('−',''):eur(0);
- return staleW(F)+`<div class="seg">${L.map((y,k)=>`<button class="${k==i?'':'g'}" onclick="finI=${k};render()">${mV(y.m)[0].toUpperCase()+mV(y.m).slice(1)}${k==L.length-1?' (dabar)':''}</button>`).join('')}</div>
- <div class="cards"><div style="flex:1"><b class="${fin<0?'red':''}" style="font-size:28px">${eur(fin)}</b><span>${cur?'Galutinis likutis: tiek liks jums, kai bus sumokėtos visos sąskaitos ir atidėti mokesčiai':'Galutinis likutis mėnesio pabaigoje (po mokesčių)'}</span></div></div>
+ return staleW(F)+`<div class="seg">${L.map((y,k)=>`<button class="${k==i?'':'g'}" onclick="finI=${k};render()">${MNn[+y.m.slice(5,7)-1]}${k==L.length-1?' (dabar)':''}</button>`).join('')}</div>
+ <div class="cards"><div style="flex:1"><b class="${fin<0?'red':''}" style="font-size:28px">${eur(fin)}</b><span>${cur?'Sumokėjus visas skolas: tiek jums liktų, jei šiandien būtų apmokėtos visos sąskaitos ir atidėti mokesčiai':'Balansas po mokesčių mėnesio pabaigoje'}</span></div></div>
  <table class="st" style="font-size:15px">
  ${step('1','Einamasis balansas',cur?(x.zan?'kiek dabar turite':'kiek dabar turite · preliminaru, dar nesutikrinta su buhaltere'):'mėnesio pabaigoje',eur(x.bal),1,x.bal<0?'red':'','var(--c-bank)')}
  ${cur?step('2','Būsimi mokėjimai',`neapmokėtos sąskaitos: tiekėjams ${eur(ap)}, algos ir mokesčiai ${eur(pl)}`,neg(pay),0,'','var(--c-pay)'):''}
  ${step(cur?'3':'2','Išimta grynaisiais per metus',`nuo šios sumos skaičiuojami mokesčiai`,eur(x.isimta))}
  ${step(cur?'4':'3','Būsimi mokesčiai',`32 % nuo išimtų grynųjų (pelno ir GPM)`,neg(x.pct),0,'','var(--c-lim)')}
- ${step('=','Galutinis likutis',cur?'1 − 2 − 4':'1 − 3',eur(fin),1,fin<0?'red':'',fin<0?'var(--c-late)':'var(--c-info)')}</table>
- ${cur&&rc?`<p style="margin:8px 0">Klinikos jums dar skolingos: <b style="color:var(--c-in)">${eur(rc)}</b><br><small class="mu">Kai sumokės, einamasis balansas ir galutinis likutis padidės šia suma.</small></p>`:''}
+ ${step('=',cur?'Sumokėjus visas skolas':'Balansas po mokesčių',cur?'1 − 2 − 4':'1 − 3',eur(fin),1,fin<0?'red':'',fin<0?'var(--c-late)':'var(--c-info)')}</table>
+ ${cur&&rc?`<p style="margin:8px 0">Klinikos jums dar skolingos: <b style="color:var(--c-in)">${eur(rc)}</b><br><small class="mu">Kai sumokės, balansas padidės šia suma.</small></p>`:''}
  ${cur&&(F.apL||[]).length?`<details><summary>2 · Neapmokėtos tiekėjų sąskaitos (${F.apL.length}) – ${eur(ap)}</summary><table class="st">${F.apL.map(([n,d,v])=>`<tr><td>${esc(n)}<br><small class="mu">${esc(d)}</small></td><td class="r nw">${eur(v)}</td></tr>`).join('')}</table></details>`:''}
  ${cur&&(F.planL||[]).length?`<details><summary>2 · Algos ir mokesčiai (${F.planL.length}) – ${eur(pl)}</summary><table class="st">${F.planL.map(([l,v])=>row(esc(l),v,-1)).join('')}</table></details>`:''}
  ${cur&&(R.L||[]).length?`<details><summary>Klinikų neapmokėtos sąskaitos (${R.L.length}) – ${eur(rc)}</summary><table class="st">${R.L.map(([n,d,v,c])=>`<tr><td>${esc(n)}<br><small class="mu">${esc(d)}${c?' · grynaisiais':''}</small></td><td class="r nw">${eur(v)}</td></tr>`).join('')}</table></details>`:''}
@@ -795,6 +840,7 @@ const mAdd=(m,k)=>{const d=new Date(m+'-15');d.setMonth(d.getMonth()+k);return d
    Gaminama ir „atlikta, dar neįtraukta į sąskaitą“ skaičiuojama iš užsakymų (visi mėnesiai kartu, nes neįtraukti darbai persikelia).
    Išrašyta / apmokėta – iš laboratorijos santraukos: išrašyta pagal darbų mėnesį, apmokėta pagal apmokėjimo mėnesį (vėluojantis apmokėjimas persikelia į tą mėnesį, kai gautas). */
 const MN=['sausio','vasario','kovo','balandžio','gegužės','birželio','liepos','rugpjūčio','rugsėjo','spalio','lapkričio','gruodžio'];
+const MNn=['Sausis','Vasaris','Kovas','Balandis','Gegužė','Birželis','Liepa','Rugpjūtis','Rugsėjis','Spalis','Lapkritis','Gruodis'];
 const MNv=['sausį','vasarį','kovą','balandį','gegužę','birželį','liepą','rugpjūtį','rugsėjį','spalį','lapkritį','gruodį'];
 const mN=m=>MN[+m.slice(5,7)-1],mV=m=>MNv[+m.slice(5,7)-1];
 const isPlateT=t=>(((CL.sums[t]||{}).pay)||[]).length>0;
@@ -806,7 +852,7 @@ const curM=()=>today().slice(0,7);
 const oldNI=L=>L.filter(o=>(o.doneAt||'').slice(0,7)<curM());
 const monBar=()=>`<div class="bar"><button class="g" onclick="mym=mAdd(mym,-1);render()">‹</button><label>Mėnuo <input type="month" value="${mym}" onchange="mym=this.value||mym;render()"></label><button class="g" onclick="mym=mAdd(mym,1);render()">›</button></div>`;
 function monOf(t){const M=(CL.sums[t]||{}).money;if(!M)return null;const pm=mAdd(mym,-1),I=M.inv[pm]||{t:0,p:0};return {pm,it:I.t,ip:I.p,iu:Math.round((I.t-I.p)*100)/100,got:M.paidM[mym]||0,un:M.un||0,at:M.at}}
-const niList=(L,pl)=>L.length?`<h4 style="margin:16px 0 6px">Atlikta, dar neįtraukta į sąskaitą (${L.length})</h4>`+L.sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1).map(o=>`<div class="oc"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${pl?(plQ(o)?plTxt(plQ(o)):''):eur(total(o))}</b></div><div class="w">${esc(cno(o))}${multi()&&vt=='*'?' · <b>'+esc(tn(o.techId))+'</b>':''} · atlikta ${o.doneAt||''}${(o.doneAt||'').slice(0,7)<curM()?' <b>(ankstesnis mėn.)</b>':''}</div><div>${esc(worksTxt(o))}</div></div>`).join(''):'';
+const niList=(L,pl)=>L.length?`<h4 style="margin:16px 0 6px">Atlikta, dar neįtraukta į sąskaitą (${L.length})</h4>`+L.sort((a,b)=>(a.doneAt||'')<(b.doneAt||'')?-1:1).map(o=>`<div class="oc"><div class="t"><b>${esc(o.num)}</b><span>${esc(o.patient)}</span><span class="sp"></span><b>${pl?(plQ(o)?plTxt(plQ(o)):''):eur(total(o))}</b></div><div class="w">${esc(clShort(cn(o.clientId)))}${o.br?' · '+esc(o.br):''}${multi()&&vt=='*'?' · <b>'+esc(tn(o.techId))+'</b>':''} · atlikta ${o.doneAt||''}${(o.doneAt||'').slice(0,7)<curM()?' <b>(ankstesnis mėn.)</b>':''}</div><div>${esc(worksTxt(o))}</div></div>`).join(''):'';
 function vMine(){if(multi()&&vt=='*'&&!noMoney())return vMineAll();if(noMoney())return vMinePl(curT(),false);const t=curT();if(isPlateT(t))return vMinePl(t,true);return vMineMoney(t)}
 function vMineMoney(t){const W=wipOf(t),N=niOf(t),O=oldNI(N),m=monOf(t);
  return monBar()+`<div class="cards">
@@ -826,7 +872,7 @@ function vMinePl(t,money){const W=wipOf(t),N=mine().filter(o=>o.techId==t&&!o.in
  ${P&&(P.res||P.keep)?`<div><b>${P.res}</b><span>Plokštelių rezerve${P.keep?' (+'+P.keep+' šį mėn.)':''}</span></div>`:''}</div>
  <p class="note">Į normą plokštelės įskaitomos, kai darbas įtraukiamas į ataskaitą klinikai (už tą darbų mėnesį). Neįtrauktos persikelia į kitą mėnesį. Skaičiuojami tik plokšteliniai protezai (VŽ + AŽ = 2), be šaukštų ir pataisų.</p>`+niList(N,!money)}
 /* Meistrui: visų jo technikų santrauka */
-function vMineAll(){const T=tList();
+function vMineAll(){const T=tList(),e0=v=>eur(v).replace(/,\d\d/,'');
  const R=T.map(t=>{const W=wipOf(t.id),N=niOf(t.id),pl=isPlateT(t.id),P=((CL.sums[t.id]||{}).pay||[]).find(x=>x.m==mym);return {t,W,N,pl,P,m:pl?null:monOf(t.id),pw:W.reduce((a,o)=>a+plWip(o),0),po:mine().filter(o=>o.techId==t.id&&!o.invoiceId).reduce((a,o)=>a+plOut(o),0)}});
  const S=f=>R.reduce((a,x)=>a+(f(x)||0),0),pm=mAdd(mym,-1),AN=R.flatMap(x=>x.N);
  return monBar()+`<div class="cards">
@@ -835,17 +881,17 @@ function vMineAll(){const T=tList();
  <div><b>${eur(S(x=>x.m&&x.m.it))}</b><span>Išrašyta už ${mN(pm)} darbus<br>✓ apmokėta ${eur(S(x=>x.m&&x.m.ip))}</span></div>
  <div><b style="color:var(--c-in)">${eur(S(x=>x.m&&x.m.got))}</b><span>Gauta per ${mV(mym)}</span></div>
  <div><b style="color:var(--c-in)">${eur(S(x=>x.m&&x.m.un))}</b><span>Laukiama apmokėjimo (visi mėn.)</span></div></div>
- <table class="st"><tr><th>Technikas</th><th class="r">Gaminama</th><th class="r">Neįtraukta</th><th class="r">Išrašyta ${esc(mN(pm))}</th><th class="r">Gauta ${esc(mV(mym))}</th></tr>
+ <table class="st cot"><tr><th>Technikas</th><th class="r">Gaminama</th><th class="r">Neįtraukta</th><th class="r">Išrašyta ${esc(mN(pm))}</th><th class="r">Gauta ${esc(mV(mym))}</th></tr>
  ${R.map(x=>`<tr><td>${esc(x.t.name.split(' ')[0])}${x.pl?`<br><small class="mu">${x.P?'norma '+x.P.n+'/'+x.P.q+(x.P.over?' · +'+x.P.over:''):'plokštelės'}</small>`:''}</td>
-  <td class="r nw">${eur(sum(x.W))}${x.pl?`<br><small class="mu">${x.pw} plokšt.</small>`:''}</td><td class="r nw">${eur(sum(x.N))}${x.pl?`<br><small class="mu">${x.po} plokšt.</small>`:''}</td>
-  <td class="r nw">${x.m?eur(x.m.it)+(x.m.iu?`<br><small style="color:var(--c-in)">laukiama ${eur(x.m.iu)}</small>`:''):'<span class="mu">—</span>'}</td><td class="r nw">${x.m?eur(x.m.got):'<span class="mu">—</span>'}</td></tr>`).join('')}
- <tr><td><b>Iš viso</b></td><td class="r nw"><b>${eur(S(x=>sum(x.W)))}</b></td><td class="r nw"><b>${eur(S(x=>sum(x.N)))}</b></td><td class="r nw"><b>${eur(S(x=>x.m&&x.m.it))}</b></td><td class="r nw"><b>${eur(S(x=>x.m&&x.m.got))}</b></td></tr></table>
+  <td class="r nw">${e0(sum(x.W))}${x.pl?`<br><small class="mu">${x.pw} plokšt.</small>`:''}</td><td class="r nw">${e0(sum(x.N))}${x.pl?`<br><small class="mu">${x.po} plokšt.</small>`:''}</td>
+  <td class="r nw">${x.m?e0(x.m.it)+(x.m.iu?`<br><small style="color:var(--c-in)">laukiama ${e0(x.m.iu)}</small>`:''):'<span class="mu">—</span>'}</td><td class="r nw">${x.m?e0(x.m.got):'<span class="mu">—</span>'}</td></tr>`).join('')}
+ <tr><td><b>Iš viso</b></td><td class="r nw"><b>${e0(S(x=>sum(x.W)))}</b></td><td class="r nw"><b>${e0(S(x=>sum(x.N)))}</b></td><td class="r nw"><b>${e0(S(x=>x.m&&x.m.it))}</b></td><td class="r nw"><b>${e0(S(x=>x.m&&x.m.got))}</b></td></tr></table>
  <p class="note">Rimos darbai atlyginimui skaičiuojami pagal plokšteles, todėl jos išrašymo ir apmokėjimo stulpeliai tušti. Apmokėjimas skaičiuojamas tą mėnesį, kada gauti pinigai.</p>`+niList(AN,false)}
 /* Technikui, kuriam mokama pagal plokšteles – senas pavadinimas paliktas suderinamumui */
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-22a';
+const APPV='2026-12-22b';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>

@@ -74,7 +74,7 @@ function wipHtml(){
 }
 
 
-/* ---- Darbuotojo atlyginimas pagal plokšteles: skaičiuojama, kai darbas įtrauktas į ataskaitą klinikai (skiltis „Sąskaitos“), pagal dokumento datą ---- */
+/* ---- Darbuotojo atlyginimas pagal plokšteles: skaičiuojama, kai darbas įtrauktas į ataskaitą klinikai (skiltis „Išrašytos ir apmokėjimai“), pagal dokumento datą ---- */
 let pm=+today().slice(8,10)<=10?(()=>{const d=new Date(+today().slice(0,4),+today().slice(5,7)-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})():today().slice(0,7),pt='';
 const isPlate=i=>!i.base&&catOf(i.name)=='plate';
 const plQ=o=>o.items.filter(isPlate).reduce((s,i)=>s+i.qty,0);
@@ -82,8 +82,10 @@ function seedCash(){db.techs.forEach(t=>{if(t.cashPct===undefined)t.cashPct=/^ta
 function seedRes1(){const t=(db.techs||[]).find(x=>/^rima\s/i.test(String(x.name).trim()));if(!t||t.payRes)return;
  t.payRes={open:[{m:'2026-10',n:15,v:0,note:'Spalio viršijimas, nepridėtas prie spalio algos'}],dec:{'2026-11':{use:15,keep:0}}}}
 function seedPay2(){db.techs.forEach(t=>{if(t.payQuota===undefined)Object.assign(t,/^rima\s/i.test(String(t.name).trim())?{payBase:1500,payQuota:30,payPct:40}:{payBase:0,payQuota:0,payPct:0})})}
+const mLabelG=m=>m.slice(0,4)+' m. '+MG[+m.slice(5,7)-1];
 const mLabel=m=>m?m.slice(0,4)+' m. '+['sausis','vasaris','kovas','balandis','gegužė','birželis','liepa','rugpjūtis','rugsėjis','spalis','lapkritis','gruodis'][+m.slice(5,7)-1]:'';
 /* Bendros pagalbinės: suapvalinimas iki centų ir paspaudžiama kortelė (on – ar pažymėta, js – ką daro paspaudus) */
+const pl3=(n,a,b,c)=>n+' '+(n%10==1&&n%100!=11?a:n%10>1&&(n%100<10||n%100>20)?b:c);
 const rnd=x=>Math.round((+x||0)*100)/100;
 const card=(on,js,v,l,cls)=>`<div class="clk ${on?'on':''}" onclick="${js}"><b${cls?` class="${cls}"`:''}>${v}</b><span>${l}</span></div>`;
 const tglCard=(vn,cur,k,v,l,off)=>card(cur==k,`${vn}=${vn}=='${k}'?'${off||''}':'${k}';render()`,v,l);
@@ -147,12 +149,12 @@ function resOpen(){const t=db.techs.find(x=>x.id==pt),S=resOf(t),o=S.open[0]||{m
  form('Pradinis rezervo likutis: '+esc(t.name),[['m','Kurio mėnesio viršytos plokštelės','month'],['n','Plokštelių skaičius','number'],['v','Vienos plokštelės kaina, € (tuščia – vidutinė)','number'],['note','Pastaba']],{m:o.m,n:o.n,v:o.v||'',note:o.note||''},
   w=>{const n=Math.round(+w.n||0);S.open=n>0?[{m:w.m||mAdd(pm,-1),n,v:+w.v||0,note:w.note||''}]:[]})}
 function payHtml(){const E=db.techs.filter(t=>+t.payQuota>0);
- if(!E.length)return `<h3 style="margin:0 0 8px">Darbuotojo atlyginimas</h3><p class="note">Skiltyje „Technikai“ prie darbuotojo spauskite „Keisti“ ir įrašykite fiksuotą algą, plokštelių normą ir priedo procentą.</p><hr style="border:0;border-top:1px solid var(--bd);margin:24px 0">`;
+ if(!E.length)return `<h3 style="margin:0 0 8px">Darbuotojo atlyginimas</h3><p class="note">Skiltyje „Gamyba ir kalendorius“ prie darbuotojo spauskite „Keisti“ ir įrašykite fiksuotą algą, plokštelių normą ir priedo procentą.</p><hr style="border:0;border-top:1px solid var(--bd);margin:24px 0">`;
  if(!E.some(t=>t.id==pt))pt=E[0].id;const t=db.techs.find(x=>x.id==pt),R=payRows(pt,pm),c=payCalc(t,R,pm);
  const mine=db.orders.filter(o=>o.techId==pt&&!o.invoiceId),wip=mine.filter(o=>!done(o.status)).reduce((s,o)=>s+plQ(o),0),fin=mine.filter(o=>done(o.status)).reduce((s,o)=>s+plQ(o),0);
  const rows=R.map(r=>`<tr><td class="w">${cnoH(r.o)}</td><td class="nw">${esc(r.o.num)}</td><td class="w">${esc(r.o.patient)}</td><td class="tx">${esc(r.i.name)}</td><td class="r">${r.i.qty}</td><td class="r">${eur(r.i.qty*r.i.price)}</td><td class="r">${r.bon?eur(r.bon):''}</td></tr>`).join('');
  return `<h3 style="margin:0 0 8px">Darbuotojo atlyginimas pagal plokšteles</h3>
- <p class="note">Plokštelės skaičiuojamos, kai darbas jau įtrauktas į ataskaitą klinikai (skiltis „Sąskaitos“), pagal ataskaitos <b>darbų mėnesį</b>, ne pagal išrašymo datą: lapkričio ataskaita, išrašyta gruodžio 1 d., skaičiuojama lapkričiui. Į ataskaitas neįtraukti darbai persikelia į kitą mėnesį. Darbų mėnesį galima pakeisti skiltyje „Sąskaitos“, atidarius sąskaitą. Individualūs šaukštai, pataisos ir perbazavimai nesiskaičiuoja. VŽ + AŽ = 2 plokštelės.</p>
+ <p class="note">Plokštelės skaičiuojamos, kai darbas jau įtrauktas į ataskaitą klinikai (skiltis „Išrašytos ir apmokėjimai“), pagal ataskaitos <b>darbų mėnesį</b>, ne pagal išrašymo datą: lapkričio ataskaita, išrašyta gruodžio 1 d., skaičiuojama lapkričiui. Į ataskaitas neįtraukti darbai persikelia į kitą mėnesį. Darbų mėnesį galima pakeisti skiltyje „Išrašytos ir apmokėjimai“, atidarius sąskaitą. Individualūs šaukštai, pataisos ir perbazavimai nesiskaičiuoja. VŽ + AŽ = 2 plokštelės.</p>
  <div class="bar"><select onchange="pt=this.value;render()">${E.map(x=>`<option value="${x.id}" ${x.id==pt?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
  <label>Mėnuo <input type="month" value="${pm}" onchange="pm=this.value||pm;render()"></label><span class="sp"></span><button class="g" onclick="printPay()">Spausdinti ataskaitą</button></div>
  <div class="cards"><div><b>${c.n}${c.use?' + '+c.use:''}</b><span>Pagaminta plokštelių (${pm})${c.use?', + iš rezervo':''}</span></div><div><b>${c.q}</b><span>Norma už ${eur(t.payBase)} į rankas</span></div>

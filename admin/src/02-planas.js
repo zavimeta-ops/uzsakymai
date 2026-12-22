@@ -80,9 +80,9 @@ const REV_LIM=300000;
 /* Pajamų riba Mėnesio plane: tie patys skaičiai kaip „Pajamos“ skiltyje (limData) – vienas šaltinis */
 function revHtml(){const y=today().slice(0,4),D=limData(y);if(!D.C)return '';const left=REV_LIM-D.now,pc=Math.min(100,D.now/REV_LIM*100),warn=left<REV_LIM*0.08;
  return `<h3 style="margin:18px 0 8px">Pajamų riba ${y} m.: 300 000 €</h3>
- <div class="cards"><div class="clk" onclick="tab='inc';limOpen='now';render()" title="Iš ko susideda – skiltyje „Pajamos“"><b>${eur(D.now)}</b><span>Išrašyta per ${y} m. (su grynaisiais)</span></div><div><b class="${left<0||warn?'red':''}">${left<0?'viršyta '+eur(-left):eur(left)}</b><span>${left<0?'Riba viršyta':'Dar galima išrašyti iki ribos'}</span></div></div>
+ <div class="cards"><div class="clk" onclick="tab='inc';limOpen='now';render()" title="Iš ko susideda – skiltyje „Pajamos ir 300 000 €“"><b>${eur(D.now)}</b><span>Išrašyta per ${y} m. (su grynaisiais)</span></div><div><b class="${left<0||warn?'red':''}">${left<0?'viršyta '+eur(-left):eur(left)}</b><span>${left<0?'Riba viršyta':'Dar galima išrašyti iki ribos'}</span></div></div>
  <div class="lbar" style="margin:2px 0 4px"><div style="width:${pc}%;background:${left<0?'var(--red)':warn?'#e0a100':'var(--ac)'}"></div></div>
- <p class="cap">Skaičiuojama pagal sąskaitų datą: Žanetos suma Rivilėje + vėliau programoje išrašytos sąskaitos. Išsamiau – skiltyje „Pajamos“.</p>`}
+ <p class="cap">Skaičiuojama pagal sąskaitų datą: Žanetos suma Rivilėje + vėliau programoje išrašytos sąskaitos. Išsamiau – skiltyje „Pajamos ir 300 000 €“.</p>`}
 function cfHtml(){const C=cashFlow(90);if(!C)return '<p class="note">Pinigų srauto prognozei reikia įkelti banko išrašą.</p>';const td=today();
  const old=(Date.parse(td)-Date.parse(C.start.d))/864e5>3;
  const W=[];for(let k=0;k<13;k++){const a=dstr(new Date(Date.parse(td+'T12:00')+k*7*864e5)),b=dstr(new Date(Date.parse(td+'T12:00')+(k*7+6)*864e5));const L=C.EV.filter(e=>e.d>=a&&e.d<=b);const prev=k?W[k-1].end:C.start.v;

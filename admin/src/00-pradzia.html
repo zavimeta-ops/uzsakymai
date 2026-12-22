@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="lt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://zavimeta-71a0c.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <title>Žavimeta</title>
 <link rel="icon" href="../icon-v2.svg" type="image/svg+xml"><link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png"><link rel="apple-touch-icon" href="icon-192-v2.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e6e">
 <style>
@@ -181,6 +182,38 @@ main .wrap>table.gload td.we,table.gload th.we{color:var(--mu);background:color-
 .gtrend>div i{display:block;width:70%;max-width:46px;background:var(--c-in);border-radius:4px 4px 0 0;min-height:1px}
 .gtrend>div b{font-size:11px;color:var(--mu);margin-bottom:2px;white-space:nowrap}.gtrend>div span{font-size:11px;color:var(--mu);padding:4px 0}
 .gtrend em{position:absolute;left:8px;right:8px;border-top:2px dashed var(--c-lim);pointer-events:none}
+
+/* ===== Išvaizda 2026-12-22: vienas stilius abiem programoms. Spalva žymi tik reikšmę (žr. spalvų sistemą), puošybos ja nedarome ===== */
+:root{--bg:#f3f5f6;--bd:#dfe5e8;--mu:#5b6973;--sh:0 1px 2px rgba(24,35,44,.05)}
+@media(prefers-color-scheme:dark){:root{--bg:#11171b;--bd:#2b3740;--mu:#9aa8b2;--sh:none}}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h2,h3{letter-spacing:-.01em;text-wrap:balance}
+button{border-radius:8px;transition:background-color .12s,border-color .12s}button.g:hover{border-color:var(--ac);color:var(--ac)}button.g{background:var(--card)}
+input,select,textarea{border-radius:8px}
+.cards div,.hk,.hsec,.mmc,.mmwf,.tc,.wrap,.oc{box-shadow:var(--sh)}
+dialog{border-radius:14px;box-shadow:0 20px 60px rgba(10,20,28,.25)}
+.mmc{border-left:1px solid var(--bd)}.mmc .mmi{color:var(--mc);display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--mc) 11%,transparent)}
+.mmc summary b,.mmsum b{color:var(--tx)!important;font-weight:700;letter-spacing:-.02em}.mmc summary::after{font-weight:600}
+.mmbars i,.mmwf i{height:10px;border-radius:5px}
+/* Sprendimai */
+.decs{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px 6px;margin-bottom:14px;box-shadow:var(--sh)}.decs h3{margin:0 0 4px;font-size:16px}
+.dec{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--bd)}.dec:first-of-type{border-top:0}.dec[onclick]{cursor:pointer}.dec[onclick]:hover b{color:var(--ac)}
+.dec>div{flex:1;min-width:0}.dec b{font-size:15px}.dec p{margin:2px 0 0;color:var(--mu);font-size:14px;max-width:95ch}
+.dec .di{flex:none;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--dc);background:color-mix(in srgb,var(--dc) 12%,transparent)}.dec .di svg{width:22px;height:22px}
+.d-late{--dc:var(--c-late)}.d-pay{--dc:var(--c-pay)}.d-lim{--dc:var(--c-lim)}
+.dec .dl{flex:none;align-self:center;color:var(--ac);font-weight:600;font-size:14px;white-space:nowrap}
+.alrt{border:1px solid color-mix(in srgb,var(--c-late) 35%,var(--bd));background:color-mix(in srgb,var(--c-late) 6%,var(--card));border-radius:10px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.5}
+#tabs button.ng{border-radius:0}#gsr{background:var(--bg)}
+.hatt>div{border-left:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh)}.hatt .xr{background:var(--card);border-color:var(--bd)}.hatt>div>b{font-size:28px;letter-spacing:-.02em}
+.hkp>.hk{border-top:1px solid var(--bd);background:var(--card);border-radius:12px}.hkp>.hk>span{text-transform:none;letter-spacing:0;font-size:13px;display:flex;gap:8px;align-items:center}.hkp>.hk>span::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--kc)}.hkp>.hk>b{letter-spacing:-.02em}
+.hk2>.hk>span::before{display:none}.hkp.hk2{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:0}.hk2 .hk>b{font-size:20px}
+.hsec{border-radius:12px}.hsec .hst h3{padding-left:0}.hsec .hst h3::before{display:none}
+.hcols>.hcol{flex:1 1 560px;min-width:0}.hcols>.hcol+.hsec{flex:1 1 380px}
+details.hgrp{margin:0;border-top:1px solid var(--bd)}details.hgrp>summary.hgh{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border:0;color:var(--tx);margin:0;list-style:none;font-weight:400;font-size:14px}details.hgrp>summary::-webkit-details-marker{display:none}
+.hgh b::before{content:'›';display:inline-block;width:14px;color:var(--mu);transition:transform .12s}details[open]>.hgh b::before{transform:rotate(90deg)}.hgh small{padding-left:14px}.hgh i{font-style:normal;font-size:12px;font-weight:600;text-align:right;color:var(--c-late)}.hgh i.k{color:var(--c-in)}.hgh i.s{color:var(--c-pay)}.hgh:hover b{color:var(--ac)}
+main .wrap>table tr:nth-child(even)>td{background:transparent}main .wrap>table tr:hover>td{background:color-mix(in srgb,var(--ac) 4%,transparent)}
+main .wrap>table>tbody>tr:first-child>th,main .wrap>table>tr:first-child>th{background:color-mix(in srgb,var(--bg) 70%,var(--card))}
+.mmg{gap:12px}.confb{background:color-mix(in srgb,#e0a100 7%,var(--card));border-radius:12px}
 </style></head><body>
 <header><h1 class="lgh"><img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt=""></h1><nav id="tabs" aria-label="Skyriai"></nav>
 <div class="hr"><input id="gsr" class="adm" type="search" placeholder="Ieškoti: pacientas, LAB nr., tiekėjas, suma" aria-label="Paieška" onkeydown="if(event.key=='Enter')gSearch(this.value)" onsearch="gSearch(this.value)"><button class="g" id="cloudb" onclick="cloudDlg()">☁ …</button>

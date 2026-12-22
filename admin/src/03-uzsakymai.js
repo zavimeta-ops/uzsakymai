@@ -82,13 +82,13 @@ function vOrders(){
  const A=db.orders.filter(o=>!o.invoiceId&&(!otf||o.techId==otf)&&(!ocf||o.clientId==ocf)&&payF(o,opf));
  const ck=(k,n,l)=>`<div class="clk ${ocard==k?'on':''}" onclick="ocard=ocard=='${k}'?'':'${k}';render()"><b>${n}</b><span>${l}</span></div>`;
  const AC=autoDone();
- return `<div class="cards">${ck('lab',A.filter(o=>labSt(o.status)).length,'Gaminama laboratorijoje')}${ck('late',A.filter(late).length,'Vėluoja')}${ck('cl',A.filter(o=>o.status=='Pas kliniką').length,'Pas kliniką, laukiama grįžtant')}${ck('today',A.filter(o=>labSt(o.status)&&o.due==today()).length,'Šiandien atiduoti')}${ck('done',A.filter(o=>done(o.status)).length,'Atlikta, be sąskaitos')}</div>
+ return `<div class="cards">${ck('lab',A.filter(o=>labSt(o.status)).length,'Gaminama laboratorijoje')}${ck('late',A.filter(late).length,'Vėluoja'+(n=>n?' (iš jų '+n+' – patvirtinti, ar atiduota)':'')(A.filter(o=>late(o)&&needConf(o)).length))}${ck('cl',A.filter(o=>o.status=='Pas kliniką').length,'Pas kliniką, laukiama grįžtant')}${ck('today',A.filter(o=>labSt(o.status)&&o.due==today()).length,'Šiandien atiduoti')}${ck('done',A.filter(o=>done(o.status)).length,'Atlikta, be sąskaitos')}</div>
  ${AC.length?`<details class="lateb" open><summary>Patvirtinkite: programa pati pažymėjo atiduotais (${AC.length})</summary><p class="note" style="margin:0 0 6px">Ankstesnė programos versija pasibaigus terminui pati užbaigdavo ir atidavimo etapą. Patikrinkite, ar šie darbai tikrai atiduoti, kad nebaigti darbai nepatektų į ataskaitas klinikoms ir į plokštelių skaičių.</p><div class="wrap"><table><tr><th>Nr.</th><th>Klientas</th><th>Pacientas</th><th>Darbai</th><th>Pažymėta</th><th></th></tr>${AC.map(o=>`<tr><td class="nw">${esc(o.num)}</td><td class="w">${cnoH(o)}</td><td class="w">${esc(o.patient)}</td><td class="tx">${worksH(o)}</td><td class="nw">${esc(lastH(o).d||'')}</td><td class="r nw"><button onclick="autoOk('${o.id}')">✓ Taip, atiduota</button> <button class="g" onclick="autoUndo('${o.id}')">Dar neatiduota</button></td></tr>`).join('')}</table></div></details>`:''}
  ${ocard?`<p class="note">Rodoma tik: <b>${{lab:'gaminama laboratorijoje',late:'vėluojantys',cl:'pas kliniką',today:'šiandien atiduoti',done:'atlikti, be sąskaitos'}[ocard]}</b>. Spauskite kortelę dar kartą, kad matytumėte visus.</p>`:''}
  <div class="bar"><input placeholder="Paieška: klientas, pacientas, technikas, nr." value="${esc(q)}" oninput="q=this.value;$('#tbl').innerHTML=tbl()">
  <select onchange="otf=this.value;render()"><option value="">Visi technikai</option>${db.techs.map(t=>`<option value="${t.id}" ${t.id==otf?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
  <select onchange="ocf=this.value;render()"><option value="">Visi klientai</option>${db.clients.map(c=>`<option value="${c.id}" ${c.id==ocf?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
- <select onchange="fs=this.value;render()"><option value="">Visi statusai</option>${ST.map(s=>`<option ${s==fs?'selected':''}>${s}</option>`).join('')}</select>
+ <select onchange="fs=this.value;render()"><option value="">Visos būsenos</option>${ST.map(s=>`<option ${s==fs?'selected':''}>${s}</option>`).join('')}</select>
  ${anyPay()?`<select onchange="opf=this.value;render()" title="Klinikoms, kurioms renkamas apmokėjimo būdas (pvz. Imagyta, Egisima)"><option value="">Visi apmokėjimai</option>${PAYF.map(([k,l])=>`<option value="${k}" ${opf==k?'selected':''}>${l}</option>`).join('')}</select>`:''}
  ${otf||ocf||fs||q||ocard||opf?`<button class="g" onclick="otf='';ocf='';fs='';q='';ocard='';opf='';render()">Rodyti viską</button>`:''}
  <span class="sp"></span>${osel.size&&anyPay()?`<button class="g" onclick="setPaySel('inv')" title="Pažymėtiems užsakymams nustatyti apmokėjimą per sąskaitą (kompensuojami)">Pažymėtiems: per sąskaitą</button><button class="g" onclick="setPaySel('cash')" title="Pažymėtiems užsakymams nustatyti apmokėjimą grynaisiais">Pažymėtiems: grynieji</button>`:''}<button class="d" ${osel.size?'':'disabled'} onclick="delSel()">Ištrinti pažymėtus${osel.size?' ('+osel.size+')':''}</button><button class="g" onclick="csv()">Eksportuoti CSV</button><button onclick="editOrder()">Naujas užsakymas</button></div>
@@ -120,7 +120,7 @@ const ghRow=(t,n,x)=>`<tr class="gh"><td colspan="10"><b>${t}</b> <span class="m
 function tbl(){
  const byDue=(a,b)=>((a.due||'9')>(b.due||'9')?1:(a.due||'9')<(b.due||'9')?-1:0);
  const L=db.orders.filter(o=>!o.invoiceId&&(!ocard||(ocard=='lab'?labSt(o.status):ocard=='late'?late(o):ocard=='cl'?o.status=='Pas kliniką':ocard=='today'?labSt(o.status)&&o.due==today():done(o.status)))&&(!otf||o.techId==otf)&&(!ocf||o.clientId==ocf)&&(!fs||o.status==fs)&&payF(o,opf)&&(!q||(cno(o)+' '+o.patient+' '+o.num+' '+(o.extNo||'')+' '+tn(o.techId)+' '+(o.stage||'')).toLowerCase().includes(q.toLowerCase())));
- if(!L.length)return '<div class="empty">Aktyvių užsakymų nėra. Išrašytų sąskaitų darbai yra skiltyje „Sąskaitos“.</div>';
+ if(!L.length)return '<div class="empty">Aktyvių užsakymų nėra. Išrašytų sąskaitų darbai yra skiltyje „Išrašytos ir apmokėjimai“.</div>';
  const flt=otf||ocf||fs||q||ocard||opf,wk=new Date(Date.now()-7*864e5).toISOString();
  let R=flt?[]:L.filter(o=>(o.createdAt||'')>=wk).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,5);
  {const n=L.find(o=>o.id==lastNew);if(n)R=[n,...R.filter(x=>x!==n)].slice(0,5)}
@@ -184,7 +184,7 @@ function extRead(o,d){const x=$('#f_extn'),e=$('#f_extp');if(!x){if(!cl(o.client
  o.extNo=v?(/[\/\\]/.test(v)?v:p+v):'';return o.br?null:ep}
 function editOrder(id){
  if(!db.clients.length)return alert('Pirmiausia pridėkite klientą skiltyje „Klientai“.');
- if(!db.techs.length)return alert('Pirmiausia pridėkite dantų techniką skiltyje „Technikai“.');
+ if(!db.techs.length)return alert('Pirmiausia pridėkite dantų techniką skiltyje „Gamyba ir kalendorius“.');
  const o=id?JSON.parse(JSON.stringify(db.orders.find(x=>x.id==id))):{id:uid(),num:'',clientId:db.clients[0].id,techId:(myTechs()||[])[0]||'',patient:'',date:today(),due:'',status:ST[0],stage:'',hist:[],implantId:'',items:[{name:'',qty:1,price:0}],notes:'',paid:false,isNew:true};
  o.hist=o.hist||[];o.stage=o.stage||'';
  const d=$('#dlg');let extP=null,oth=false,touched=false;
@@ -229,7 +229,7 @@ function editOrder(id){
   <label>Mūsų užsakymo nr.<input id="f_no" placeholder="Automatinis" value="${esc(o.num)}"></label>
   <label>Dantų technikas<select id="f_t">${o.techId?'':'<option value="">Pasirinkite…</option>'}${tList().map(t=>`<option value="${t.id}" ${t.id==o.techId?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
   <label>Gavimo data<input id="f_d" type="date" value="${o.date}"></label>
-  <label>Statusas<select id="f_s">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></label>
+  <label>Būsena<select id="f_s">${ST.map(s=>`<option ${s==o.status?'selected':''}>${s}</option>`).join('')}</select></label>
   ${done(o.status)?`<label>Atlikimo data<input id="f_dn" type="date" value="${o.doneAt||''}"></label>`:''}</div>
   <p style="margin:10px 0 6px;color:var(--mu);font-size:13px">Darbai: spauskite paslaugą, kad ji būtų pridėta (dar kartą spaudus kiekis padidėja)</p>${pickerHtml()}
   <datalist id="pl">${db.prices.map(p=>`<option value="${esc(p.name)}">${pLabel(p)}</option>`).join('')}</datalist>
