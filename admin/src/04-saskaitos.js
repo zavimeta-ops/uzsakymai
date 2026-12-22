@@ -111,8 +111,7 @@ function clientReport(L,cid){
  const B=brsOf(cid),bk=o=>Math.max(0,B.indexOf(o.br||B[0])),G=B.length?[...new Set(L.map(bk))].sort():[];
  if(G.length>1){L=[...L].sort((a,b)=>bk(a)-bk(b));const nc=4,row=(t,cls)=>`<tr class="grp"><th>${t}</th>${'<td></td>'.repeat(nc-1)}</tr>`;
   let h=clientReport0(L,cid);G.forEach(g=>{const f=L.find(o=>bk(o)==g),k=h.indexOf(`data-o="${f.id}"`),r=h.lastIndexOf('<tr',k);h=h.slice(0,r)+row(esc(B[g]).toUpperCase())+h.slice(r)});
-  const tot=G.map(g=>{const X=L.filter(o=>bk(o)==g);return `<tr>${'<td></td>'.repeat(nc-2)}<td>${esc(B[g])} (${X.length} užs.)</td><td class="r nw">${eur(sum(X))}</td></tr>`}).join('');
-  const v=h.lastIndexOf('<tr');return h.slice(0,v)+tot+h.slice(v)}
+  return h}
  return clientReport0(L,cid)}
 /* Pacientas be prie pavardės prirašyto to paties klinikos nr. */
 const patOnly=o=>{const n=clinNo(o);return n?String(o.patient||'').replace(slRe(),m=>slCanon(m)==slCanon(n)?'':m).replace(/\s+/g,' ').trim():o.patient};
