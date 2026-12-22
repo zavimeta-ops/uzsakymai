@@ -32,14 +32,14 @@ const BK_DEF=[
  {dir:'out',f:'fam',p:'^CCRD$',cat:'Mokėjimo kortelė (Matas)',kind:'exp',sp:'who',who:'Matas'},
  {dir:'out',f:'fam',p:'^(MDOP|NTAV)$',cat:'Banko mokesčiai',kind:'exp',sp:'by5'},
  {dir:'in',f:'cp',p:'ERGO|COMPENSA',cat:'Draudimo išmokos',kind:'inc',sp:'man'},
- {dir:'in',f:'cp',p:'finansų ministerija',cat:'Subsidija (UŽT)',kind:'inc',sp:'who',who:'Matas'},
+ {dir:'in',f:'cp',p:'finansų ministerija|užimtumo tarnyba',cat:'Subsidija (UŽT)',kind:'inc',sp:'who',who:'Matas'},
  {dir:'in',f:'all',p:'.',cat:'Klinikų apmokėjimai',kind:'inc',sp:'none'}];
 /* ---- Laboratorijos duomenys, kurių negalima laikyti viešame kode (Žanetos lentelės, žiniaraštis, dividendai, istorija, vienkartiniai sutvarkymai).
    Saugomi debesyje (db.ref → meta/main, mato tik administratorius ir peržiūra). Įkeliami vieną kartą failu „zavimeta-duomenys.json“. ---- */
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-22i';
+const ADMV='2026-12-22j';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -59,7 +59,11 @@ function seedBank(){const ok=refLoad();db.sup=db.sup||[];db.ap=db.ap||[];db.flag
  db.fin=db.fin||{};if(!db.fin.w5)db.fin.w5=[{from:'2026-01',w:{Matas:2,Tadas:1,'Mečislovas':1,Vitoldas:1}}];
  if(ok){seedFuel();seedTel();apSeed1();zanApply('2026-11');}if(!db.flags.zan4){if(db.fin&&db.fin.zanMode=='by5')db.fin.zanMode='by4';db.flags.zan4=1}if(ok){apSeedB('apSeed2',AP_SEED2,'Varžtų pasaulis');apSeedB('apSeed3',AP_SEED3,'Žanetos neapmokėtos, rugpjūtis');apSeedB('apSeed4',AP_SEED4,'Žanetos neapmokėtos, rugsėjis');apSeedB('apSeed5',AP_SEED5,'Žanetos neapmokėtos, spalis');apSeedB('apSeed6',AP_SEED6,'Žanetos neapmokėtos, lapkritis');apSeedB('apSeed7',AP_SEED7,'Maistas dabar, rugsėjis–spalis');mdbFix();apSeedB('apSeed8',AP_SEED8,'Balcia KASKO likusios įmokos per Aon');balciaFix();apSeedB('apSeed9',AP_SEED9,'ERGO KASKO Audi Q5 likusios įmokos');ergoFix();postFix();signedaFix();gsFix();zanOldFix();ebSmallFix();pmFix();avpmFix();}if(!db.fin.eq3)db.fin.eq3=[{from:'2026-01',n:['Matas','Tadas','Mečislovas']}];if(!db.fin.zanMode)db.fin.zanMode='by4';
  if(!db.flags.rulesZ1){const R=db.bank.rules,i=R.findIndex(r=>r.cat=='Medžiagos');if(i>=0)R[i].p=R[i].p.replace(/\|Dabrika|\|Ertona/g,'');
-  if(!R.some(r=>/Dabrika/.test(r.p)))R.splice(Math.max(0,i),0,{id:'rz1',dir:'out',f:'cp',p:'Dabrika',cat:'Paskola Dabrika',kind:'exp',sp:'eq4'});db.flags.rulesZ1=1}}
+  if(!R.some(r=>/Dabrika/.test(r.p)))R.splice(Math.max(0,i),0,{id:'rz1',dir:'out',f:'cp',p:'Dabrika',cat:'Paskola Dabrika',kind:'exp',sp:'eq4'});db.flags.rulesZ1=1}
+ seedUzt()}
+function seedUzt(){if(db.flags.uzt1)return;const R=db.bank.rules,u=R.find(r=>r.dir=='in'&&/finansų ministerija/i.test(r.p));if(u&&!/užimtumo/i.test(u.p))u.p+='|užimtumo tarnyba';
+ /* Žanetos ar kito ne kliento lėšų papildymas – ne pajamos ir ne klinikos apmokėjimas */
+ if(!R.some(r=>r.id=='rpap'))R.splice(Math.max(0,R.findIndex(r=>r.dir=='in'&&r.p=='.')),0,{id:'rpap',dir:'in',f:'rmt',p:'^(sąskaitos )?papildymas$',cat:'Lėšų papildymas (ne pajamos)',kind:'int',sp:'none'});db.flags.uzt1=1}
 const BKRE=new Map();const bkRe=p=>{if(!BKRE.has(p)){let r;try{r=new RegExp(p,'i')}catch(e){r=/$^/}BKRE.set(p,r)}return BKRE.get(p)};
 const bkField=(r,t)=>r.f=='cp'?t.cp:r.f=='rmt'?t.r:r.f=='fam'?t.fam:t.cp+' '+t.r;
 const bkMatch=t=>db.bank.rules.find(r=>(!r.dir||(r.dir=='in')==(t.a>0))&&(!r.max||Math.abs(t.a)<=r.max)&&bkRe(r.p).test(bkField(r,t)))||null;

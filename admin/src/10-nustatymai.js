@@ -15,7 +15,7 @@ const devSlug=()=>{const n=nz(devName()).replace(/[^a-z0-9]+/g,'-').replace(/^-|
 const AUTOK='dentlab.lastAuto';
 /* Be paspaudimo (pvz. vos atsidarius ir gavus debesies duomenis) kopija daroma tik tada, kai naršyklė jau leidžia rašyti į pasirinktą aplanką */
 async function autoBackupQuiet(){try{if(!window.showDirectoryPicker||localStorage.getItem(AUTOK)==today())return;const h=await idbGet('dir');if(h&&(await h.queryPermission({mode:'readwrite'}))=='granted')autoBackup()}catch(e){}}
-async function autoBackup(){
+async function autoBackup(){if(HL)return;
  if(CL.mode=='tech'||CL.mode=='view')return;if(typeof CL!='undefined'&&CL.user&&!CL.on)return;try{if(localStorage.getItem(AUTOK)==today()||!db.orders.length)return;localStorage.setItem(AUTOK,today())}catch(e){return}
  const name='laboratorija-auto-'+today()+devSlug()+'.json',data=JSON.stringify(db);
  const dl=msg=>{download(name,'application/json',data);toast(msg)};
@@ -56,7 +56,7 @@ function apImport(f){if(!f)return;const r=new FileReader();r.onload=()=>{let x;t
  ask(`Bus PRIDĖTA ${N.length} tiekėjų sąsk., iš viso ${eur(tot)}${x.label?' ('+x.label+')':''}.${x.items.length>N.length?`\n(${x.items.length-N.length} jau įvestos, jos bus praleistos.)`:''}\n\nEsamos sąskaitos ir kiti duomenys nebus keičiami ar trinami. Prieš pridedant bus išsaugota atsarginė kopija.\n\nTęsti?`,()=>{backup();
   N.forEach(i=>{const a={id:uid(),due:'',who:'',split:{},sp:'man',...i};apApplyMark(a);if(a.code&&!db.sup.some(s=>s.code==a.code))db.sup.push({code:a.code,name:a.sup});db.ap.push(a)});
   logAct('Įvestos tiekėjų sąskaitos',N.length+' sąsk. ('+(x.label||'failas')+')');save();render();toast('Pridėta '+N.length+' tiekėjų sąsk.')},'Pridėti')};r.readAsText(f)}
-function backup(manual){const name='laboratorija-'+today()+'-'+new Date().toTimeString().slice(0,5).replace(':','')+devSlug()+'.json',data=JSON.stringify(db);saveBk(name,data,manual)}
+function backup(manual){if(HL)return;const name='laboratorija-'+today()+'-'+new Date().toTimeString().slice(0,5).replace(':','')+devSlug()+'.json',data=JSON.stringify(db);saveBk(name,data,manual)}
 /* Pasirinktas aplankas atsimenamas naršyklėje (IndexedDB) */
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('dentlab-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function idbGet(k){const d=await idb();return new Promise(ok=>{const r=d.transaction('h').objectStore('h').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}

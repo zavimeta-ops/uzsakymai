@@ -224,6 +224,7 @@ main .wrap>table>tbody>tr:first-child>th,main .wrap>table>tr:first-child>th{back
 <button role="menuitem" onclick="menuTog();$('#impo').click()">➕ Pridėti užsakymus iš failo<small>tik prideda, nieko nekeičia ir netrina</small></button>
 <button role="menuitem" onclick="menuTog();$('#impa').click()">🧾 Pridėti tiekėjų sąskaitas iš failo<small>Claude paruoštas failas iš nuotraukų; tik prideda, pasikartojančių nededa</small></button>
 <button role="menuitem" onclick="menuTog();$('#imps').click()">↩ Atkurti pasirinktus iš kopijos<small>grąžina tik pažymėtus užsakymus ar sąskaitas, kitų nekeičia</small></button>
+<button role="menuitem" onclick="menuTog();zanDlg()">Mėnesio paketas Žanetai<small>sąskaitos, mokėjimai, bankas – Excel</small></button>
 <hr><button role="menuitem" class="dz" onclick="menuTog();$('#imp').click()">⚠ Atkurti iš atsarginės kopijos<small>pakeičia VISUS dabartinius duomenis</small></button>
 </div></span></div>
 <input id="imp" type="file" accept=".json" hidden onchange="restore(this.files[0])">

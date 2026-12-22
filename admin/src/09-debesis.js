@@ -45,7 +45,7 @@ function clDocs(){const o={};
  if(refLoad())db.techs.filter(t=>mail(t.email)||t.masterId).forEach(t=>o['summaries/'+sid(t.id)]={j:JSON.stringify(techSummary(t))}); /* be laboratorijos duomenų suvestinių neperrašome nuliais */
  return o}
 let clT=null;
-function clPush(){if(!CL||!CL.on||CL.mode=='view')return;clearTimeout(clT);clT=setTimeout(clFlush,500)}
+function clPush(){if(HL)return;if(!CL||!CL.on||CL.mode=='view')return;clearTimeout(clT);clT=setTimeout(clFlush,500)}
 /* Kelių įrenginių apsauga: jei dokumentą debesyje kitas įrenginys pakeitė po to, kai šis jį matė paskutinį kartą,
    senesnė kopija nebeperrašo naujesnės – sujungiama laukas po lauko (bazė / šis įrenginys / debesis) */
 function m3(b,l,r){const J=x=>JSON.stringify(x),isO=x=>x&&typeof x=='object'&&!Array.isArray(x);
@@ -71,8 +71,9 @@ function safeWrite(ops,synced,mkFor,onDone,onErr){const plain=[],safe=[];ops.for
    const m=docMerge(base,v,cv,mkFor(p));tx.set(ref,m);return {w:m,merged:1}})
   .then(r=>{if(r.w)synced[p]=canon(r.w);else if(r.keep)synced[p]=canon(r.keep);onDone(-1,r.merged?1:0)},e=>{if(base!=null)synced[p]=base;onDone(-1,0,e)})})}
 function clFlush(){if(!CL.on||!window.FB||CL.mode=='view')return;const D=clDocs(),ops=[];
- Object.entries(D).forEach(([p,v])=>{const s=canon(v);if(CL.synced[p]!==s)ops.push([p,v,s])});
- Object.keys(CL.synced).forEach(p=>{if(!(p in D)&&!(CL.bad&&CL.bad.has(p))&&!(p.startsWith('summaries/')&&!REFOK))ops.push([p,null])});
+ if(HL&&!REFOK)return 0;
+ Object.entries(D).forEach(([p,v])=>{if(HL&&!p.startsWith('summaries/'))return;const s=canon(v);if(CL.synced[p]!==s)ops.push([p,v,s])});
+ if(!HL)Object.keys(CL.synced).forEach(p=>{if(!(p in D)&&!(CL.bad&&CL.bad.has(p))&&!(p.startsWith('summaries/')&&!REFOK))ops.push([p,null])});
  if(!ops.length)return 0;
  safeWrite(ops,CL.synced,p=>p.startsWith('orders/')?oDoc:null,(d,mg,e)=>{CL.pend+=d;if(mg)CL.merged=(CL.merged||0)+mg;
   if(e){clWriteErr(e);if((e.code||'')!='permission-denied')setTimeout(()=>{if(CL.on)clFlush()},15000)}else if(d<0)CL.err='';clStat()});
@@ -109,11 +110,11 @@ function trashOrd(o){db.trash=db.trash||[];if(db.trash.some(x=>x.o.id==o.id))ret
 function trashBack(id){const k=(db.trash||[]).findIndex(x=>x.o.id==id);if(k<0)return;const o=db.trash[k].o;
  if(db.orders.some(x=>x.id==id))return alert('Šis užsakymas jau yra sąraše.');ask(`Grąžinti užsakymą ${o.num} (${o.patient}, ${eur(total(o))}) į sąrašą?`,()=>{delete o.invoiceId;db.orders.push(o);db.trash.splice(k,1);logAct('Grąžintas ištrintas užsakymas',`${o.num} · ${o.patient}`);save();$('#dlg').close();render();toast('Užsakymas '+o.num+' grąžintas.')},'Grąžinti')}
 function clRebuild(){let n;if(CL.mode=='tech')n=clBuildTech();else if(CL.R.meta)n=clBuild();else return;db=db&&typeof db=='object'?adopt(db,n):n;migrate();seedBank();if(CL.mode=='admin')clLocalSave();if(CL.trashQ&&CL.trashQ.length&&CL.mode=='admin'){const Q=CL.trashQ;CL.trashQ=[];Q.forEach(trashOrd);save()}clRedraw()}
-function clLocalSave(){try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}
+function clLocalSave(){if(HL||WIPED)return;try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}
 /* Nuotolinis pakeitimas: perpiešiama, nebent atidarytas langas (kad neprarastumėte įvedamų duomenų) */
 function clRedraw(){if($('#dlg').open||document.getElementById('askd')){CL.later=true;return}CL.later=false;render()}
 document.addEventListener('close',e=>{if(e.target&&e.target.id=='dlg'&&CL.later)setTimeout(clRedraw,50)},true);
-function clApply(remote){if(!CL.need.every(c=>CL.loaded[c]))return;if(CL.on&&CL.mode=='admin'){setTimeout(autoBackupQuiet,1500);if(!CL.imDone){CL.imDone=1;setTimeout(()=>{try{const b=JSON.stringify([db.invoices,db.ap]);apMatch();invMatch();if(JSON.stringify([db.invoices,db.ap])!=b){save();render()}}catch(e){}},2000)}}
+function clApply(remote){if(!CL.need.every(c=>CL.loaded[c]))return;if(HL)return hlRun();if(CL.on&&CL.mode=='admin'){setTimeout(autoBackupQuiet,1500);if(!CL.imDone){CL.imDone=1;setTimeout(()=>{try{const b=JSON.stringify([db.invoices,db.ap]);apMatch();invMatch();if(JSON.stringify([db.invoices,db.ap])!=b){save();render()}}catch(e){}},2000)}}
  if(CL.first){CL.first=false;if(CL.mode=='admin')return clFirst();CL.on=true;clRebuild();return clStat()}
  if(!remote||!CL.on)return;clRebuild()}
 /* Prieigos el. paštai pagal vardus (vieną kartą; vėliau keičiama skiltyje „Gamyba ir kalendorius“ ir Nustatymuose) */
@@ -129,12 +130,16 @@ function clFirst(){const n=(o)=>`${o.orders.length} užsakymų, ${o.invoices.len
  const use=()=>{db=clBuild();migrate();seedBank();CL.on=true;setTimeout(autoBackupQuiet,1500);if(seedEmails()||window.SEEDED){window.SEEDED=0;save()}clLocalSave();render();clFlush();clStat()};
  if(!has||same)return use();
  ask(`Debesyje: ${n(C)}.\nŠiame kompiuteryje: ${n(db)}.\n\nBus naudojami DEBESIES duomenys. Šio kompiuterio duomenys prieš tai bus išsaugoti atsarginėje kopijoje, todėl, jei reikės, juos galėsite atkurti: ☰ Meniu → Atkurti iš atsarginės kopijos.`,()=>{backup();use();toast('Naudojami debesies duomenys.')},'Naudoti debesies duomenis')}
-function colL(c,ref){CL.R[c]=CL.R[c]||{};return FB.onSnapshot(ref,s=>{let remote=false;
+/* Vieną kartą perskaičiuoja suvestines ir praneša programėlei */
+function hlEnd(ok){try{window.parent.postMessage({t:'tsync',ok},location.origin)}catch(e){}}
+function hlRun(){if(CL.hl||CL.mode!='admin'||!CL.R.meta)return;CL.hl=1;try{db=clBuild();migrate();seedBank();CL.on=true;CL.first=false;if(!REFOK)return hlEnd(false);clFlush();
+  const w=setInterval(()=>{if(CL.pend)return;clearInterval(w);CL.on=false;hlEnd(!CL.err)},300)}catch(e){console.error(e);hlEnd(false)}}
+function colL(c,ref){CL.R[c]=CL.R[c]||{};return FB.onSnapshot(ref,s=>{if(HL&&s.metadata.fromCache)return;let remote=false;
  s.docChanges().forEach(ch=>{const p=c+'/'+ch.doc.id;if(!ch.doc.metadata.hasPendingWrites)remote=true;
   if(ch.type=='removed'){if(c=='orders'&&CL.mode=='admin'&&CL.on){const o=(db.orders||[]).find(x=>sid(x.id)==ch.doc.id);if(o)(CL.trashQ=CL.trashQ||[]).push(JSON.parse(JSON.stringify(o)))}delete CL.R[c][ch.doc.id];delete CL.synced[p]}else{const v=ch.doc.data();CL.R[c][ch.doc.id]=v;CL.synced[p]=canon(v)}});
  CL.loaded[c]=true;clApply(remote)},clErr)}
 function clListenAll(){const cols=CL.mode=='admin'?['orders','invoices','banktx','users','pub','summaries']:['orders','invoices','banktx'];CL.need=['meta',...cols];
- CL.unsub.push(FB.onSnapshot(FB.doc(FB.fs,'meta','main'),s=>{const loc=s.metadata.hasPendingWrites;
+ CL.unsub.push(FB.onSnapshot(FB.doc(FB.fs,'meta','main'),s=>{if(HL&&s.metadata.fromCache)return;const loc=s.metadata.hasPendingWrites;
   if(s.exists()){const v=s.data();CL.R.meta=v;CL.synced['meta/main']=canon(v)}else{CL.R.meta=null;delete CL.synced['meta/main']}
   CL.loaded.meta=true;CL.err='';clStat();clApply(!loc)},clErr));
  cols.forEach(c=>CL.unsub.push(colL(c,FB.collection(FB.fs,c))))}
@@ -163,7 +168,7 @@ function clStat(){const b=$('#cloudb');if(!b)return;let t,c='';
  b.textContent=t;b.className='g '+c;b.title=CL.user?'Prisijungta: '+CL.user.email:'Prisijungti prie debesies'}
 addEventListener('online',clStat);addEventListener('offline',clStat);
 function clInit(){if(!window.FB||CL.inited)return;CL.inited=true;
- FB.onAuthStateChanged(FB.auth,u=>{CL.user=u;CL.err='';clUnsub();if(u)clListen();else render();clStat()});clStat()}
+ FB.onAuthStateChanged(FB.auth,u=>{CL.user=u;CL.err='';clUnsub();if(HL&&!(u&&CL_ADMINS.includes(mail(u.email))))return hlEnd(false);if(u)clListen();else render();clStat()});clStat()}
 addEventListener('fbready',clInit);addEventListener('fbfail',()=>{CL.loadErr=true;clStat()});
 /* Techniko skiltis „Mano darbai“: atlikti darbai pagal mėnesį ir (jei mokama pagal plokšteles) norma bei priedas */
 let mym=today().slice(0,7),myf='';
@@ -175,6 +180,17 @@ function vMine(){const T=myTechs()||[],me=db.techs.find(t=>t.id==T[0])||{},L=db.
  ${plate?(P?`<div><b>${P.n} / ${P.q}</b><span>Plokštelės / norma</span></div><div><b class="${P.over?'':'mu'}">${P.over?'+'+P.over:'trūksta '+P.left}</b><span>${P.over?'Virš normos':'Iki normos'}</span></div><div><b>${eur(P.bonus)}</b><span>Priedas (${P.pct} %, prieš mokesčius)</span></div>`:`<div><b>—</b><span>Plokštelės: dar nėra ataskaitų klinikoms</span></div>`):''}</div>
  ${myf?ordList(myf=='d'?D:W,myf=='d'?'Atlikta '+esc(mLabel(mym)):'Dabar gaminama',"myf=''"):''}${plate?'<p class="note">Plokštelės skaičiuojamos pagal ataskaitas klinikoms (darbų mėnesį). Atnaujinama, kai Matas išrašo ataskaitas.</p>':''}
  <div class="wrap big">${D.length?`<table><tr><th>Nr.</th><th>Klinika</th><th>Pacientas</th><th>Darbai</th><th>Atlikta</th><th>Ataskaitoje</th><th class="r">Suma</th></tr>${D.map(o=>`<tr><td class="nw">${esc(o.num)}</td><td class="w">${esc(cno(o))}</td><td class="w">${esc(o.patient)}</td><td class="tx">${esc(worksTxt(o))}</td><td class="nw">${o.doneAt||''}</td><td>${o.invoiceId?'✓':'<span class="mu">dar ne</span>'}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr class="tot"><th colspan="6">Iš viso</th><th class="r">${eur(sum(D))}</th></tr></table>`:'<div class="empty">Šį mėnesį atliktų darbų nėra.</div>'}</div>`}
+/* Atsijungiant šio kompiuterio duomenų kopija ištrinama (pacientai, finansai), bet tik įsitikinus, kad viskas jau debesyje */
+function clOut(){const own=CL.mode!='view'&&!CL.err&&CL.on;
+ if(own){if(!navigator.onLine)return alert('Nėra interneto. Atsijungti galima tik prisijungus prie interneto, kad neišsiųsti pakeitimai nedingtų.');
+  if(clFlush()||CL.pend)return alert('Pakeitimai dar siunčiami į debesį. Palaukite, kol viršuje rodys „Sinchronizuota“, ir atsijunkite dar kartą.')}
+ else if(CL.mode!='view'&&CL.err!='denied')return alert('Debesis dabar neatsako, todėl negaliu patikrinti, ar viskas išsaugota. Bandykite atsijungti vėliau.');
+ ask('Atsijungti?\n\nŠiame kompiuteryje esanti duomenų kopija bus ištrinta. Debesyje viskas lieka: prisijungus duomenys grįš patys. Atsarginės kopijos G diske neliečiamos.',async()=>{
+  if(own&&(CL.pend||!CL.on||clFlush()))return alert('Ką tik atsirado neišsiųstų pakeitimų. Palaukite, kol rodys „Sinchronizuota“.');
+  WIPED=true;clearTimeout(clT);clUnsub();let ok=true;try{localStorage.removeItem(K)}catch(e){ok=false}
+  try{await FB.signOut(FB.auth);await FB.terminate(FB.fs);await FB.clearIndexedDbPersistence(FB.fs)}catch(e){ok=false}
+  if(!ok)alert('Atsijungta, bet dalies kopijos ištrinti nepavyko: greičiausiai programa atidaryta ir kitame lange. Uždarykite kitus langus, prisijunkite ir atsijunkite dar kartą.');
+  location.reload()},'Atsijungti ir ištrinti kopiją')}
 const AUTHMSG={'auth/invalid-credential':'Neteisingas el. paštas arba slaptažodis.','auth/wrong-password':'Neteisingas slaptažodis.','auth/user-not-found':'Tokios paskyros nėra. Spauskite „Pirmą kartą: sukurti paskyrą“.','auth/email-already-in-use':'Paskyra su šiuo el. paštu jau yra. Spauskite „Prisijungti“.','auth/weak-password':'Slaptažodis per trumpas: bent 6 simboliai.','auth/invalid-email':'Neteisingas el. pašto adresas.','auth/network-request-failed':'Nėra interneto ryšio.','auth/too-many-requests':'Per daug bandymų. Palaukite kelias minutes.'};
 const authMsg=e=>AUTHMSG[(e&&e.code)||'']||('Klaida: '+((e&&e.code)||e));
 function cloudDlg(){const d=$('#dlg');
@@ -187,7 +203,7 @@ function cloudDlg(){const d=$('#dlg');
   <div class="bt" style="flex-wrap:wrap"><button class="g" id="cl_out">Atsijungti</button><span style="flex:1"></span>${CL.mode=='view'?'':'<button class="g" id="cl_bu">Atsarginė kopija</button>'}<button class="g" onclick="location.reload()" title="Perkrauna programą: įkeliama naujausia versija ir duomenys iš debesies">Perkrauti</button><button onclick="$('#dlg').close()">Uždaryti</button></div>`;
   d.onclose=null;d.showModal();
   {const b=$('#cl_bk');if(b)b.onclick=()=>{d.close();tab='bank';render();const f=$('#bkf');if(f)f.click()};const u=$('#cl_bu');if(u)u.onclick=()=>{d.close();backup(true)}}
-  $('#cl_out').onclick=()=>{d.close();ask('Atsijungti nuo debesies? Duomenys liks ir šiame kompiuteryje, ir debesyje.',()=>{clUnsub();FB.signOut(FB.auth)},'Atsijungti')};
+  $('#cl_out').onclick=()=>{d.close();clOut()};
   return}
  let mode='in';const d2=()=>{const reg=mode=='reg';
  d.innerHTML=`<h3>${reg?'Naujos paskyros sukūrimas':'Prisijungimas prie debesies'}</h3><p class="note" style="margin-top:-6px">${reg?'Įrašykite savo el. paštą ir du kartus tą patį slaptažodį (bent 6 simboliai). Duomenis matys tik tie, kuriems suteikta prieiga.':'Prisijunkite savo el. paštu ir slaptažodžiu. Pirmą kartą spauskite „Pirmą kartą: sukurti paskyrą“.'}</p>

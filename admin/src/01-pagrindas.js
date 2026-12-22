@@ -10,7 +10,10 @@ const devName=()=>dev().name||'';
 var MEMO=new Map(),MEMO_T=0;
 function memoClear(){MEMO.clear()}
 function memo(k,f){if(MEMO.has(k))return MEMO.get(k);const v=f();MEMO.set(k,v);if(!MEMO_T)MEMO_T=setTimeout(()=>{MEMO_T=0;MEMO.clear()},0);return v}
-const save=()=>{memoClear();try{db.meta=db.meta||{};db.meta.savedAt=new Date().toISOString();db.meta.dev=devName();if(!(typeof CL!='undefined'&&(CL.mode=='tech'||CL.mode=='view')))localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('Nepavyko išsaugoti duomenų. Padarykite atsarginę kopiją.')}if(typeof clPush=='function')clPush()};
+/* HL – nematomas suvestinių perskaičiavimas iš Mato telefono (?sync=1): tie patys skaičiavimai, bet rašomos TIK suvestinės; šio įrenginio kopija neliečiama */
+const HL=window.parent!==window&&location.search=='?sync=1';if(HL){window.alert=()=>{};window.confirm=()=>false}
+let WIPED=false;
+const save=()=>{memoClear();if(HL||WIPED)return;try{db.meta=db.meta||{};db.meta.savedAt=new Date().toISOString();db.meta.dev=devName();if(!(typeof CL!='undefined'&&(CL.mode=='tech'||CL.mode=='view')))localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('Nepavyko išsaugoti duomenų. Padarykite atsarginę kopiją.')}if(typeof clPush=='function')clPush()};
 /* Svarbių finansinių pakeitimų žurnalas: kas, kada, ką pakeitė */
 function logAct(what,detail){db.log=db.log||[];db.log.push({t:new Date().toISOString(),dev:devName(),what,detail:detail||''});if(db.log.length>500)db.log=db.log.slice(-500)}
 const ST=['Gauta','Gamyboje','Pas kliniką','Baigta','Išduota'];
@@ -140,7 +143,7 @@ function pkey(e){
  if(e.key=='Enter'){e.preventDefault();if(!el.hidden&&it[pidx])qpick(it[pidx].dataset.id)}
 }
 function togFav(id){const p=db.prices.find(x=>x.id==id);p.fav=!p.fav;save();render()}
-migrate();seedRules();seedSubs();seedPay();seedPay2();seedRes1();seedCash();mergeImpPrices();try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}if(!db.seeded&&!db.prices.length)seedPrices();
+migrate();seedRules();seedSubs();seedPay();seedPay2();seedRes1();seedCash();mergeImpPrices();if(!HL)try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}if(!db.seeded&&!db.prices.length)seedPrices();
 
 /* Praėjus tarpinio etapo terminui, laikoma, kad etapas atiduotas klinikai. Galutinis etapas (atidavimas) automatiškai NEužbaigiamas:
    jį pažymite patys, o praėjus terminui darbas rodomas kaip vėluojantis */
@@ -152,7 +155,7 @@ function navGo(k){const T=NAVT[k]||[];let t=T[0];try{const L=JSON.parse(localSto
 function errBox(e){console.error(e);return `<div class="tc"><h3 style="margin:0 0 8px">Šios skilties parodyti nepavyko</h3><p style="margin:0 0 8px">Duomenys nepažeisti, kitos skiltys veikia. Atsiųskite šį tekstą Claude:</p><p class="note" style="user-select:all;margin:0 0 12px">${esc(tab)} · ${esc(typeof ADMV!='undefined'?ADMV:'')} · ${esc((e&&e.message)||e)} · ${esc(String((e&&e.stack)||'').split('\n')[1]||'').trim().slice(0,160)}</p><button onclick="render()">Bandyti dar kartą</button> <button class="g" onclick="location.reload()">Perkrauti programą</button></div>`}
 /* Neapdorotos klaidos (pvz. paspaudus mygtuką) – trumpas pranešimas, kad nebūtų tylaus neveikimo */
 let ERRT=0;addEventListener('error',e=>{if(!e.message||Date.now()-ERRT<15000||/ResizeObserver|Script error/.test(e.message))return;ERRT=Date.now();try{toast('Veiksmas nepavyko: '+e.message.slice(0,120)+'. Jei kartosis – perkraukite programą ir praneškite Claude.')}catch(x){}});
-function render(){
+function render(){if(HL)return;
  refLoad();autoAdvance();memoClear();
  {const h=$('header h1'),v=dev().role=='view';h.innerHTML=(CL.mode=='tech'?esc((CL.me||{}).name||'Mano užsakymai'):'<img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt="">')+(CL.mode=='view'?' <small class="red">· peržiūra: pakeitimai neišsaugomi</small>':'')+(v?' <small class="red" title="Čia įvesti pakeitimai nepateks į pagrindinį kompiuterį ir dings atkuriant kopiją. Keisti: ☰ Meniu → Nustatymai.">· peržiūros kompiuteris</small>':'')}
  const TM=CL.mode=='tech',TB=TM?[['orders','Užsakymai'],['techs','Kalendorius'],['mine','Mano darbai']]:[['home','Pradžia','Kas šiandien svarbu: vėluojantys darbai, ką išrašyti, ką mokėti, pinigai'],'|',['orders','Užsakymai','Gaminami ir atlikti, dar neišrašyti darbai'],['techs','Gamyba ir kalendorius','Darbų srautas: kas kur yra, kas liko padaryti, kalendorius ir krūvis'],['plan','Mėnesio planas','Kiekvieno dalininko (su darbuotojais) mėnesio planas, prognozė ir nuostolio riba'],'|',['bill','Išrašyti','Atliktų darbų sąrašai klinikoms ir jų užfiksavimas'],['arch','Išrašytos ir apmokėjimai','Išrašytos sąskaitos klinikoms ir jų apmokėjimai'],['clients','Klientai'],['prices','Kainynas'],'|',['ap','Mokėti tiekėjams','Ką ir iki kada mokėti tiekėjams; eksportas Žanetai'],['bank','Bankas','Banko išrašų įkėlimas ir operacijų priskyrimas'],['exp','Išlaidos','Kiek išleidome, kam ir kieno; kuras, Telia, maitinimas'],'|',['mm','Mano mėnuo','Vienas aiškus vaizdas: darbai, gauti ir laukiami pinigai, išlaidos, ką dar reikės mokėti, prognozė'],['fin','Balansas','Kiek pinigų turi kiekvienas dalininkas ir kiek jam liks'],['inc','Pajamos ir 300 000 €','Kiek gavome, iš ko ir kas dar skolingas; 300 000 € riba'],'|',['rep','Gamybos ataskaitos','Mėnesio ataskaitos klinikoms, gamyba, darbuotojų plokštelės'],['all','Darbų bazė','Visi darbai su filtrais'],['chk','Patikra'+(()=>{try{const n=chkCount();return n?' <b class="red">'+n+'</b>':' ✓'}catch(e){return ''}})(),'Duomenų patikra: neatitikimai ir ką sutvarkyti']];

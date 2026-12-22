@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b6e6e">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-v2.svg"><link rel="apple-touch-icon" href="icon-v2.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://zavimeta-71a0c.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'self' https://zavimeta-71a0c.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
 <title>Užsakymai</title>
 <style>
 :root{--bg:#eef1f3;--card:#fff;--tx:#18232c;--mu:#64727e;--ac:#0b6e6e;--acx:#fff;--bd:#d5dce1;--red:#b3261e;--warn:#fdf0e1}
@@ -772,7 +772,16 @@ const NICO={home:'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6',list:'M8 6h12M8 12h1
 const nico=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${NICO[k]}"/></svg>`;
 /* Įmonės vaizdą gauna tik vadovas (jį į jo suvestinę įrašo laboratorijos programa) */
 const isBoss=()=>!!(myMM()||{}).mmAll;
-function vCo(){const F=myMM(),A=F.mmAll;return staleW(F)+`<div class="copg">${A.co}</div><p class="note">Atnaujinta ${esc(A.at||'')}. Skaičius perskaičiuoja laboratorijos programa, kai ji atidaryta kompiuteryje.</p>`}
+function vCo(){const F=myMM(),A=F.mmAll;return staleW(F)+`<div class="copg">${A.co}</div><p class="note">Skaičiai: ${esc(A.at||'')}. ${tsF?'Perskaičiuojama…':tsMsg||'Perskaičiuojama pačiame telefone, kai atidarote programėlę; tuo pačiu atnaujinami ir kitų dalininkų skaičiai.'} ${tsF?'':'<a href="#" onclick="tsRun(1);return false">Perskaičiuoti dabar</a>'}</p>`}
+/* Vadovo telefone kompiuterio programa trumpam atidaroma nematomai (?sync=1), perskaičiuoja visų dalininkų suvestines ir užsidaro. Kompiuterio nereikia */
+let tsF=null,tsT=0,tsMsg='';const TSK='tapp.tsync';
+function tsRun(man){if(tsF||!CL.on||!CL.user||!isBoss())return;if(!navigator.onLine){if(man){tsMsg='Nėra interneto.';redraw()}return}
+ if(!man){let l=0;try{l=+localStorage.getItem(TSK)||0}catch(e){}const F=myMM();if(Date.now()-l<36e5*(F.at==today()?3:0.25))return}
+ try{localStorage.setItem(TSK,Date.now())}catch(e){}
+ tsF=document.createElement('iframe');tsF.style.display='none';tsF.src='admin/?sync=1';document.body.appendChild(tsF);tsT=setTimeout(()=>tsEnd(false),9e4);if(man)redraw()}
+function tsEnd(ok){clearTimeout(tsT);if(!tsF)return;tsF.remove();tsF=null;tsMsg=ok?'Perskaičiuota '+new Date().toLocaleTimeString('lt-LT',{hour:'2-digit',minute:'2-digit'})+'.':'Perskaičiuoti nepavyko, rodomi ankstesni skaičiai.';redraw()}
+addEventListener('message',e=>{if(e.origin===location.origin&&tsF&&e.source===tsF.contentWindow&&e.data&&e.data.t=='tsync')tsEnd(!!e.data.ok)});
+setInterval(()=>{if(!document.hidden)tsRun()},6e4);setTimeout(tsRun,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tsRun,3000)});
 /* Mano pinigai: „Mėnuo“ – prognozė iki mėnesio pabaigos, „Balansas“ – kiek liktų sumokėjus visas skolas */
 let monV='';
 function vMoney(){const m=!!myMM(),f=!!myFin();if(!monV)monV=m?'mm':'fin';if(monV=='mm'&&!m)monV='fin';if(monV=='fin'&&!f)monV='mm';
@@ -782,9 +791,9 @@ const myMM=()=>{const f=(CL.sums[myTechs()[0]]||{}).fin;return f&&(f.mm||f.mmAll
 let mmV='';
 /* Suvestines perskaičiuoja laboratorijos programa, kai ji atidaryta kompiuteryje. Jei ji ilgai neatidaryta – perspėjama, kad skaičiai seni. */
 const staleW=F=>{const a=F&&F.at;if(!/^\d{4}-\d{2}-\d{2}$/.test(a||''))return '';const d=Math.round((new Date(today())-new Date(a))/864e5);
- return d>=2?`<p class="note" style="border-left:4px solid var(--c-pay);padding:6px 10px;background:var(--card)"><b style="color:var(--c-pay)">Skaičiai ${d} d. senumo</b> (${esc(a)}). Atidarykite laboratorijos programą kompiuteryje – jie atsinaujins.</p>`:''};
+ return d>=2?`<p class="note" style="border-left:4px solid var(--c-pay);padding:6px 10px;background:var(--card)"><b style="color:var(--c-pay)">Skaičiai ${d} d. senumo</b> (${esc(a)}). ${isBoss()?'Perskaičiuojama – palaukite minutę.':'Jie atsinaujins, kai Matas atidarys programėlę arba programą.'}</p>`:''};
 function vMMp(){const F=myMM(),A=F.mmAll,W=staleW(F);if(A){const K=Object.keys(A.h);if(!K.includes(mmV))mmV=K[0];
-  return W+`<div class="mmseg" style="margin-bottom:10px">${K.map(k=>`<button class="${k==mmV?'on':''}" onclick="mmV='${k}';render()">${esc(k)}</button>`).join('')}</div><p class="note">Atnaujinta ${esc(A.at||'')} (laboratorijos programa perskaičiuoja kas kelias minutes).</p>${A.h[mmV]}`}
+  return W+`<div class="mmseg" style="margin-bottom:10px">${K.map(k=>`<button class="${k==mmV?'on':''}" onclick="mmV='${k}';render()">${esc(k)}</button>`).join('')}</div><p class="note">Atnaujinta ${esc(A.at||'')} (perskaičiuojama atidarius programėlę arba programą kompiuteryje).</p>${A.h[mmV]}`}
  return W+`<p class="note">Atnaujinta ${esc(F.mm.at||'')}.</p>${F.mm.h}`}
 /* ---- Finansai: dalininko balansas (pagal Žanetos lentelę), matomas tik pačiam ---- */
 const myFin=()=>{const f=(CL.sums[myTechs()[0]]||{}).fin;return f&&f.m&&f.m.length?f:null};
@@ -891,7 +900,7 @@ function vMineAll(){const T=tList(),e0=v=>eur(v).replace(/,\d\d/,'');
 render();stat();
 /* Nauja versija: grįžus į programėlę (ar kas 30 min.) patikrinama, ar internete nėra naujesnės, ir puslapis perkraunamas pats.
    Neperkraunama, kai atidarytas langas ar dar nenusiųsti pakeitimai */
-const APPV='2026-12-22b';
+const APPV='2026-12-22c';
 function updCheck(){if(!navigator.onLine||document.hidden)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;const m=t.match(/const APPV='([^']+)'/);if(m&&m[1]!=APPV&&!($('#dlg').open||document.getElementById('askd'))&&!CL.pend)location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(updCheck,800)});setInterval(updCheck,30*6e4);setTimeout(updCheck,3000);
 </script>

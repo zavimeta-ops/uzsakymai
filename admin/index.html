@@ -224,6 +224,7 @@ main .wrap>table>tbody>tr:first-child>th,main .wrap>table>tr:first-child>th{back
 <button role="menuitem" onclick="menuTog();$('#impo').click()">➕ Pridėti užsakymus iš failo<small>tik prideda, nieko nekeičia ir netrina</small></button>
 <button role="menuitem" onclick="menuTog();$('#impa').click()">🧾 Pridėti tiekėjų sąskaitas iš failo<small>Claude paruoštas failas iš nuotraukų; tik prideda, pasikartojančių nededa</small></button>
 <button role="menuitem" onclick="menuTog();$('#imps').click()">↩ Atkurti pasirinktus iš kopijos<small>grąžina tik pažymėtus užsakymus ar sąskaitas, kitų nekeičia</small></button>
+<button role="menuitem" onclick="menuTog();zanDlg()">Mėnesio paketas Žanetai<small>sąskaitos, mokėjimai, bankas – Excel</small></button>
 <hr><button role="menuitem" class="dz" onclick="menuTog();$('#imp').click()">⚠ Atkurti iš atsarginės kopijos<small>pakeičia VISUS dabartinius duomenis</small></button>
 </div></span></div>
 <input id="imp" type="file" accept=".json" hidden onchange="restore(this.files[0])">
@@ -243,7 +244,10 @@ const devName=()=>dev().name||'';
 var MEMO=new Map(),MEMO_T=0;
 function memoClear(){MEMO.clear()}
 function memo(k,f){if(MEMO.has(k))return MEMO.get(k);const v=f();MEMO.set(k,v);if(!MEMO_T)MEMO_T=setTimeout(()=>{MEMO_T=0;MEMO.clear()},0);return v}
-const save=()=>{memoClear();try{db.meta=db.meta||{};db.meta.savedAt=new Date().toISOString();db.meta.dev=devName();if(!(typeof CL!='undefined'&&(CL.mode=='tech'||CL.mode=='view')))localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('Nepavyko išsaugoti duomenų. Padarykite atsarginę kopiją.')}if(typeof clPush=='function')clPush()};
+/* HL – nematomas suvestinių perskaičiavimas iš Mato telefono (?sync=1): tie patys skaičiavimai, bet rašomos TIK suvestinės; šio įrenginio kopija neliečiama */
+const HL=window.parent!==window&&location.search=='?sync=1';if(HL){window.alert=()=>{};window.confirm=()=>false}
+let WIPED=false;
+const save=()=>{memoClear();if(HL||WIPED)return;try{db.meta=db.meta||{};db.meta.savedAt=new Date().toISOString();db.meta.dev=devName();if(!(typeof CL!='undefined'&&(CL.mode=='tech'||CL.mode=='view')))localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('Nepavyko išsaugoti duomenų. Padarykite atsarginę kopiją.')}if(typeof clPush=='function')clPush()};
 /* Svarbių finansinių pakeitimų žurnalas: kas, kada, ką pakeitė */
 function logAct(what,detail){db.log=db.log||[];db.log.push({t:new Date().toISOString(),dev:devName(),what,detail:detail||''});if(db.log.length>500)db.log=db.log.slice(-500)}
 const ST=['Gauta','Gamyboje','Pas kliniką','Baigta','Išduota'];
@@ -373,7 +377,7 @@ function pkey(e){
  if(e.key=='Enter'){e.preventDefault();if(!el.hidden&&it[pidx])qpick(it[pidx].dataset.id)}
 }
 function togFav(id){const p=db.prices.find(x=>x.id==id);p.fav=!p.fav;save();render()}
-migrate();seedRules();seedSubs();seedPay();seedPay2();seedRes1();seedCash();mergeImpPrices();try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}if(!db.seeded&&!db.prices.length)seedPrices();
+migrate();seedRules();seedSubs();seedPay();seedPay2();seedRes1();seedCash();mergeImpPrices();if(!HL)try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}if(!db.seeded&&!db.prices.length)seedPrices();
 
 /* Praėjus tarpinio etapo terminui, laikoma, kad etapas atiduotas klinikai. Galutinis etapas (atidavimas) automatiškai NEužbaigiamas:
    jį pažymite patys, o praėjus terminui darbas rodomas kaip vėluojantis */
@@ -385,7 +389,7 @@ function navGo(k){const T=NAVT[k]||[];let t=T[0];try{const L=JSON.parse(localSto
 function errBox(e){console.error(e);return `<div class="tc"><h3 style="margin:0 0 8px">Šios skilties parodyti nepavyko</h3><p style="margin:0 0 8px">Duomenys nepažeisti, kitos skiltys veikia. Atsiųskite šį tekstą Claude:</p><p class="note" style="user-select:all;margin:0 0 12px">${esc(tab)} · ${esc(typeof ADMV!='undefined'?ADMV:'')} · ${esc((e&&e.message)||e)} · ${esc(String((e&&e.stack)||'').split('\n')[1]||'').trim().slice(0,160)}</p><button onclick="render()">Bandyti dar kartą</button> <button class="g" onclick="location.reload()">Perkrauti programą</button></div>`}
 /* Neapdorotos klaidos (pvz. paspaudus mygtuką) – trumpas pranešimas, kad nebūtų tylaus neveikimo */
 let ERRT=0;addEventListener('error',e=>{if(!e.message||Date.now()-ERRT<15000||/ResizeObserver|Script error/.test(e.message))return;ERRT=Date.now();try{toast('Veiksmas nepavyko: '+e.message.slice(0,120)+'. Jei kartosis – perkraukite programą ir praneškite Claude.')}catch(x){}});
-function render(){
+function render(){if(HL)return;
  refLoad();autoAdvance();memoClear();
  {const h=$('header h1'),v=dev().role=='view';h.innerHTML=(CL.mode=='tech'?esc((CL.me||{}).name||'Mano užsakymai'):'<img class="lgo" src="../brand/logo-trumpas.svg" alt="Žavimeta"><img class="lgo lgd" src="../brand/logo-trumpas-tamsus.svg" alt="">')+(CL.mode=='view'?' <small class="red">· peržiūra: pakeitimai neišsaugomi</small>':'')+(v?' <small class="red" title="Čia įvesti pakeitimai nepateks į pagrindinį kompiuterį ir dings atkuriant kopiją. Keisti: ☰ Meniu → Nustatymai.">· peržiūros kompiuteris</small>':'')}
  const TM=CL.mode=='tech',TB=TM?[['orders','Užsakymai'],['techs','Kalendorius'],['mine','Mano darbai']]:[['home','Pradžia','Kas šiandien svarbu: vėluojantys darbai, ką išrašyti, ką mokėti, pinigai'],'|',['orders','Užsakymai','Gaminami ir atlikti, dar neišrašyti darbai'],['techs','Gamyba ir kalendorius','Darbų srautas: kas kur yra, kas liko padaryti, kalendorius ir krūvis'],['plan','Mėnesio planas','Kiekvieno dalininko (su darbuotojais) mėnesio planas, prognozė ir nuostolio riba'],'|',['bill','Išrašyti','Atliktų darbų sąrašai klinikoms ir jų užfiksavimas'],['arch','Išrašytos ir apmokėjimai','Išrašytos sąskaitos klinikoms ir jų apmokėjimai'],['clients','Klientai'],['prices','Kainynas'],'|',['ap','Mokėti tiekėjams','Ką ir iki kada mokėti tiekėjams; eksportas Žanetai'],['bank','Bankas','Banko išrašų įkėlimas ir operacijų priskyrimas'],['exp','Išlaidos','Kiek išleidome, kam ir kieno; kuras, Telia, maitinimas'],'|',['mm','Mano mėnuo','Vienas aiškus vaizdas: darbai, gauti ir laukiami pinigai, išlaidos, ką dar reikės mokėti, prognozė'],['fin','Balansas','Kiek pinigų turi kiekvienas dalininkas ir kiek jam liks'],['inc','Pajamos ir 300 000 €','Kiek gavome, iš ko ir kas dar skolingas; 300 000 € riba'],'|',['rep','Gamybos ataskaitos','Mėnesio ataskaitos klinikoms, gamyba, darbuotojų plokštelės'],['all','Darbų bazė','Visi darbai su filtrais'],['chk','Patikra'+(()=>{try{const n=chkCount();return n?' <b class="red">'+n+'</b>':' ✓'}catch(e){return ''}})(),'Duomenų patikra: neatitikimai ir ką sutvarkyti']];
@@ -1781,7 +1785,7 @@ function vFin(only){only=only||'part';
  /* Menesio saskaitu sarasas */
  const list=inM.length?`<table><tr><th>Apmokėta</th><th>Dokumentas</th><th>Klientas</th><th>Būdas</th>${K.map(p=>`<th class="r">${esc(pName(p))}</th>`).join('')}<th class="r">Iš viso</th><th></th></tr>`
   +inM.map(x=>`<tr><td class="nw">${x.i.paidAt}</td><td class="w">${invDoc(x.i)}</td><td class="w">${esc(cni(x.i))}</td><td>${x.k=='cash'?'Grynaisiais':'Pavedimu'}</td>${K.map(p=>`<td class="r">${x.s[p]?eur(x.s[p]):''}</td>`).join('')}<td class="r"><b>${eur(invTot(x.i))}</b></td><td class="r"><button class="g" onclick="openInv('${x.i.id}')">Atidaryti</button></td></tr>`).join('')+'</table>':'';
- if(only=='part')return `<div class="bar"><label>Mėnuo <input type="month" value="${fm}" onchange="fm=this.value||fm;render()"></label></div>
+ if(only=='part')return `<div class="bar"><label>Mėnuo <input type="month" value="${fm}" onchange="fm=this.value||fm;render()"></label><span class="sp"></span><button class="g" onclick="zanDlg()" title="Vienas Excel failas: sąskaitos, mokėjimai, bankas ir likučiai palyginimui su Rivile">Mėnesio paketas Žanetai</button></div>
  <p class="note">Skaičiuojama Žanetos metodu: pinigai priskiriami dalininkui pagal apmokėjimo datą. Rimos ir Klaudijaus darbai įskaičiuojami Mato daliai. Išlaidos atimamos tik tada, kai sumokamos.</p>
  ${balHtml(fm)}${plannedHtml(fm)}${schedHtml()}${payoutHtml(y)}${cashMonthHtml()}${divHtml()}`;
  return `<div class="bar"><label>Mėnuo (pagal apmokėjimo datą) <input type="month" value="${fm}" onchange="fm=this.value||fm;render()"></label><span class="sp"></span><button class="g" onclick="manualInv()">Įvesti sąskaitą be darbų</button><button class="g" ${inM.length?'':'disabled'} onclick="finCsv()">Eksportuoti mėnesį (CSV)</button></div>
@@ -2152,14 +2156,14 @@ const BK_DEF=[
  {dir:'out',f:'fam',p:'^CCRD$',cat:'Mokėjimo kortelė (Matas)',kind:'exp',sp:'who',who:'Matas'},
  {dir:'out',f:'fam',p:'^(MDOP|NTAV)$',cat:'Banko mokesčiai',kind:'exp',sp:'by5'},
  {dir:'in',f:'cp',p:'ERGO|COMPENSA',cat:'Draudimo išmokos',kind:'inc',sp:'man'},
- {dir:'in',f:'cp',p:'finansų ministerija',cat:'Subsidija (UŽT)',kind:'inc',sp:'who',who:'Matas'},
+ {dir:'in',f:'cp',p:'finansų ministerija|užimtumo tarnyba',cat:'Subsidija (UŽT)',kind:'inc',sp:'who',who:'Matas'},
  {dir:'in',f:'all',p:'.',cat:'Klinikų apmokėjimai',kind:'inc',sp:'none'}];
 /* ---- Laboratorijos duomenys, kurių negalima laikyti viešame kode (Žanetos lentelės, žiniaraštis, dividendai, istorija, vienkartiniai sutvarkymai).
    Saugomi debesyje (db.ref → meta/main, mato tik administratorius ir peržiūra). Įkeliami vieną kartą failu „zavimeta-duomenys.json“. ---- */
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-22i';
+const ADMV='2026-12-22j';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -2179,7 +2183,11 @@ function seedBank(){const ok=refLoad();db.sup=db.sup||[];db.ap=db.ap||[];db.flag
  db.fin=db.fin||{};if(!db.fin.w5)db.fin.w5=[{from:'2026-01',w:{Matas:2,Tadas:1,'Mečislovas':1,Vitoldas:1}}];
  if(ok){seedFuel();seedTel();apSeed1();zanApply('2026-11');}if(!db.flags.zan4){if(db.fin&&db.fin.zanMode=='by5')db.fin.zanMode='by4';db.flags.zan4=1}if(ok){apSeedB('apSeed2',AP_SEED2,'Varžtų pasaulis');apSeedB('apSeed3',AP_SEED3,'Žanetos neapmokėtos, rugpjūtis');apSeedB('apSeed4',AP_SEED4,'Žanetos neapmokėtos, rugsėjis');apSeedB('apSeed5',AP_SEED5,'Žanetos neapmokėtos, spalis');apSeedB('apSeed6',AP_SEED6,'Žanetos neapmokėtos, lapkritis');apSeedB('apSeed7',AP_SEED7,'Maistas dabar, rugsėjis–spalis');mdbFix();apSeedB('apSeed8',AP_SEED8,'Balcia KASKO likusios įmokos per Aon');balciaFix();apSeedB('apSeed9',AP_SEED9,'ERGO KASKO Audi Q5 likusios įmokos');ergoFix();postFix();signedaFix();gsFix();zanOldFix();ebSmallFix();pmFix();avpmFix();}if(!db.fin.eq3)db.fin.eq3=[{from:'2026-01',n:['Matas','Tadas','Mečislovas']}];if(!db.fin.zanMode)db.fin.zanMode='by4';
  if(!db.flags.rulesZ1){const R=db.bank.rules,i=R.findIndex(r=>r.cat=='Medžiagos');if(i>=0)R[i].p=R[i].p.replace(/\|Dabrika|\|Ertona/g,'');
-  if(!R.some(r=>/Dabrika/.test(r.p)))R.splice(Math.max(0,i),0,{id:'rz1',dir:'out',f:'cp',p:'Dabrika',cat:'Paskola Dabrika',kind:'exp',sp:'eq4'});db.flags.rulesZ1=1}}
+  if(!R.some(r=>/Dabrika/.test(r.p)))R.splice(Math.max(0,i),0,{id:'rz1',dir:'out',f:'cp',p:'Dabrika',cat:'Paskola Dabrika',kind:'exp',sp:'eq4'});db.flags.rulesZ1=1}
+ seedUzt()}
+function seedUzt(){if(db.flags.uzt1)return;const R=db.bank.rules,u=R.find(r=>r.dir=='in'&&/finansų ministerija/i.test(r.p));if(u&&!/užimtumo/i.test(u.p))u.p+='|užimtumo tarnyba';
+ /* Žanetos ar kito ne kliento lėšų papildymas – ne pajamos ir ne klinikos apmokėjimas */
+ if(!R.some(r=>r.id=='rpap'))R.splice(Math.max(0,R.findIndex(r=>r.dir=='in'&&r.p=='.')),0,{id:'rpap',dir:'in',f:'rmt',p:'^(sąskaitos )?papildymas$',cat:'Lėšų papildymas (ne pajamos)',kind:'int',sp:'none'});db.flags.uzt1=1}
 const BKRE=new Map();const bkRe=p=>{if(!BKRE.has(p)){let r;try{r=new RegExp(p,'i')}catch(e){r=/$^/}BKRE.set(p,r)}return BKRE.get(p)};
 const bkField=(r,t)=>r.f=='cp'?t.cp:r.f=='rmt'?t.r:r.f=='fam'?t.fam:t.cp+' '+t.r;
 const bkMatch=t=>db.bank.rules.find(r=>(!r.dir||(r.dir=='in')==(t.a>0))&&(!r.max||Math.abs(t.a)<=r.max)&&bkRe(r.p).test(bkField(r,t)))||null;
@@ -2733,7 +2741,7 @@ function clDocs(){const o={};
  if(refLoad())db.techs.filter(t=>mail(t.email)||t.masterId).forEach(t=>o['summaries/'+sid(t.id)]={j:JSON.stringify(techSummary(t))}); /* be laboratorijos duomenų suvestinių neperrašome nuliais */
  return o}
 let clT=null;
-function clPush(){if(!CL||!CL.on||CL.mode=='view')return;clearTimeout(clT);clT=setTimeout(clFlush,500)}
+function clPush(){if(HL)return;if(!CL||!CL.on||CL.mode=='view')return;clearTimeout(clT);clT=setTimeout(clFlush,500)}
 /* Kelių įrenginių apsauga: jei dokumentą debesyje kitas įrenginys pakeitė po to, kai šis jį matė paskutinį kartą,
    senesnė kopija nebeperrašo naujesnės – sujungiama laukas po lauko (bazė / šis įrenginys / debesis) */
 function m3(b,l,r){const J=x=>JSON.stringify(x),isO=x=>x&&typeof x=='object'&&!Array.isArray(x);
@@ -2759,8 +2767,9 @@ function safeWrite(ops,synced,mkFor,onDone,onErr){const plain=[],safe=[];ops.for
    const m=docMerge(base,v,cv,mkFor(p));tx.set(ref,m);return {w:m,merged:1}})
   .then(r=>{if(r.w)synced[p]=canon(r.w);else if(r.keep)synced[p]=canon(r.keep);onDone(-1,r.merged?1:0)},e=>{if(base!=null)synced[p]=base;onDone(-1,0,e)})})}
 function clFlush(){if(!CL.on||!window.FB||CL.mode=='view')return;const D=clDocs(),ops=[];
- Object.entries(D).forEach(([p,v])=>{const s=canon(v);if(CL.synced[p]!==s)ops.push([p,v,s])});
- Object.keys(CL.synced).forEach(p=>{if(!(p in D)&&!(CL.bad&&CL.bad.has(p))&&!(p.startsWith('summaries/')&&!REFOK))ops.push([p,null])});
+ if(HL&&!REFOK)return 0;
+ Object.entries(D).forEach(([p,v])=>{if(HL&&!p.startsWith('summaries/'))return;const s=canon(v);if(CL.synced[p]!==s)ops.push([p,v,s])});
+ if(!HL)Object.keys(CL.synced).forEach(p=>{if(!(p in D)&&!(CL.bad&&CL.bad.has(p))&&!(p.startsWith('summaries/')&&!REFOK))ops.push([p,null])});
  if(!ops.length)return 0;
  safeWrite(ops,CL.synced,p=>p.startsWith('orders/')?oDoc:null,(d,mg,e)=>{CL.pend+=d;if(mg)CL.merged=(CL.merged||0)+mg;
   if(e){clWriteErr(e);if((e.code||'')!='permission-denied')setTimeout(()=>{if(CL.on)clFlush()},15000)}else if(d<0)CL.err='';clStat()});
@@ -2797,11 +2806,11 @@ function trashOrd(o){db.trash=db.trash||[];if(db.trash.some(x=>x.o.id==o.id))ret
 function trashBack(id){const k=(db.trash||[]).findIndex(x=>x.o.id==id);if(k<0)return;const o=db.trash[k].o;
  if(db.orders.some(x=>x.id==id))return alert('Šis užsakymas jau yra sąraše.');ask(`Grąžinti užsakymą ${o.num} (${o.patient}, ${eur(total(o))}) į sąrašą?`,()=>{delete o.invoiceId;db.orders.push(o);db.trash.splice(k,1);logAct('Grąžintas ištrintas užsakymas',`${o.num} · ${o.patient}`);save();$('#dlg').close();render();toast('Užsakymas '+o.num+' grąžintas.')},'Grąžinti')}
 function clRebuild(){let n;if(CL.mode=='tech')n=clBuildTech();else if(CL.R.meta)n=clBuild();else return;db=db&&typeof db=='object'?adopt(db,n):n;migrate();seedBank();if(CL.mode=='admin')clLocalSave();if(CL.trashQ&&CL.trashQ.length&&CL.mode=='admin'){const Q=CL.trashQ;CL.trashQ=[];Q.forEach(trashOrd);save()}clRedraw()}
-function clLocalSave(){try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}
+function clLocalSave(){if(HL||WIPED)return;try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}
 /* Nuotolinis pakeitimas: perpiešiama, nebent atidarytas langas (kad neprarastumėte įvedamų duomenų) */
 function clRedraw(){if($('#dlg').open||document.getElementById('askd')){CL.later=true;return}CL.later=false;render()}
 document.addEventListener('close',e=>{if(e.target&&e.target.id=='dlg'&&CL.later)setTimeout(clRedraw,50)},true);
-function clApply(remote){if(!CL.need.every(c=>CL.loaded[c]))return;if(CL.on&&CL.mode=='admin'){setTimeout(autoBackupQuiet,1500);if(!CL.imDone){CL.imDone=1;setTimeout(()=>{try{const b=JSON.stringify([db.invoices,db.ap]);apMatch();invMatch();if(JSON.stringify([db.invoices,db.ap])!=b){save();render()}}catch(e){}},2000)}}
+function clApply(remote){if(!CL.need.every(c=>CL.loaded[c]))return;if(HL)return hlRun();if(CL.on&&CL.mode=='admin'){setTimeout(autoBackupQuiet,1500);if(!CL.imDone){CL.imDone=1;setTimeout(()=>{try{const b=JSON.stringify([db.invoices,db.ap]);apMatch();invMatch();if(JSON.stringify([db.invoices,db.ap])!=b){save();render()}}catch(e){}},2000)}}
  if(CL.first){CL.first=false;if(CL.mode=='admin')return clFirst();CL.on=true;clRebuild();return clStat()}
  if(!remote||!CL.on)return;clRebuild()}
 /* Prieigos el. paštai pagal vardus (vieną kartą; vėliau keičiama skiltyje „Gamyba ir kalendorius“ ir Nustatymuose) */
@@ -2817,12 +2826,16 @@ function clFirst(){const n=(o)=>`${o.orders.length} užsakymų, ${o.invoices.len
  const use=()=>{db=clBuild();migrate();seedBank();CL.on=true;setTimeout(autoBackupQuiet,1500);if(seedEmails()||window.SEEDED){window.SEEDED=0;save()}clLocalSave();render();clFlush();clStat()};
  if(!has||same)return use();
  ask(`Debesyje: ${n(C)}.\nŠiame kompiuteryje: ${n(db)}.\n\nBus naudojami DEBESIES duomenys. Šio kompiuterio duomenys prieš tai bus išsaugoti atsarginėje kopijoje, todėl, jei reikės, juos galėsite atkurti: ☰ Meniu → Atkurti iš atsarginės kopijos.`,()=>{backup();use();toast('Naudojami debesies duomenys.')},'Naudoti debesies duomenis')}
-function colL(c,ref){CL.R[c]=CL.R[c]||{};return FB.onSnapshot(ref,s=>{let remote=false;
+/* Vieną kartą perskaičiuoja suvestines ir praneša programėlei */
+function hlEnd(ok){try{window.parent.postMessage({t:'tsync',ok},location.origin)}catch(e){}}
+function hlRun(){if(CL.hl||CL.mode!='admin'||!CL.R.meta)return;CL.hl=1;try{db=clBuild();migrate();seedBank();CL.on=true;CL.first=false;if(!REFOK)return hlEnd(false);clFlush();
+  const w=setInterval(()=>{if(CL.pend)return;clearInterval(w);CL.on=false;hlEnd(!CL.err)},300)}catch(e){console.error(e);hlEnd(false)}}
+function colL(c,ref){CL.R[c]=CL.R[c]||{};return FB.onSnapshot(ref,s=>{if(HL&&s.metadata.fromCache)return;let remote=false;
  s.docChanges().forEach(ch=>{const p=c+'/'+ch.doc.id;if(!ch.doc.metadata.hasPendingWrites)remote=true;
   if(ch.type=='removed'){if(c=='orders'&&CL.mode=='admin'&&CL.on){const o=(db.orders||[]).find(x=>sid(x.id)==ch.doc.id);if(o)(CL.trashQ=CL.trashQ||[]).push(JSON.parse(JSON.stringify(o)))}delete CL.R[c][ch.doc.id];delete CL.synced[p]}else{const v=ch.doc.data();CL.R[c][ch.doc.id]=v;CL.synced[p]=canon(v)}});
  CL.loaded[c]=true;clApply(remote)},clErr)}
 function clListenAll(){const cols=CL.mode=='admin'?['orders','invoices','banktx','users','pub','summaries']:['orders','invoices','banktx'];CL.need=['meta',...cols];
- CL.unsub.push(FB.onSnapshot(FB.doc(FB.fs,'meta','main'),s=>{const loc=s.metadata.hasPendingWrites;
+ CL.unsub.push(FB.onSnapshot(FB.doc(FB.fs,'meta','main'),s=>{if(HL&&s.metadata.fromCache)return;const loc=s.metadata.hasPendingWrites;
   if(s.exists()){const v=s.data();CL.R.meta=v;CL.synced['meta/main']=canon(v)}else{CL.R.meta=null;delete CL.synced['meta/main']}
   CL.loaded.meta=true;CL.err='';clStat();clApply(!loc)},clErr));
  cols.forEach(c=>CL.unsub.push(colL(c,FB.collection(FB.fs,c))))}
@@ -2851,7 +2864,7 @@ function clStat(){const b=$('#cloudb');if(!b)return;let t,c='';
  b.textContent=t;b.className='g '+c;b.title=CL.user?'Prisijungta: '+CL.user.email:'Prisijungti prie debesies'}
 addEventListener('online',clStat);addEventListener('offline',clStat);
 function clInit(){if(!window.FB||CL.inited)return;CL.inited=true;
- FB.onAuthStateChanged(FB.auth,u=>{CL.user=u;CL.err='';clUnsub();if(u)clListen();else render();clStat()});clStat()}
+ FB.onAuthStateChanged(FB.auth,u=>{CL.user=u;CL.err='';clUnsub();if(HL&&!(u&&CL_ADMINS.includes(mail(u.email))))return hlEnd(false);if(u)clListen();else render();clStat()});clStat()}
 addEventListener('fbready',clInit);addEventListener('fbfail',()=>{CL.loadErr=true;clStat()});
 /* Techniko skiltis „Mano darbai“: atlikti darbai pagal mėnesį ir (jei mokama pagal plokšteles) norma bei priedas */
 let mym=today().slice(0,7),myf='';
@@ -2863,6 +2876,17 @@ function vMine(){const T=myTechs()||[],me=db.techs.find(t=>t.id==T[0])||{},L=db.
  ${plate?(P?`<div><b>${P.n} / ${P.q}</b><span>Plokštelės / norma</span></div><div><b class="${P.over?'':'mu'}">${P.over?'+'+P.over:'trūksta '+P.left}</b><span>${P.over?'Virš normos':'Iki normos'}</span></div><div><b>${eur(P.bonus)}</b><span>Priedas (${P.pct} %, prieš mokesčius)</span></div>`:`<div><b>—</b><span>Plokštelės: dar nėra ataskaitų klinikoms</span></div>`):''}</div>
  ${myf?ordList(myf=='d'?D:W,myf=='d'?'Atlikta '+esc(mLabel(mym)):'Dabar gaminama',"myf=''"):''}${plate?'<p class="note">Plokštelės skaičiuojamos pagal ataskaitas klinikoms (darbų mėnesį). Atnaujinama, kai Matas išrašo ataskaitas.</p>':''}
  <div class="wrap big">${D.length?`<table><tr><th>Nr.</th><th>Klinika</th><th>Pacientas</th><th>Darbai</th><th>Atlikta</th><th>Ataskaitoje</th><th class="r">Suma</th></tr>${D.map(o=>`<tr><td class="nw">${esc(o.num)}</td><td class="w">${esc(cno(o))}</td><td class="w">${esc(o.patient)}</td><td class="tx">${esc(worksTxt(o))}</td><td class="nw">${o.doneAt||''}</td><td>${o.invoiceId?'✓':'<span class="mu">dar ne</span>'}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr class="tot"><th colspan="6">Iš viso</th><th class="r">${eur(sum(D))}</th></tr></table>`:'<div class="empty">Šį mėnesį atliktų darbų nėra.</div>'}</div>`}
+/* Atsijungiant šio kompiuterio duomenų kopija ištrinama (pacientai, finansai), bet tik įsitikinus, kad viskas jau debesyje */
+function clOut(){const own=CL.mode!='view'&&!CL.err&&CL.on;
+ if(own){if(!navigator.onLine)return alert('Nėra interneto. Atsijungti galima tik prisijungus prie interneto, kad neišsiųsti pakeitimai nedingtų.');
+  if(clFlush()||CL.pend)return alert('Pakeitimai dar siunčiami į debesį. Palaukite, kol viršuje rodys „Sinchronizuota“, ir atsijunkite dar kartą.')}
+ else if(CL.mode!='view'&&CL.err!='denied')return alert('Debesis dabar neatsako, todėl negaliu patikrinti, ar viskas išsaugota. Bandykite atsijungti vėliau.');
+ ask('Atsijungti?\n\nŠiame kompiuteryje esanti duomenų kopija bus ištrinta. Debesyje viskas lieka: prisijungus duomenys grįš patys. Atsarginės kopijos G diske neliečiamos.',async()=>{
+  if(own&&(CL.pend||!CL.on||clFlush()))return alert('Ką tik atsirado neišsiųstų pakeitimų. Palaukite, kol rodys „Sinchronizuota“.');
+  WIPED=true;clearTimeout(clT);clUnsub();let ok=true;try{localStorage.removeItem(K)}catch(e){ok=false}
+  try{await FB.signOut(FB.auth);await FB.terminate(FB.fs);await FB.clearIndexedDbPersistence(FB.fs)}catch(e){ok=false}
+  if(!ok)alert('Atsijungta, bet dalies kopijos ištrinti nepavyko: greičiausiai programa atidaryta ir kitame lange. Uždarykite kitus langus, prisijunkite ir atsijunkite dar kartą.');
+  location.reload()},'Atsijungti ir ištrinti kopiją')}
 const AUTHMSG={'auth/invalid-credential':'Neteisingas el. paštas arba slaptažodis.','auth/wrong-password':'Neteisingas slaptažodis.','auth/user-not-found':'Tokios paskyros nėra. Spauskite „Pirmą kartą: sukurti paskyrą“.','auth/email-already-in-use':'Paskyra su šiuo el. paštu jau yra. Spauskite „Prisijungti“.','auth/weak-password':'Slaptažodis per trumpas: bent 6 simboliai.','auth/invalid-email':'Neteisingas el. pašto adresas.','auth/network-request-failed':'Nėra interneto ryšio.','auth/too-many-requests':'Per daug bandymų. Palaukite kelias minutes.'};
 const authMsg=e=>AUTHMSG[(e&&e.code)||'']||('Klaida: '+((e&&e.code)||e));
 function cloudDlg(){const d=$('#dlg');
@@ -2875,7 +2899,7 @@ function cloudDlg(){const d=$('#dlg');
   <div class="bt" style="flex-wrap:wrap"><button class="g" id="cl_out">Atsijungti</button><span style="flex:1"></span>${CL.mode=='view'?'':'<button class="g" id="cl_bu">Atsarginė kopija</button>'}<button class="g" onclick="location.reload()" title="Perkrauna programą: įkeliama naujausia versija ir duomenys iš debesies">Perkrauti</button><button onclick="$('#dlg').close()">Uždaryti</button></div>`;
   d.onclose=null;d.showModal();
   {const b=$('#cl_bk');if(b)b.onclick=()=>{d.close();tab='bank';render();const f=$('#bkf');if(f)f.click()};const u=$('#cl_bu');if(u)u.onclick=()=>{d.close();backup(true)}}
-  $('#cl_out').onclick=()=>{d.close();ask('Atsijungti nuo debesies? Duomenys liks ir šiame kompiuteryje, ir debesyje.',()=>{clUnsub();FB.signOut(FB.auth)},'Atsijungti')};
+  $('#cl_out').onclick=()=>{d.close();clOut()};
   return}
  let mode='in';const d2=()=>{const reg=mode=='reg';
  d.innerHTML=`<h3>${reg?'Naujos paskyros sukūrimas':'Prisijungimas prie debesies'}</h3><p class="note" style="margin-top:-6px">${reg?'Įrašykite savo el. paštą ir du kartus tą patį slaptažodį (bent 6 simboliai). Duomenis matys tik tie, kuriems suteikta prieiga.':'Prisijunkite savo el. paštu ir slaptažodžiu. Pirmą kartą spauskite „Pirmą kartą: sukurti paskyrą“.'}</p>
@@ -2908,7 +2932,7 @@ const devSlug=()=>{const n=nz(devName()).replace(/[^a-z0-9]+/g,'-').replace(/^-|
 const AUTOK='dentlab.lastAuto';
 /* Be paspaudimo (pvz. vos atsidarius ir gavus debesies duomenis) kopija daroma tik tada, kai naršyklė jau leidžia rašyti į pasirinktą aplanką */
 async function autoBackupQuiet(){try{if(!window.showDirectoryPicker||localStorage.getItem(AUTOK)==today())return;const h=await idbGet('dir');if(h&&(await h.queryPermission({mode:'readwrite'}))=='granted')autoBackup()}catch(e){}}
-async function autoBackup(){
+async function autoBackup(){if(HL)return;
  if(CL.mode=='tech'||CL.mode=='view')return;if(typeof CL!='undefined'&&CL.user&&!CL.on)return;try{if(localStorage.getItem(AUTOK)==today()||!db.orders.length)return;localStorage.setItem(AUTOK,today())}catch(e){return}
  const name='laboratorija-auto-'+today()+devSlug()+'.json',data=JSON.stringify(db);
  const dl=msg=>{download(name,'application/json',data);toast(msg)};
@@ -2949,7 +2973,7 @@ function apImport(f){if(!f)return;const r=new FileReader();r.onload=()=>{let x;t
  ask(`Bus PRIDĖTA ${N.length} tiekėjų sąsk., iš viso ${eur(tot)}${x.label?' ('+x.label+')':''}.${x.items.length>N.length?`\n(${x.items.length-N.length} jau įvestos, jos bus praleistos.)`:''}\n\nEsamos sąskaitos ir kiti duomenys nebus keičiami ar trinami. Prieš pridedant bus išsaugota atsarginė kopija.\n\nTęsti?`,()=>{backup();
   N.forEach(i=>{const a={id:uid(),due:'',who:'',split:{},sp:'man',...i};apApplyMark(a);if(a.code&&!db.sup.some(s=>s.code==a.code))db.sup.push({code:a.code,name:a.sup});db.ap.push(a)});
   logAct('Įvestos tiekėjų sąskaitos',N.length+' sąsk. ('+(x.label||'failas')+')');save();render();toast('Pridėta '+N.length+' tiekėjų sąsk.')},'Pridėti')};r.readAsText(f)}
-function backup(manual){const name='laboratorija-'+today()+'-'+new Date().toTimeString().slice(0,5).replace(':','')+devSlug()+'.json',data=JSON.stringify(db);saveBk(name,data,manual)}
+function backup(manual){if(HL)return;const name='laboratorija-'+today()+'-'+new Date().toTimeString().slice(0,5).replace(':','')+devSlug()+'.json',data=JSON.stringify(db);saveBk(name,data,manual)}
 /* Pasirinktas aplankas atsimenamas naršyklėje (IndexedDB) */
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('dentlab-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function idbGet(k){const d=await idb();return new Promise(ok=>{const r=d.transaction('h').objectStore('h').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}
@@ -3400,14 +3424,74 @@ function vRep(){GL={};const secs=[['now','🔧 Dabar gamyboje'],['done','✅ Pag
  /* sąrašas įterpiamas po kortelėmis, kai jau žinomi visi paspaudžiami raktai (ir lentelių eilučių) */
  let body=gsec=='now'?gNow():gsec=='done'?gDone():gsec=='pay'?payHtml():vRep0();body=body.replace('<!--GLIST-->',gList());
  return `<div class="mmseg" style="margin-bottom:12px">${secs.map(([k,l])=>`<button class="${gsec==k?'on':''}" onclick="gsec='${k}';gOpen='';render()">${l}</button>`).join('')}</div>${filt}${body}`}
+/* ---- Mėnesio paketas Žanetai: vienas Excel failas su sąskaitomis, mokėjimais, banku ir likučiais palyginimui su Rivile ----
+   Nieko nekeičia, todėl veikia ir peržiūros teisėmis. xlsx sudaromas be bibliotekų (nesuspaustas ZIP). */
+const CRC_T=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function zipStore(F){const E=new TextEncoder(),P=[],C=[];let off=0;const u=(n,b)=>{const a=[];for(let i=0;i<b;i++)a.push(n>>>(8*i)&255);return a};
+ F.forEach(([n,s])=>{const N=E.encode(n),D=E.encode(s);let c=0xFFFFFFFF;for(const x of D)c=CRC_T[(c^x)&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;
+  const h=[...u(20,2),...u(0x800,2),...u(0,2),...u(0,2),...u(0x21,2),...u(c,4),...u(D.length,4),...u(D.length,4),...u(N.length,2),...u(0,2)];
+  P.push(new Uint8Array([80,75,3,4,...h]),N,D);C.push(new Uint8Array([80,75,1,2,...u(20,2),...h,...u(0,2),...u(0,2),...u(0,2),...u(0,4),...u(off,4)]),N);off+=30+N.length+D.length});
+ const cl=C.reduce((a,x)=>a+x.length,0);return new Blob([...P,...C,new Uint8Array([80,75,5,6,0,0,0,0,...u(F.length,2),...u(F.length,2),...u(cl,4),...u(off,4),0,0])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+/* S: [{n:pavadinimas, w:[pločiai], rows:[[…]]}]. Langelis: tekstas, skaičius (2 skaitmenys po kablelio) arba {v,b,f,i} – paryškintas, formulė, sveikas skaičius */
+function xlsxBlob(S){const X=s=>String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),L=i=>String.fromCharCode(65+i),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',R='http://schemas.openxmlformats.org/',M=R+'spreadsheetml/2006/main';
+ const cell=(c,r,i)=>{const o=c&&typeof c=='object'?c:{v:c},ref=L(i)+(r+1);if(o.v==null&&!o.f)return '';if(o.v===''&&!o.f)return `<c r="${ref}" s="${o.b?1:0}"/>`;
+  if(o.f)return `<c r="${ref}" s="${o.b?3:2}"><f>${X(o.f)}</f></c>`;if(typeof o.v=='number')return `<c r="${ref}" s="${o.i?0:o.b?3:2}"><v>${o.i?o.v:rnd(o.v)}</v></c>`;
+  return `<c r="${ref}" s="${o.b?1:0}" t="inlineStr"><is><t xml:space="preserve">${X(o.v)}</t></is></c>`};
+ const sh=s=>H+`<worksheet xmlns="${M}">${s.fz?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${s.fz}" topLeftCell="A${s.fz+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:''}<cols>${s.w.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${s.rows.map((r,k)=>`<row r="${k+1}">${r.map((c,i)=>cell(c,k,i)).join('')}</row>`).join('')}</sheetData><pageSetup paperSize="9" orientation="landscape"/></worksheet>`;
+ return zipStore([['[Content_Types].xml',H+`<Types xmlns="${R}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${S.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',H+`<Relationships xmlns="${R}package/2006/relationships"><Relationship Id="rId1" Type="${R}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',H+`<workbook xmlns="${M}" xmlns:r="${R}officeDocument/2006/relationships"><sheets>${S.map((s,i)=>`<sheet name="${X(s.n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`],
+  ['xl/_rels/workbook.xml.rels',H+`<Relationships xmlns="${R}package/2006/relationships">${S.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${S.length+1}" Type="${R}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',H+`<styleSheet xmlns="${M}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/></cellXfs></styleSheet>`],
+  ...S.map((s,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sh(s)])])}
+/* Mėnesio duomenys. Skolos skaičiuojamos mėnesio pabaigai: apmokėta vėliau – tą dieną dar buvo skola */
+function zanData(m){const E=m+'-31',P=mAdd(m,-1)+'-31',inM=d=>(d||'').slice(0,7)==m,S=(L,f)=>rnd(L.reduce((a,x)=>a+(+f(x)||0),0)),by=k=>(a,b)=>String(a[k]||'')<String(b[k]||'')?-1:1;
+ const inv=db.invoices.filter(i=>inM(i.date)).sort(by('date')),pay=db.invoices.filter(i=>i.paid&&inM(i.paidAt)).sort(by('paidAt')),opn=db.invoices.filter(i=>i.date&&i.date<=E&&!(i.paid&&(i.paidAt||'')<=E)).sort(by('date'));
+ const I=apInd(),ap=(db.ap||[]).filter(a=>!a.open&&inM(a.date)).sort(by('date')),apO=(db.ap||[]).filter(a=>!a.inst&&!a.noDebt&&(a.date||'')<=E&&!(a.paid&&(a.paidAt||'')<=E)&&(!a.open||a.paid||apOpenOk(a,I))).sort(by('sup'));
+ const tx=(db.bank.tx||[]).filter(t=>inM(t.d)),cov=(db.bank.stmts||[]).reduce((x,s)=>s.to>x?s.to:x,'');
+ const late=db.invoices.filter(i=>(i.date||'')>E).map(i=>({i,v:S(invOrders(i.id).filter(o=>inM(o.doneAt)),total)})).filter(x=>x.v>0),nis=db.orders.filter(o=>!o.invoiceId&&done(o.status)&&inM(o.doneAt));
+ return {m,E,inv,pay,opn,ap,apO,tx,cov,late,nis,S,b0:bankBalAt(P),b1:bankBalAt(E)}}
+function zanSheets(m){const D=zanData(m),S=D.S,B=v=>({v,b:1}),cash=i=>isCashInv(i),r=[],F=(t,v)=>{const k=r.length+1;r.push([t,v,'',{f:`IF(C${k}="","",ROUND(B${k}-C${k},2))`}])},H=t=>r.push([],[B(t)]);
+ r.push([B('UAB „Žavimeta“, '+mLabel(m))],['Sudaryta '+today()+' iš laboratorijos programos. Įrašykite Rivilės sumą – skirtumas suskaičiuojamas pats.'],[],[B('Rodiklis'),B('Programa, €'),B('Rivilė, €'),B('Skirtumas')]);
+ r.push([B('Klientai')]);F('Išrašyta sąskaitų – pavedimu',S(D.inv.filter(i=>!cash(i)),invTot));F('Išrašyta sąskaitų – grynaisiais',S(D.inv.filter(cash),invTot));
+ F('Gauta iš klinikų į banką',S(D.pay.filter(i=>pmK(i)!='cash'),invTot));F('Gauta iš klinikų grynaisiais',S(D.pay.filter(i=>pmK(i)=='cash'),invTot));F('Klinikų skola mėnesio pabaigoje',S(D.opn,invTot));
+ H('Tiekėjai');F('Gauta sąskaitų be PVM',S(D.ap,a=>a.net));F('PVM',S(D.ap,a=>a.vat));F('Iš viso su PVM',S(D.ap,a=>a.total));F('Skola tiekėjams mėnesio pabaigoje',S(D.apO,a=>a.total));
+ H('Bankas (Artea)');if(D.b0)F('Likutis mėnesio pradžioje',D.b0.v);F('Įplaukos',S(D.tx.filter(t=>t.a>0),t=>t.a));F('Išmokos',S(D.tx.filter(t=>t.a<0),t=>-t.a));if(D.b1)F('Likutis mėnesio pabaigoje',D.b1.v);
+ H('Metų pajamos');F(m.slice(0,4)+' m. išrašyta nuo metų pradžios iki šiandien (sąskaitos)',limData(m.slice(0,4)).now);
+ const W=[];if(D.cov<D.E.slice(0,8)+String(new Date(+m.slice(0,4),+m.slice(5),0).getDate()).padStart(2,'0'))W.push('Banko išrašai įkelti tik iki '+(D.cov||'—')+', todėl banko ir apmokėjimų skaičiai nepilni.');
+ D.late.forEach(x=>W.push(`Šį mėnesį atlikti darbai, ${x.v.toFixed(2)} €, išrašyti vėlesne data (${x.i.date}): ${cni(x.i)}. Patikrinkite, kuriam laikotarpiui priklauso pajamos.`));
+ if(D.nis.length)W.push(`Šį mėnesį atlikti, bet dar neišrašyti darbai: ${sum(D.nis).toFixed(2)} €.`);
+ const nr=D.inv.filter(i=>!i.rivNo&&!/LAB\d/.test(i.no||''));if(nr.length)W.push(`Sąskaitų be Rivilės numerio: ${nr.length}.`);
+ const un=unmTx().filter(t=>t.d.slice(0,7)==m);if(un.length)W.push(`Įplaukų, nesusietų su sąskaita: ${un.length} (${S(un,t=>t.a).toFixed(2)} €).`);
+ if(W.length){H('Atkreipkite dėmesį');W.forEach(t=>r.push([t]))}
+ const tot=(n,v,k)=>{const a=Array(n).fill('');a[0]=B('Iš viso');a[k]=B(v);return a},hd=a=>a.map(B);
+ const iv=i=>[i.date||'',i.rivNo||'',cni(i),i.no||'',cash(i)?'Grynaisiais':'Pavedimu',invTot(i),i.paid?i.paidAt||'taip':''],ivH=hd(['Data','Rivilės Nr.','Klinika','Pavadinimas programoje','Būdas','Suma','Apmokėta']),ivW=[12,14,38,52,13,13,13];
+ const ax=a=>[a.date||'',a.sup||'',a.code||'',a.no||'',a.due||'',+a.net||0,+a.vat||0,+a.total||0,a.cat||'',a.paid?a.paidAt||'taip':''],axH=hd(['Data','Tiekėjas','Kodas','Sąskaitos Nr.','Apmokėti iki','Be PVM','PVM','Iš viso','Rūšis','Apmokėta']),axW=[12,34,13,24,13,12,12,12,22,13];
+ const out=[{n:'Palyginimas',w:[62,16,16,14],rows:r,fz:4},
+  {n:'Klientų sąskaitos',w:ivW,fz:1,rows:[ivH,...D.inv.map(iv),tot(7,S(D.inv,invTot),5)]},
+  {n:'Gauti apmokėjimai',w:[12,14,38,52,13,13],fz:1,rows:[hd(['Gauta','Rivilės Nr.','Klinika','Pavadinimas programoje','Būdas','Suma']),...D.pay.map(i=>[i.paidAt,i.rivNo||'',cni(i),i.no||'',pmK(i)=='cash'?'Grynaisiais':'Pavedimu',invTot(i)]),tot(6,S(D.pay,invTot),5)]},
+  {n:'Klinikų skolos',w:ivW,fz:1,rows:[ivH,...D.opn.map(iv),tot(7,S(D.opn,invTot),5)]},
+  {n:'Tiekėjų sąskaitos',w:axW,fz:1,rows:[axH,...D.ap.map(ax),tot(10,S(D.ap,a=>a.total),7)]},
+  {n:'Skolos tiekėjams',w:axW,fz:1,rows:[axH,...D.apO.map(ax),tot(10,S(D.apO,a=>a.total),7)]},
+  {n:'Bankas',w:[12,13,40,30,70],fz:1,rows:[hd(['Data','Suma','Gavėjas / mokėtojas','Rūšis','Paskirtis']),...D.tx.map(t=>[t.d,t.a,t.cp||'',(bkRule(t)||{}).cat||'Nepriskirta',t.r||'']),[B('Iš viso'),B(S(D.tx,t=>t.a))]]}];
+ if(m>=balStart){const b=balCalc(m),Z=ZAN_BAL[m],C=[['open','Pradžioje'],['sub','Įnešta'],['inc','Gauta'],['exp','Išlaidos'],['mat','Medžiagos'],['vis','Bendros'],['bal','Balansas'],['isimta','Išimta'],['pct','Mokesčiai 32 %'],['lik','Po mokesčių']];
+  out.push({n:'Dalininkų balansas',w:[18,...C.map(()=>14)],fz:1,rows:[hd(['Dalininkas',...C.map(c=>c[1])]),...BAL_P.map(n=>[n,...C.map(c=>+((b[c[0]]||{})[n])||0)]),[B('Iš viso'),...C.map(c=>B(S(BAL_P,n=>(b[c[0]]||{})[n])))],[],[Z?'Šį mėnesį Žaneta jau patvirtino – čia rodomas programos skaičiavimas.':'Programos skaičiavimas, Žaneta dar netvirtino.']]})}
+ return out}
+function zanDlg(){const cm=today().slice(0,7),d=$('#dlg'),L=[0,-1,-2,-3].map(k=>mAdd(cm,k)).filter(m=>m>='2026-11'),def=+today().slice(8)<=15&&L[1]?L[1]:cm;
+ d.innerHTML=`<h3>Mėnesio paketas Žanetai</h3><p class="note" style="margin-top:-6px">Vienas Excel failas: palyginimas su Rivile, klientų sąskaitos ir skolos, tiekėjų sąskaitos ir skolos, bankas, dalininkų balansas. Programos duomenys nekeičiami.</p>
+ <label>Mėnuo<select id="zp_m">${L.map(m=>`<option value="${m}" ${m==def?'selected':''}>${esc(mLabel(m))}</option>`).join('')}</select></label><div id="zp_w"></div>
+ <div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button id="zp_ok">Atsisiųsti Excel</button></div>`;
+ const w=()=>{const R=zanSheets($('#zp_m').value)[0].rows,k=R.findIndex(x=>x[0]&&x[0].v=='Atkreipkite dėmesį');$('#zp_w').innerHTML=k<0?'<p class="note">Pastabų nėra.</p>':'<p style="margin:8px 0 4px"><b>Prieš siunčiant atkreipkite dėmesį</b></p><ul style="margin:0 0 10px;padding-left:20px">'+R.slice(k+1).map(x=>`<li>${esc(x[0])}</li>`).join('')+'</ul>'};
+ $('#zp_m').onchange=w;w();$('#zp_ok').onclick=()=>{const m=$('#zp_m').value;download('zavimeta-paketas-'+m+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xlsxBlob(zanSheets(m)));toast('Paketas atsisiųstas.')};
+ d.onclose=null;d.showModal()}
 </script><script type="module">
 const V='10.12.2',U='https://www.gstatic.com/firebasejs/'+V+'/';
 try{
  const [A,AU,F]=await Promise.all([import(U+'firebase-app.js'),import(U+'firebase-auth.js'),import(U+'firebase-firestore.js')]);
  const app=A.initializeApp({apiKey:"AIzaSyAcjrDZY_doO45ocYxmvQUJpjsLctXwZqg",authDomain:"zavimeta-71a0c.firebaseapp.com",projectId:"zavimeta-71a0c",storageBucket:"zavimeta-71a0c.firebasestorage.app",messagingSenderId:"684330875388",appId:"1:684330875388:web:e716a077a7648ea9d79a79"});
- let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.initializeFirestore(app,{localCache:F.memoryLocalCache()})}
+ let fs;try{fs=F.initializeFirestore(app,{localCache:HL?F.memoryLocalCache():F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.initializeFirestore(app,{localCache:F.memoryLocalCache()})}
  const auth=AU.getAuth(app);
- window.FB={auth,fs,doc:F.doc,collection:F.collection,query:F.query,where:F.where,onSnapshot:F.onSnapshot,writeBatch:F.writeBatch,runTransaction:F.runTransaction,onAuthStateChanged:AU.onAuthStateChanged,signInWithEmailAndPassword:AU.signInWithEmailAndPassword,createUserWithEmailAndPassword:AU.createUserWithEmailAndPassword,sendEmailVerification:AU.sendEmailVerification,sendPasswordResetEmail:AU.sendPasswordResetEmail,signOut:AU.signOut,reload:AU.reload};
+ window.FB={auth,fs,doc:F.doc,collection:F.collection,query:F.query,where:F.where,onSnapshot:F.onSnapshot,writeBatch:F.writeBatch,runTransaction:F.runTransaction,terminate:F.terminate,clearIndexedDbPersistence:F.clearIndexedDbPersistence,onAuthStateChanged:AU.onAuthStateChanged,signInWithEmailAndPassword:AU.signInWithEmailAndPassword,createUserWithEmailAndPassword:AU.createUserWithEmailAndPassword,sendEmailVerification:AU.sendEmailVerification,sendPasswordResetEmail:AU.sendPasswordResetEmail,signOut:AU.signOut,reload:AU.reload};
  dispatchEvent(new Event('fbready'));
 }catch(e){console.warn('Firebase',e);dispatchEvent(new Event('fbfail'))}
 </script>
