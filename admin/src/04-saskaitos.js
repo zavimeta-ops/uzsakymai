@@ -105,21 +105,26 @@ const MG=['sausio','vasario','kovo','balandžio','gegužės','birželio','liepos
 function repTitle(L){const ds=L.map(o=>o.doneAt||o.date).filter(Boolean).sort(),ms=[...new Set(ds.map(x=>x.slice(0,7)))];
  if(ms.length==1){const[y,m]=ms[0].split('-');return `${y} m. ${MG[+m-1]} mėnesį atlikti darbai:`}
  return ds.length?`${ds[0]} – ${ds[ds.length-1]} atlikti darbai:`:'Atlikti darbai:'}
+/* Klinikai rodomas tik jos užsakymo nr.; mūsų – tik jei klinika savo numerių neturi. Rikiuojama pagal klinikos nr. */
 function clientReport(L,cid){
- const B=brsOf(cid),bk=o=>Math.max(0,B.indexOf(o.br||B[0])),G=B.length?[...new Set(L.map(bk))]:[];
- if(G.length>1){L=[...L].sort((a,b)=>bk(a)-bk(b));const nc=(L.some(o=>o.extNo)?1:0)+4,row=(t,cls)=>`<tr class="grp"><th>${t}</th>${'<td></td>'.repeat(nc-1)}</tr>`;
+ if(L.some(clinNo))L=[...L].sort((a,b)=>{const x=clinNo(a),y=clinNo(b);return !x!=!y?(x?-1:1):x.localeCompare(y,'lt',{numeric:true})});
+ const B=brsOf(cid),bk=o=>Math.max(0,B.indexOf(o.br||B[0])),G=B.length?[...new Set(L.map(bk))].sort():[];
+ if(G.length>1){L=[...L].sort((a,b)=>bk(a)-bk(b));const nc=4,row=(t,cls)=>`<tr class="grp"><th>${t}</th>${'<td></td>'.repeat(nc-1)}</tr>`;
   let h=clientReport0(L,cid);G.forEach(g=>{const f=L.find(o=>bk(o)==g),k=h.indexOf(`data-o="${f.id}"`),r=h.lastIndexOf('<tr',k);h=h.slice(0,r)+row(esc(B[g]).toUpperCase())+h.slice(r)});
   const tot=G.map(g=>{const X=L.filter(o=>bk(o)==g);return `<tr>${'<td></td>'.repeat(nc-2)}<td>${esc(B[g])} (${X.length} užs.)</td><td class="r nw">${eur(sum(X))}</td></tr>`}).join('');
   const v=h.lastIndexOf('<tr');return h.slice(0,v)+tot+h.slice(v)}
  return clientReport0(L,cid)}
+/* Pacientas be prie pavardės prirašyto to paties klinikos nr. */
+const patOnly=o=>{const n=clinNo(o);return n?String(o.patient||'').replace(slRe(),m=>slCanon(m)==slCanon(n)?'':m).replace(/\s+/g,' ').trim():o.patient};
 function clientReport0(L,cid){
- return `<div style="text-align:center"><h3 style="margin:0">${esc(cn(cid)+subTxt(cid,(L[0]||{}).subK))}</h3>${payOpt(cid)&&PAYT[(L[0]||{}).pay]?`<p style="margin:2px 0 0">${esc(payTitle(cid,L[0].pay))}</p>`:''}<p style="margin:2px 0 10px">${repTitle(L)}</p></div><table class="rt"><tr>${L.some(o=>o.extNo)?'<th>JŪSŲ UŽS. NR.</th>':''}<th>UŽSAKYMO NUMERIS</th><th>PAVARDĖ VARDAS</th><th>ATLIKTI DARBAI</th><th class="r">SUMA</th></tr>${L.map(o=>`<tr data-o="${o.id}">${L.some(x=>x.extNo)?`<td class="nw">${esc(o.extNo||'')}</td>`:''}<td class="nw">${esc(o.num)}</td><td>${esc(o.patient)}</td><td>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr>${L.some(o=>o.extNo)?'<td></td>':''}<td></td><td></td><th>VISO</th><th class="r">${eur(sum(L))}</th></tr></table>`}
+ return `<div style="text-align:center"><h3 style="margin:0">${esc(cn(cid)+subTxt(cid,(L[0]||{}).subK))}</h3>${payOpt(cid)&&PAYT[(L[0]||{}).pay]?`<p style="margin:2px 0 0">${esc(payTitle(cid,L[0].pay))}</p>`:''}<p style="margin:2px 0 10px">${repTitle(L)}</p></div><table class="rt"><tr><th>UŽSAKYMO NUMERIS</th><th>PAVARDĖ VARDAS</th><th>ATLIKTI DARBAI</th><th class="r">SUMA</th></tr>${L.map(o=>`<tr data-o="${o.id}"><td class="nw">${esc(L.some(clinNo)?clinNo(o)||'—':o.num)}</td><td>${esc(patOnly(o))}</td><td>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr><td></td><td></td><th>VISO</th><th class="r">${eur(sum(L))}</th></tr></table>`}
 let repHtml='',repMeta={};
 /* Logotipas ataskaitose ir kainyne (spausdinant ir PDF) */
 const LOGO=new Image();LOGO.src='../brand/logo-1200.png';const LOGOHDR='<div style="text-align:right;margin:0 0 4mm"><img src="../brand/logo.svg" alt="Žavimeta" style="height:17mm"></div>';
 /* Atvaizduoja ataskaitą lange su mygtukais Spausdinti / PDF / Siųsti */
 function repDlg(){const d=$('#dlg');d.innerHTML=`<div class="wrap rpv">${LOGOHDR}${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>`;d.onclose=null;if(!d.open)d.showModal()}
-function showRep(mode){const S=invList().filter(o=>sel.has(o.id));if(!S.length)return;repShow(mode,S,ic)}
+function showRep(mode){const S=invList().filter(o=>sel.has(o.id));if(!S.length)return;repShow(mode,S,ic);
+ if(mode=='c'&&cl(ic).extPfx){const N=S.filter(o=>!clinNo(o)&&!o.br);if(N.length)$('#dlg .bt').insertAdjacentHTML('beforebegin',`<p class="note red" id="rp_no">⚠ Be klinikos numerio (${N.length}): ${esc(N.slice(0,8).map(o=>o.patient.trim()).join(', '))}${N.length>8?' …':''}. Sąraše vietoj numerio – brūkšnelis. Ši pastaba nespausdinama.</p>`)}}
 function repShow(mode,S,cid){const d=$('#dlg'),per=repTitle(S).replace(/ (mėnesį )?atlikti darbai:$/,m=>m.startsWith(' mėn')?' mėn.':'').replace(/^(\d{4} m\. \S+)$/,'$1'),
   kind=mode=='c'?'Darbų sąrašas':mode=='m'?'Meistro ataskaita':'Technikų ataskaita';
  repHtml=mode=='c'?clientReport(S,cid):`<h3 style="margin:0">${mode=='m'?'Meistro ataskaita: darbuotojų darbai':'Technikų ataskaita'}</h3><p style="margin:2px 0 10px">${esc(cn(cid)+subTxt(cid,(S[0]||{}).subK))}, ${repTitle(S)}</p>`+(mode=='m'?masterReport(S):techReport(S));
