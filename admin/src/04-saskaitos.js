@@ -121,7 +121,7 @@ let repHtml='',repMeta={};
 /* Logotipas ataskaitose ir kainyne (spausdinant ir PDF) */
 const LOGO=new Image();LOGO.src='../brand/logo-1200.png';const LOGOHDR='<div style="text-align:right;margin:0 0 4mm"><img src="../brand/logo.svg" alt="Žavimeta" style="height:17mm"></div>';
 /* Atvaizduoja ataskaitą lange su mygtukais Spausdinti / PDF / Siųsti */
-function repDlg(){const d=$('#dlg');d.innerHTML=`<div class="wrap rpv">${LOGOHDR}${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>`;d.onclose=null;if(!d.open)d.showModal()}
+function repDlg(){const d=$('#dlg');d.innerHTML=`<div class="wrap rpv">${LOGOHDR}${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti per Gmail</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>`;d.onclose=null;if(!d.open)d.showModal()}
 function showRep(mode){const S=invList().filter(o=>sel.has(o.id));if(!S.length)return;repShow(mode,S,ic);
  if(mode=='c'&&cl(ic).extPfx){const N=S.filter(o=>!clinNo(o)&&!o.br);if(N.length)$('#dlg .bt').insertAdjacentHTML('beforebegin',`<p class="note red" id="rp_no">⚠ Be klinikos numerio (${N.length}): ${esc(N.slice(0,8).map(o=>o.patient.trim()).join(', '))}${N.length>8?' …':''}. Sąraše vietoj numerio – brūkšnelis. Ši pastaba nespausdinama.</p>`)}}
 function repShow(mode,S,cid){const d=$('#dlg'),per=repTitle(S).replace(/ (mėnesį )?atlikti darbai:$/,m=>m.startsWith(' mėn')?' mėn.':'').replace(/^(\d{4} m\. \S+)$/,'$1'),
@@ -130,8 +130,8 @@ function repShow(mode,S,cid){const d=$('#dlg'),per=repTitle(S).replace(/ (mėnes
  const tmp=document.createElement('div');tmp.innerHTML=repHtml;
  const txt=[...tmp.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.textContent.trim()).filter(Boolean).join(' | ')).join('\n');
  const stx=subTxt(cid,(S[0]||{}).subK);repMeta={title:`${cn(cid)}${stx} ${mode=='c'?'':kind+' '}${per}`.replace(/[\\/:*?"<>|]/g,''),email:(cl(cid).email||'').trim(),subj:`${kind}: ${cn(cid)}${stx}, ${per}`,txt};
- d.innerHTML=`<div class="wrap rpv">${LOGOHDR}${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti el. paštu</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>
- <p style="margin:8px 0 0;font-size:12px;color:var(--mu);text-align:right">PDF failas bus pavadintas pagal kliniką ir laikotarpį. „Siųsti el. paštu“ atsisiunčia PDF ir atveria laišką: failą pridėkite prie jo (telefone PDF pridedamas automatiškai).</p>`;
+ d.innerHTML=`<div class="wrap rpv">${LOGOHDR}${repHtml}</div><div class="bt"><button class="g" onclick="$('#dlg').close()">Uždaryti</button><span style="flex:1"></span><button class="g" onclick="repPrint()">Spausdinti</button><button class="g" onclick="repMail()">Siųsti per Gmail</button><button onclick="repPdf()">Atsisiųsti PDF</button></div>
+ <p style="margin:8px 0 0;font-size:12px;color:var(--mu);text-align:right">PDF failas bus pavadintas pagal kliniką ir laikotarpį. „Siųsti per Gmail“ atveria naują laišką ir atsisiunčia PDF: įtempkite jį į laišką (telefone PDF pridedamas automatiškai).</p>`;
  d.onclose=null;if(!d.open)d.showModal()}
 function repPrint(){const t=document.title;$('#inv').innerHTML=LOGOHDR+repHtml;document.title=repMeta.title;const back=()=>{document.title=t;window.removeEventListener('afterprint',back)};window.addEventListener('afterprint',back);window.print()}
 /* PDF be bibliotekų: ataskaita nupiešiama ant drobės ir įdedama į PDF kaip vaizdas */
@@ -176,11 +176,14 @@ function makePdf(imgs){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
  return new Blob(parts,{type:'application/pdf'})}
 function repBlob(){const imgs=repPages().map(cv=>{const b=atob(cv.toDataURL('image/jpeg',.92).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return{d:u,w:cv.width,h:cv.height}});return makePdf(imgs)}
 function repPdf(){download(repMeta.title.replace(/\.+$/,'')+'.pdf','application/pdf',repBlob())}
-async function repMail(){const m=repMeta,blob=repBlob(),file=new File([blob],m.title.replace(/\.+$/,'')+'.pdf',{type:'application/pdf'});
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:m.subj,text:m.subj});return}catch(e){if(e&&e.name=='AbortError')return}}
- download(m.title.replace(/\.+$/,'')+'.pdf','application/pdf',blob);
- const body=`Laba diena,\n\nsiunčiame: ${m.subj}.\n\n`+(m.txt.length<1500?m.txt+'\n\n':'')+'Pilna ataskaita PDF formatu pridedama (failas atsisiųstas į jūsų kompiuterį, pridėkite jį prie laiško).\n\nPagarbiai\n'+(db.lab.name||'');
- setTimeout(()=>{location.href='mailto:'+encodeURIComponent(m.email).replace(/%40/g,'@')+'?subject='+encodeURIComponent(m.subj)+'&body='+encodeURIComponent(body)},400)}
+/* Kompiuteryje – naujas Gmail laiškas (naršyklė failo į laišką pati įdėti neleidžia, todėl PDF atsisiunčiamas ir įtempiamas); telefone – dalijimosi langas su PDF */
+const gmailUrl=(to,su,body)=>{const p=new URLSearchParams({view:'cm',fs:'1',to,su,body}),me=(CL.user||{}).email;return 'https://mail.google.com/mail/?'+(/@gmail\.com$/i.test(me||'')?'authuser='+encodeURIComponent(me)+'&':'')+p.toString().replace(/\+/g,'%20')};
+async function repMail(){const m=repMeta,name=m.title.replace(/\.+$/,'')+'.pdf',mob=/Android|iPhone|iPad/i.test(navigator.userAgent);
+ const url=gmailUrl(m.email,m.subj,`Laba diena,\n\nsiunčiame: ${m.subj.replace(/\.+$/,'')}. Ataskaita pridedama PDF formatu.\n\nPagarbiai\n${db.lab.name||''}`);
+ if(mob){const file=new File([repBlob()],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:m.subj,text:m.subj});return}catch(e){if(e&&e.name=='AbortError')return}}}
+ const w=window.open(url,'_blank');download(name,'application/pdf',repBlob());
+ if(!w)alert('Naršyklė neleido atidaryti Gmail lango. Leiskite iššokančius langus šiai svetainei (piktograma adreso juostos dešinėje) ir bandykite dar kartą.');
+ else{const b=$('#dlg .bt');if(b&&!$('#rp_ml'))b.insertAdjacentHTML('beforebegin',`<p class="note" id="rp_ml"><b>Gmail atidarytas naujoje kortelėje, PDF atsisiųstas.</b> Įtempkite „${esc(name)}“ į laišką iš atsisiuntimų.${m.email?'':' Klinikos el. pašto adresas neįrašytas – įrašykite skiltyje Klientai, ir kitą kartą gavėjas bus užpildytas.'}</p>`)}}
 function tog(id){ibMsg='';sel.has(id)?sel.delete(id):sel.add(id);render()}
 function selAll(){const L=invView(invList());if(L.every(o=>sel.has(o.id)))sel.clear();else L.forEach(o=>sel.add(o.id));render()}
 function issue(){
