@@ -3,21 +3,46 @@ const billBase=o=>!o.invoiceId&&o.clientId==ic&&(!subsOf(ic).length||o.subK==isu
 /* Filtrai sąskaitų lange: būsena ir technikas. Pažymėti darbai rodomi visada, nepriklausomai nuo filtrų */
 let ibs='',ibt='';const IBS=[['','Visi'],['done','Baigti'],['lab','Gamyboje'],['cl','Pas kliniką']];
 const ibsK=o=>done(o.status)?'done':o.status=='Pas kliniką'?'cl':'lab';
-const invView=L=>L.filter(o=>sel.has(o.id)||((!ibs||ibsK(o)==ibs)&&(!ibt||o.techId==ibt)));
+/* Klinikos užsakymo nr.: iš savo laukelio, o jei tuščias – iš mūsų nr. ar paciento laukelio (pvz. „Rimantas KUR26/171“) */
+function clinNo(o){if(o.extNo)return o.extNo;const p=String(cl(o.clientId).extPfx||'').match(/^[^\W\d_]+/u);if(!p||o.br)return '';
+ const re=new RegExp('(?:^|\\s)'+p[0]+'\\s*/?\\s*(\\d{2})\\s*[-/]\\s*(\\d+)','i'),m=String(o.num||'').match(re)||String(o.patient||'').match(re);return m?p[0]+'/'+m[1]+'-'+m[2]:''}
+/* Paieška ir rikiavimas: ibq – tekstas, ibo – [stulpelis, kryptis]; numatyta – pagal klinikos nr. (jei klinika juos naudoja), kitaip pagal datą */
+let ibq='',ibo=null;
+const ibReset=()=>{ibs='';ibt='';ibq='';ibo=null};
+const worksT=o=>o.items.filter(i=>!i.base).map(i=>(i.qty>1?i.qty+'× ':'')+i.name).join(', ')||o.items.map(i=>i.name).join(', ');
+const ibHitQ=o=>{const W=nz(ibq).split(/\s+/).filter(Boolean);if(!W.length)return true;const t=nz([clinNo(o),o.num,o.patient,tn(o.techId),worksT(o),o.br||''].join(' '));return W.every(w=>t.includes(w))};
+const ibHit=o=>(!ibs||ibsK(o)==ibs)&&(!ibt||o.techId==ibt)&&ibHitQ(o);
+const ibOrd=()=>ibo||[cl(ic).extPfx?'ext':'date',1];
+const IBV={ext:o=>clinNo(o),num:o=>o.num,pat:o=>o.patient,tech:o=>tn(o.techId),work:o=>worksT(o),date:o=>o.doneAt||'',st:o=>o.status,sum:o=>total(o)};
+function ibSort(k){const [c,d]=ibOrd();ibo=c==k?[k,-d]:[k,1];render()}
+function invView(L){const [k,d]=ibOrd(),f=IBV[k],B=brsOf(ic),bi=o=>k=='ext'&&B.length?Math.max(0,B.indexOf(o.br||B[0])):0;
+ return L.filter(o=>sel.has(o.id)||ibHit(o)).sort((a,b)=>{if(ibq.trim()){const h=ibHit(b)-ibHit(a);if(h)return h}
+  const x=f(a),y=f(b);if(k!='sum'&&!x!=!y)return x?-1:1;return (bi(a)-bi(b)||(k=='sum'?x-y:String(x).localeCompare(String(y),'lt',{numeric:true,sensitivity:'base'})))*d})}
+/* Enter paieškoje: pažymi darbą, kurio klinikos (arba mūsų) numeris tiksliai toks, arba vienintelį rastą */
+function ibEnter(){const t=ibq.trim();if(!t)return;const L=invList().filter(ibHit),tail=x=>(String(x).match(/(\d+)\s*$/)||[])[1],
+  num=/^\d+$/.test(t),ex=L.filter(o=>num?tail(clinNo(o))==String(+t):extNorm(clinNo(o))==extNorm(t)),H=ex.length?ex:L;
+ if(H.length!=1){ibMsg=H.length?`Rasta ${H.length} – patikslinkite arba pažymėkite ranka`:'Tokio darbo sąraše nėra';ibTbl();return}
+ const o=H[0],was=sel.has(o.id);sel.add(o.id);ibq='';ibMsg=(was?'Jau buvo pažymėtas: ':'Pažymėta: ')+(clinNo(o)||o.num)+' '+o.patient;render();const i=$('#ib_q');if(i)i.focus()}
+let ibMsg='';
+function ibTbl(){const e=$('#ib_t');if(e)e.innerHTML=billTbl()}
+function billTbl(){const L=invList(),V=invView(L),S=L.filter(o=>sel.has(o.id)),X=!!cl(ic).extPfx,[k,d]=ibOrd(),
+  th=(c,t,r)=>`<th class="${r?'r ':''}srt" onclick="ibSort('${c}')" title="Rikiuoti pagal šį stulpelį">${t}${k==c?(d>0?' ▲':' ▼'):''}</th>`,on=ibs||ibt||ibq.trim();
+ return `<p class="mu" style="margin:0 0 8px;min-height:1.4em">${ibMsg?`<b>${esc(ibMsg)}</b> `:''}${on?`Rodoma ${V.length} iš ${L.length}. Pažymėti darbai rodomi visada. <a href="#" onclick="ibs='';ibt='';ibq='';ibMsg='';render();return false">Rodyti visus</a>`:''}</p>
+ <div class="wrap">${V.length?`<table><tr><th>${allCk(V,o=>sel.has(o.id),'selAll()')}</th>${X?th('ext','Klinikos nr.'):''}${th('num',X?'Mūsų nr.':'Nr.')}${th('pat','Pacientas')}${th('tech','Technikas')}${th('work','Darbai')}${th('date','Atlikta')}${th('st','Statusas')}${th('sum','Suma',1)}</tr>`+V.map(o=>{const n=clinNo(o);return `<tr class="${on&&sel.has(o.id)&&!ibHit(o)?'mu':''}"><td><input type="checkbox" ${sel.has(o.id)?'checked':''} onchange="tog('${o.id}')"></td>${X?`<td class="nw">${n?`<b>${esc(n)}</b>`:o.br?'—':'<span class="red">nėra</span>'}${o.br?`<br><small class="mu">${esc(o.br)}</small>`:''}${n&&!o.extNo?'<br><small class="mu" title="Klinikos nr. laukelis tuščias, numeris paimtas iš mūsų nr. arba paciento laukelio">laukelis tuščias</small>':''}</td>`:''}<td class="nw">${esc(o.num)}${!X&&o.extNo?'<br><small class="mu">'+esc(o.extNo)+'</small>':''}</td><td>${esc(o.patient)}</td><td>${tnH(o.techId)}</td><td class="tx">${esc(worksT(o))}</td><td>${o.doneAt||'—'}</td><td>${o.status}</td><td class="r">${eur(total(o))}</td></tr>`}).join('')+`<tr><th colspan="${X?8:7}">Pažymėta: ${S.length}</th><th class="r">${eur(sum(S))}</th></tr></table>`:`<div class="empty">${L.length?'Pagal pasirinktus filtrus darbų nėra.':'Šiam klientui neišrašytų darbų nėra.'}</div>`}</div>`}
 function invList(){return db.orders.filter(o=>billBase(o)&&(!payOpt(ic)||(ipay=='none'?!PAYT[o.pay]:o.pay==ipay))).sort((a,b)=>(a.doneAt||a.date)>(b.doneAt||b.date)?1:(a.doneAt||a.date)<(b.doneAt||b.date)?-1:0)}
 function vBill(){
  if(!db.clients.length)return '<div class="wrap"><div class="empty">Pirmiausia pridėkite klientą.</div></div>';
  if(!cl(ic).id)ic=db.clients[0].id;{const SB=subsOf(ic);if(SB.length&&!SB.some(s=>s.k==isub))isub=SB[0].k}
  if(payOpt(ic)&&!['inv','cash','none'].includes(ipay))ipay='inv';
  const L=invList();sel=new Set([...sel].filter(id=>L.some(o=>o.id==id)));
- const V=invView(L),TL=[...new Set(L.map(o=>o.techId))].map(id=>[id,tn(id)]).sort((a,b)=>a[1].localeCompare(b[1])),S=L.filter(o=>sel.has(o.id)),po=payOpt(ic),nNone=po?db.orders.filter(o=>billBase(o)&&!PAYT[o.pay]).length:0,blk=po&&ipay=='none';
- return `<div class="bar"><label>Klientas <select onchange="ic=this.value;sel.clear();ibs='';ibt='';render()">${db.clients.map(c=>`<option value="${c.id}" ${c.id==ic?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${subsOf(ic).length?`<label>Kam <select onchange="isub=this.value;sel.clear();render()">${subsOf(ic).map(s=>`<option value="${esc(s.k)}" ${s.k==isub?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}
+ const TL=[...new Set(L.map(o=>o.techId))].map(id=>[id,tn(id)]).sort((a,b)=>a[1].localeCompare(b[1])),S=L.filter(o=>sel.has(o.id)),po=payOpt(ic),nNone=po?db.orders.filter(o=>billBase(o)&&!PAYT[o.pay]).length:0,blk=po&&ipay=='none';
+ return `<div class="bar"><label>Klientas <select onchange="ic=this.value;sel.clear();ibReset();ibMsg='';render()">${db.clients.map(c=>`<option value="${c.id}" ${c.id==ic?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${subsOf(ic).length?`<label>Kam <select onchange="isub=this.value;sel.clear();render()">${subsOf(ic).map(s=>`<option value="${esc(s.k)}" ${s.k==isub?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}
  <label>Atlikimo mėnuo <input type="month" value="${im}" onchange="im=this.value;render()"></label><button class="g" onclick="im='';render()">Visi mėnesiai</button>${po?`<label>Apmokėjimas <select onchange="ipay=this.value;sel.clear();render()">${payOptsHtml(ic,ipay)}<option value="none" ${ipay=='none'?'selected':''}>Nepasirinktas (${nNone})</option></select></label>`:''}
  <span class="sp"></span>${po?`<button class="g" ${S.length?'':'disabled'} onclick="billSetPay('inv')" title="Pažymėtiems darbams nustatyti apmokėjimą: ${esc(payLbl(ic,'inv'))}">Pažymėtus → ${esc(payShort(ic,'inv'))}</button><button class="g" ${S.length?'':'disabled'} onclick="billSetPay('cash')" title="Pažymėtiems darbams nustatyti apmokėjimą grynaisiais">Pažymėtus → grynieji</button>`:''}${cl(ic).extPfx?'<button class="g" onclick="selByList()" title="Įklijuokite klinikos atsiųstą sąrašą: programa pažymės darbus pagal jų užsakymo numerius">Pažymėti pagal klinikos sąrašą</button>':''}<button ${S.length?'':'disabled'} onclick="showRep('c')">Darbų sąrašas klinikai</button><button ${S.length?'':'disabled'} onclick="showRep('t')">Technikų ataskaita</button><button ${S.length?'':'disabled'} onclick="showRep('m')">Meistro ataskaita</button><button class="g" ${S.length&&!blk?'':'disabled'} onclick="issue()" title="${blk?'Pirmiausia pažymėkite apmokėjimo būdą':'Darbai paslepiami iš užsakymų ir pereina į skiltį „Sąskaitos“'}">Užfiksuoti sąskaitą</button></div>
  ${po&&ipay!='none'&&nNone?`<p class="note red">Yra ${nNone} šios klinikos darb. be pasirinkto apmokėjimo: jie čia nerodomi ir į ataskaitą nepateks. <a href="#" onclick="ipay='none';sel.clear();render();return false">Rodyti juos ir pažymėti</a></p>`:''}
  ${blk&&L.length?`<p class="note">Pažymėkite darbus ir spauskite „Pažymėtus → ${esc(payShort(ic,'inv'))}“ arba „Pažymėtus → grynieji“. Tada jie atsiras atitinkamame sąraše.</p>`:''}
- ${L.length?`<div class="bar"><span class="chips">${IBS.map(([k,t])=>`<button class="chip ${ibs==k?'on':''}" onclick="ibs='${k}';render()">${t}<small>${k?L.filter(o=>ibsK(o)==k).length:L.length}</small></button>`).join('')}</span><label>Technikas <select onchange="ibt=this.value;render()"><option value="">Visi</option>${TL.map(([id,n])=>`<option value="${id}" ${id==ibt?'selected':''}>${esc(n)} (${L.filter(o=>o.techId==id).length})</option>`).join('')}</select></label>${ibs||ibt?`<span class="mu">Rodoma ${V.length} iš ${L.length}. Pažymėti darbai rodomi visada.</span> <button class="g" onclick="ibs='';ibt='';render()">Rodyti visus</button>`:''}</div>`:''}
- <div class="wrap">${V.length?`<table><tr><th>${allCk(V,o=>sel.has(o.id),'selAll()')}</th><th>Nr.</th><th>Pacientas</th><th>Technikas</th><th>Darbai</th><th>Atlikta</th><th>Statusas</th><th class="r">Suma</th></tr>`+V.map(o=>`<tr class="${sel.has(o.id)&&V.length!=L.length&&!((!ibs||ibsK(o)==ibs)&&(!ibt||o.techId==ibt))?'mu':''}"><td><input type="checkbox" ${sel.has(o.id)?'checked':''} onchange="tog('${o.id}')"></td><td class="nw">${esc(o.num)}${o.extNo?'<br><small class="mu">'+esc(o.extNo)+'</small>':''}</td><td>${esc(o.patient)}</td><td>${tnH(o.techId)}</td><td class="tx">${esc(o.items.filter(i=>!i.base).map(i=>(i.qty>1?i.qty+'× ':'')+i.name).join(', ')||o.items.map(i=>i.name).join(', '))}</td><td>${o.doneAt||'—'}</td><td>${o.status}</td><td class="r">${eur(total(o))}</td></tr>`).join('')+`<tr><th colspan="7">Pažymėta: ${S.length}</th><th class="r">${eur(sum(S))}</th></tr></table>`:`<div class="empty">${L.length?'Pagal pasirinktus filtrus darbų nėra.':'Šiam klientui neišrašytų darbų nėra.'}</div>`}</div>
+ ${L.length?`<div class="bar"><span class="chips">${IBS.map(([k,t])=>`<button class="chip ${ibs==k?'on':''}" onclick="ibs='${k}';render()">${t}<small>${k?L.filter(o=>ibsK(o)==k).length:L.length}</small></button>`).join('')}</span><label>Technikas <select onchange="ibt=this.value;render()"><option value="">Visi</option>${TL.map(([id,n])=>`<option value="${id}" ${id==ibt?'selected':''}>${esc(n)} (${L.filter(o=>o.techId==id).length})</option>`).join('')}</select></label><input id="ib_q" type="search" autocomplete="off" style="min-width:270px" placeholder="${cl(ic).extPfx?'Nr. (pvz. 183) + Enter pažymi':'Paieška: nr., pacientas, darbas'}" title="Ieško pagal numerį, pacientą, techniką ir darbą. Enter pažymi rastą darbą." value="${esc(ibq)}" oninput="ibq=this.value;ibMsg='';ibTbl()" onkeydown="if(event.key=='Enter'){event.preventDefault();ibEnter()}"></div>`:''}
+ <div id="ib_t">${billTbl()}</div>
  <h3 style="margin:20px 0 8px">Technikų ataskaita</h3><div class="wrap">${S.length?techReport(S):'<div class="empty">Pažymėkite darbus, pagal kuriuos sudaroma ataskaita.</div>'}</div>
  <h3 style="margin:20px 0 8px">Mano (meistro) ataskaita: darbuotojų darbai</h3><div class="wrap">${S.length?masterReport(S):'<div class="empty">Pažymėkite darbus.</div>'}</div>`;
 }
@@ -26,11 +51,11 @@ function selByList(){const d=$('#dlg'),pre=extPfxOf(ic,today());
  d.innerHTML=`<h3>Pažymėti pagal klinikos sąrašą</h3><p class="note" style="margin-top:-6px">Įklijuokite klinikos atsiųstą sąrašą (iš laiško, Excel ar PDF). Programa ras jame užsakymų numerius (pvz. ${esc(pre)}123) ir pažymės tuos darbus. Jei sąraše tik skaičiai, bus ieškoma pagal numerio pabaigą.</p>
  <textarea id="sl_t" rows="10" style="width:100%" placeholder="${esc(pre)}101\n${esc(pre)}102\n…"></textarea><div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="sl_ok">Pažymėti</button></div>`;
  $('#sl_ok').onclick=()=>{const t=$('#sl_t').value;if(!t.trim())return alert('Įklijuokite sąrašą.');
-  const P=db.orders.filter(o=>!o.invoiceId&&o.clientId==ic&&(!subsOf(ic).length||o.subK==isub)&&o.extNo);
+  const P=db.orders.filter(o=>!o.invoiceId&&o.clientId==ic&&(!subsOf(ic).length||o.subK==isub)&&clinNo(o));
   const full=(t.match(/[A-Za-zĄ-Žą-ž]+\s*\/\s*\d{2}\s*-\s*\d+/g)||[]).map(extNorm);
   const toks=full.length?full:(t.match(/\d+/g)||[]);
   const hit=new Set(),miss=[];
-  toks.forEach(k=>{const L=full.length?P.filter(o=>extNorm(o.extNo)==k):P.filter(o=>(extNorm(o.extNo).match(/(\d+)$/)||[])[1]==String(+k));if(L.length)L.forEach(o=>hit.add(o.id));else miss.push(k)});
+  toks.forEach(k=>{const L=full.length?P.filter(o=>extNorm(clinNo(o))==k):P.filter(o=>(extNorm(clinNo(o)).match(/(\d+)$/)||[])[1]==String(+k));if(L.length)L.forEach(o=>hit.add(o.id));else miss.push(k)});
   if(!hit.size)return alert('Sąraše nerasta nė vieno neišrašyto šios klinikos užsakymo numerio.');
   const H=db.orders.filter(o=>hit.has(o.id)),nd=H.filter(o=>!done(o.status)),pays=[...new Set(H.map(o=>payOpt(ic)?(PAYT[o.pay]?o.pay:'none'):''))];
   im='';if(payOpt(ic)&&pays.length==1)ipay=pays[0];sel=new Set([...hit]);d.close();render();
@@ -120,7 +145,7 @@ async function repMail(){const m=repMeta,blob=repBlob(),file=new File([blob],m.t
  download(m.title.replace(/\.+$/,'')+'.pdf','application/pdf',blob);
  const body=`Laba diena,\n\nsiunčiame: ${m.subj}.\n\n`+(m.txt.length<1500?m.txt+'\n\n':'')+'Pilna ataskaita PDF formatu pridedama (failas atsisiųstas į jūsų kompiuterį, pridėkite jį prie laiško).\n\nPagarbiai\n'+(db.lab.name||'');
  setTimeout(()=>{location.href='mailto:'+encodeURIComponent(m.email).replace(/%40/g,'@')+'?subject='+encodeURIComponent(m.subj)+'&body='+encodeURIComponent(body)},400)}
-function tog(id){sel.has(id)?sel.delete(id):sel.add(id);render()}
+function tog(id){ibMsg='';sel.has(id)?sel.delete(id):sel.add(id);render()}
 function selAll(){const L=invView(invList());if(L.every(o=>sel.has(o.id)))sel.clear();else L.forEach(o=>sel.add(o.id));render()}
 function issue(){
  const S=invList().filter(o=>sel.has(o.id));if(!S.length)return;
