@@ -173,13 +173,22 @@ function pickStage(id,mode){
  d.onclose=null;draw();d.showModal();
 }
 
+/* Klinikos užsakymo nr. laukelis: pradžia (pvz. KUR/26-) pagal nutylėjimą įrašyta, bet redaguojama. ep – ranka pakeista pradžia arba null */
+function extSplit(o,ep){const def=brPfx(o.clientId,o.br,o.date),x=String(o.extNo||'');if(ep!=null)return [def,ep,x.startsWith(ep)?x.slice(ep.length):x];
+ if(!x||x.startsWith(def))return [def,def,x.slice(def.length)];if(o.br)return [def,'',x];const m=x.match(/^(.*\D)(\d+)$/);return m?[def,m[1],m[2]]:[def,'',x]}
+function extField(o,ep){const [def,p,n]=extSplit(o,ep),two=!o.br;
+ return `<label for="f_extn">Klinikos užsakymo nr.${two?' *':''}<span class="extw">${two?`<input id="f_extp" class="extp" data-def="${esc(def)}" autocomplete="off" autocapitalize="characters" title="Numerio pradžia. Jei darbas su kitokiu kodu – pakeiskite" value="${esc(p)}">`:''}<input id="f_extn" ${two?'inputmode="numeric"':''} autocomplete="off" placeholder="${two?'numeris':'numeris (jei yra)'}" value="${esc(n)}"></span></label>`}
+/* Grąžina ranka pakeistą pradžią (null – numatyta) ir įrašo o.extNo. Jei visas numeris su kodu įrašytas į antrą laukelį – imamas toks */
+function extRead(o,d){const x=$('#f_extn'),e=$('#f_extp');if(!x){if(!cl(o.clientId).extPfx)o.extNo='';return null}
+ const v=x.value.trim(),ep=e&&e.value.trim()!=e.dataset.def?e.value.trim():null,p=o.br?'':ep!=null?ep:brPfx(o.clientId,o.br,d);
+ o.extNo=v?(/[\/\\]/.test(v)?v:p+v):'';return o.br?null:ep}
 function editOrder(id){
  if(!db.clients.length)return alert('Pirmiausia pridėkite klientą skiltyje „Klientai“.');
  if(!db.techs.length)return alert('Pirmiausia pridėkite dantų techniką skiltyje „Technikai“.');
  const o=id?JSON.parse(JSON.stringify(db.orders.find(x=>x.id==id))):{id:uid(),num:'',clientId:db.clients[0].id,techId:(myTechs()||[])[0]||'',patient:'',date:today(),due:'',status:ST[0],stage:'',hist:[],implantId:'',items:[{name:'',qty:1,price:0}],notes:'',paid:false,isNew:true};
  o.hist=o.hist||[];o.stage=o.stage||'';
- const d=$('#dlg');let oth=false,touched=false;
- const sync=()=>{o.clientId=$('#f_c').value;{const b=$('#f_br');o.br=b?b.dataset.v:''}{const x=$('#f_extn'),dd=$('#f_d');if(x){const v=x.value.trim();o.extNo=v?(x.dataset.full?v:brPfx(o.clientId,o.br,dd?dd.value:o.date)+v):''}else if(!cl(o.clientId).extPfx)o.extNo=''}{const x=$('#f_sub');o.subK=x?x.value:''}{const x=$('#f_pay');o.pay=x?x.value:''}o.techId=$('#f_t').value;o.num=$('#f_no').value;o.patient=$('#f_p').value;o.date=$('#f_d').value;o.status=$('#f_s').value;o.notes=$('#f_n').value;
+ const d=$('#dlg');let extP=null,oth=false,touched=false;
+ const sync=()=>{o.clientId=$('#f_c').value;{const b=$('#f_br');o.br=b?b.dataset.v:''}{const dd=$('#f_d');extP=extRead(o,dd?dd.value:o.date)}{const x=$('#f_sub');o.subK=x?x.value:''}{const x=$('#f_pay');o.pay=x?x.value:''}o.techId=$('#f_t').value;o.num=$('#f_no').value;o.patient=$('#f_p').value;o.date=$('#f_d').value;o.status=$('#f_s').value;o.notes=$('#f_n').value;
   const fu=$('#f_u');if(fu){if(labSt(o.status)){const ft=$('#f_ut');applyDue(o,fu.value,ft?ft.value:o.dueTime)}else{o.due=fu.value;delete o.appt;o.dueTime=''}}
   const dn=$('#f_dn');if(dn)o.doneAt=dn.value;if(done(o.status)){o.doneAt=o.doneAt||today()}else delete o.doneAt;
   const ss=$('#f_st');if(ss){if(ss.value=='__o'){oth=true;const so=$('#f_so');o.stage=so?so.value:o.stage}else{oth=false;o.stage=ss.value}}
@@ -216,7 +225,7 @@ function editOrder(id){
   d.innerHTML=`<h3>${id?'Užsakymas '+esc(o.num):'Naujas užsakymas'}</h3>
   <div class="g2"><label>Klientas<select id="f_c">${db.clients.map(c=>`<option value="${c.id}" ${c.id==o.clientId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${brsOf(o.clientId).length?`<div class="fbr"><small class="mu">Padalinys</small><span class="chips" id="f_br" data-v="${esc(o.br||'')}">${brsOf(o.clientId).map((b,i)=>`<button type="button" class="chip ${(i?b:'')==(o.br||'')?'on':''}" data-b="${esc(i?b:'')}">${esc(b)}</button>`).join('')}</span></div>`:''}${subsOf(o.clientId).length?`<label>Kam (atskiros sąskaitos)<select id="f_sub"><option value="">Pasirinkite…</option>${subsOf(o.clientId).map(s=>`<option value="${esc(s.k)}" ${s.k==o.subK?'selected':''}>${esc(s.name)} (${esc(s.k)})</option>`).join('')}</select></label>`:''}${payOpt(o.clientId)?`<label>Apmokėjimas<select id="f_pay"><option value="">Pasirinkite…</option>${payOptsHtml(o.clientId,o.pay)}</select></label>`:''}
   <label>Pacientas<input id="f_p" value="${esc(o.patient)}"></label>
-  ${cl(o.clientId).extPfx?(()=>{const pre=brPfx(o.clientId,o.br,o.date),full=pre&&o.extNo&&!o.extNo.startsWith(pre);return `<label>Klinikos užsakymo nr.${pre?' *':''}<span class="extw">${full||!pre?'':`<span class="extp">${esc(pre)}</span>`}<input id="f_extn" ${full?'data-full="1"':'inputmode="numeric"'} autocomplete="off" placeholder="${full?'':pre?'numeris':'numeris (jei yra)'}" value="${esc(full?o.extNo:String(o.extNo||'').slice(pre.length))}"></span></label>`})():''}
+  ${cl(o.clientId).extPfx?extField(o,extP):''}
   <label>Mūsų užsakymo nr.<input id="f_no" placeholder="Automatinis" value="${esc(o.num)}"></label>
   <label>Dantų technikas<select id="f_t">${o.techId?'':'<option value="">Pasirinkite…</option>'}${tList().map(t=>`<option value="${t.id}" ${t.id==o.techId?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
   <label>Gavimo data<input id="f_d" type="date" value="${o.date}"></label>

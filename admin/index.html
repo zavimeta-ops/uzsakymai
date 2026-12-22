@@ -75,7 +75,7 @@ table.rt th,table.rt td{border:1px solid var(--bd);padding:6px 8px}table.rt{bord
 .lpan{margin-top:14px;border-top:1px solid var(--bd);padding-top:4px}.lpan h4{margin:10px 0 4px}table.led td{white-space:normal}table.led .lsg{width:28px;text-align:center;font-weight:700;color:var(--mu)}table.led tr.ltot td{border-top:2px solid var(--tx);background:var(--bg)}table.led tr.mu td{color:var(--mu)}
 .wrap td a{color:var(--ac);text-decoration:none}.wrap td a:hover{text-decoration:underline}
 body.techm .adm{display:none}
-.extw{display:flex;align-items:stretch;margin-top:3px}.extw .extp{display:flex;align-items:center;padding:0 8px;background:var(--bg);border:1px solid var(--bd);border-right:0;border-radius:6px 0 0 6px;color:var(--tx);font-weight:600;font-size:15px}.extw input{margin-top:0!important;border-radius:0 6px 6px 0}.extw .extp+input{flex:1}
+.extw{display:flex;align-items:stretch;margin-top:3px}.extw .extp{display:flex;align-items:center;padding:0 8px;background:var(--bg);border:1px solid var(--bd);border-right:0;border-radius:6px 0 0 6px;color:var(--tx);font-weight:600;font-size:15px}.extw input{margin-top:0!important;border-radius:0 6px 6px 0}.extw .extp+input{flex:1}.extw input.extp{border:1px solid var(--bd);border-right:0;border-radius:6px 0 0 6px;width:104px;min-width:0;flex:none}.extw .extp+input{min-width:0}
 tr.gh td{background:var(--bg);padding:7px 12px;font-size:14px;border-top:2px solid var(--bd)}tr.gh td small{font-weight:400}
 /* Viršutinė juosta: skiltys grupėmis pagal darbo eigą, rečiau naudojami veiksmai – meniu */
 header{flex-wrap:nowrap;gap:10px;padding:8px 16px;position:sticky;top:0;z-index:30}
@@ -754,13 +754,22 @@ function pickStage(id,mode){
  d.onclose=null;draw();d.showModal();
 }
 
+/* Klinikos užsakymo nr. laukelis: pradžia (pvz. KUR/26-) pagal nutylėjimą įrašyta, bet redaguojama. ep – ranka pakeista pradžia arba null */
+function extSplit(o,ep){const def=brPfx(o.clientId,o.br,o.date),x=String(o.extNo||'');if(ep!=null)return [def,ep,x.startsWith(ep)?x.slice(ep.length):x];
+ if(!x||x.startsWith(def))return [def,def,x.slice(def.length)];if(o.br)return [def,'',x];const m=x.match(/^(.*\D)(\d+)$/);return m?[def,m[1],m[2]]:[def,'',x]}
+function extField(o,ep){const [def,p,n]=extSplit(o,ep),two=!o.br;
+ return `<label for="f_extn">Klinikos užsakymo nr.${two?' *':''}<span class="extw">${two?`<input id="f_extp" class="extp" data-def="${esc(def)}" autocomplete="off" autocapitalize="characters" title="Numerio pradžia. Jei darbas su kitokiu kodu – pakeiskite" value="${esc(p)}">`:''}<input id="f_extn" ${two?'inputmode="numeric"':''} autocomplete="off" placeholder="${two?'numeris':'numeris (jei yra)'}" value="${esc(n)}"></span></label>`}
+/* Grąžina ranka pakeistą pradžią (null – numatyta) ir įrašo o.extNo. Jei visas numeris su kodu įrašytas į antrą laukelį – imamas toks */
+function extRead(o,d){const x=$('#f_extn'),e=$('#f_extp');if(!x){if(!cl(o.clientId).extPfx)o.extNo='';return null}
+ const v=x.value.trim(),ep=e&&e.value.trim()!=e.dataset.def?e.value.trim():null,p=o.br?'':ep!=null?ep:brPfx(o.clientId,o.br,d);
+ o.extNo=v?(/[\/\\]/.test(v)?v:p+v):'';return o.br?null:ep}
 function editOrder(id){
  if(!db.clients.length)return alert('Pirmiausia pridėkite klientą skiltyje „Klientai“.');
  if(!db.techs.length)return alert('Pirmiausia pridėkite dantų techniką skiltyje „Technikai“.');
  const o=id?JSON.parse(JSON.stringify(db.orders.find(x=>x.id==id))):{id:uid(),num:'',clientId:db.clients[0].id,techId:(myTechs()||[])[0]||'',patient:'',date:today(),due:'',status:ST[0],stage:'',hist:[],implantId:'',items:[{name:'',qty:1,price:0}],notes:'',paid:false,isNew:true};
  o.hist=o.hist||[];o.stage=o.stage||'';
- const d=$('#dlg');let oth=false,touched=false;
- const sync=()=>{o.clientId=$('#f_c').value;{const b=$('#f_br');o.br=b?b.dataset.v:''}{const x=$('#f_extn'),dd=$('#f_d');if(x){const v=x.value.trim();o.extNo=v?(x.dataset.full?v:brPfx(o.clientId,o.br,dd?dd.value:o.date)+v):''}else if(!cl(o.clientId).extPfx)o.extNo=''}{const x=$('#f_sub');o.subK=x?x.value:''}{const x=$('#f_pay');o.pay=x?x.value:''}o.techId=$('#f_t').value;o.num=$('#f_no').value;o.patient=$('#f_p').value;o.date=$('#f_d').value;o.status=$('#f_s').value;o.notes=$('#f_n').value;
+ const d=$('#dlg');let extP=null,oth=false,touched=false;
+ const sync=()=>{o.clientId=$('#f_c').value;{const b=$('#f_br');o.br=b?b.dataset.v:''}{const dd=$('#f_d');extP=extRead(o,dd?dd.value:o.date)}{const x=$('#f_sub');o.subK=x?x.value:''}{const x=$('#f_pay');o.pay=x?x.value:''}o.techId=$('#f_t').value;o.num=$('#f_no').value;o.patient=$('#f_p').value;o.date=$('#f_d').value;o.status=$('#f_s').value;o.notes=$('#f_n').value;
   const fu=$('#f_u');if(fu){if(labSt(o.status)){const ft=$('#f_ut');applyDue(o,fu.value,ft?ft.value:o.dueTime)}else{o.due=fu.value;delete o.appt;o.dueTime=''}}
   const dn=$('#f_dn');if(dn)o.doneAt=dn.value;if(done(o.status)){o.doneAt=o.doneAt||today()}else delete o.doneAt;
   const ss=$('#f_st');if(ss){if(ss.value=='__o'){oth=true;const so=$('#f_so');o.stage=so?so.value:o.stage}else{oth=false;o.stage=ss.value}}
@@ -797,7 +806,7 @@ function editOrder(id){
   d.innerHTML=`<h3>${id?'Užsakymas '+esc(o.num):'Naujas užsakymas'}</h3>
   <div class="g2"><label>Klientas<select id="f_c">${db.clients.map(c=>`<option value="${c.id}" ${c.id==o.clientId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>${brsOf(o.clientId).length?`<div class="fbr"><small class="mu">Padalinys</small><span class="chips" id="f_br" data-v="${esc(o.br||'')}">${brsOf(o.clientId).map((b,i)=>`<button type="button" class="chip ${(i?b:'')==(o.br||'')?'on':''}" data-b="${esc(i?b:'')}">${esc(b)}</button>`).join('')}</span></div>`:''}${subsOf(o.clientId).length?`<label>Kam (atskiros sąskaitos)<select id="f_sub"><option value="">Pasirinkite…</option>${subsOf(o.clientId).map(s=>`<option value="${esc(s.k)}" ${s.k==o.subK?'selected':''}>${esc(s.name)} (${esc(s.k)})</option>`).join('')}</select></label>`:''}${payOpt(o.clientId)?`<label>Apmokėjimas<select id="f_pay"><option value="">Pasirinkite…</option>${payOptsHtml(o.clientId,o.pay)}</select></label>`:''}
   <label>Pacientas<input id="f_p" value="${esc(o.patient)}"></label>
-  ${cl(o.clientId).extPfx?(()=>{const pre=brPfx(o.clientId,o.br,o.date),full=pre&&o.extNo&&!o.extNo.startsWith(pre);return `<label>Klinikos užsakymo nr.${pre?' *':''}<span class="extw">${full||!pre?'':`<span class="extp">${esc(pre)}</span>`}<input id="f_extn" ${full?'data-full="1"':'inputmode="numeric"'} autocomplete="off" placeholder="${full?'':pre?'numeris':'numeris (jei yra)'}" value="${esc(full?o.extNo:String(o.extNo||'').slice(pre.length))}"></span></label>`})():''}
+  ${cl(o.clientId).extPfx?extField(o,extP):''}
   <label>Mūsų užsakymo nr.<input id="f_no" placeholder="Automatinis" value="${esc(o.num)}"></label>
   <label>Dantų technikas<select id="f_t">${o.techId?'':'<option value="">Pasirinkite…</option>'}${tList().map(t=>`<option value="${t.id}" ${t.id==o.techId?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
   <label>Gavimo data<input id="f_d" type="date" value="${o.date}"></label>
@@ -1012,7 +1021,7 @@ function clientReport(L,cid){
 /* Pacientas be prie pavardės prirašyto to paties klinikos nr. */
 const patOnly=o=>{const n=clinNo(o);return n?String(o.patient||'').replace(slRe(),m=>slCanon(m)==slCanon(n)?'':m).replace(/\s+/g,' ').trim():o.patient};
 function clientReport0(L,cid){
- return `<div style="text-align:center"><h3 style="margin:0">${esc(cn(cid)+subTxt(cid,(L[0]||{}).subK))}</h3>${payOpt(cid)&&PAYT[(L[0]||{}).pay]?`<p style="margin:2px 0 0">${esc(payTitle(cid,L[0].pay))}</p>`:''}<p style="margin:2px 0 10px">${repTitle(L)}</p></div><table class="rt"><tr><th>UŽSAKYMO NUMERIS</th><th>PAVARDĖ VARDAS</th><th>ATLIKTI DARBAI</th><th class="r">SUMA</th></tr>${L.map(o=>`<tr data-o="${o.id}"><td class="nw">${esc(L.some(clinNo)?clinNo(o)||'—':o.num)}</td><td>${esc(patOnly(o))}</td><td>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr><td></td><td></td><th>VISO</th><th class="r">${eur(sum(L))}</th></tr></table>`}
+ return `<div style="text-align:center"><h3 style="margin:0">${esc(cn(cid)+subTxt(cid,(L[0]||{}).subK))}</h3>${payOpt(cid)&&PAYT[(L[0]||{}).pay]?`<p style="margin:2px 0 0">${esc(payTitle(cid,L[0].pay))}</p>`:''}<p style="margin:2px 0 10px">${repTitle(L)}</p></div><table class="rt"><tr><th>UŽSAKYMO NUMERIS</th><th>PAVARDĖ VARDAS</th><th>ATLIKTI DARBAI</th><th class="r">SUMA</th></tr>${L.map(o=>`<tr data-o="${o.id}"><td class="nw">${esc(L.some(clinNo)?clinNo(o)||'—':o.num)}</td><td class="nw">${esc(patOnly(o))}</td><td>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}<tr><td></td><td></td><th>VISO</th><th class="r">${eur(sum(L))}</th></tr></table>`}
 let repHtml='',repMeta={};
 /* Logotipas ataskaitose ir kainyne (spausdinant ir PDF) */
 const LOGO=new Image();LOGO.src='../brand/logo-1200.png';const LOGOHDR='<div style="text-align:right;margin:0 0 4mm"><img src="../brand/logo.svg" alt="Žavimeta" style="height:17mm"></div>';
@@ -2094,7 +2103,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-22d';
+const ADMV='2026-12-22e';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
