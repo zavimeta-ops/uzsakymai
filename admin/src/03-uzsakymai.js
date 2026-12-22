@@ -249,7 +249,7 @@ function editOrder(id){
    {const dn=db.orders.find(x=>x.id!=o.id&&x.clientId==o.clientId&&String(x.num).trim().toUpperCase()==String(o.num).trim().toUpperCase());if(dn)return alert('Numeris '+o.num+' šiai klinikai jau naudojamas (pacientas '+dn.patient+'). Kitų klinikų numeriai gali sutapti.')}
    const wasNew=!!o.isNew;if(o.isNew){delete o.isNew;o.createdAt=new Date().toISOString();db.orders.push(o)}else db.orders[db.orders.findIndex(x=>x.id==o.id)]=o;
    lastNew=o.id;if(wasNew&&typeof ocard!='undefined'&&tab=='orders'){ocard='';otf='';fs='';q='';opf='';ocf=o.clientId}save();d.close();render();toTop();if(wasNew){toast('Įvestas užsakymas '+o.num+'. Rodomas '+cn(o.clientId)+' sąrašas, naujas užsakymas viršuje.');const w=$('#tbl');if(w)w.scrollTop=0;window.scrollTo(0,0)}};
-  if(id)$('#del').onclick=()=>{ask('Ištrinti užsakymą '+o.num+'?',()=>{db.orders=db.orders.filter(x=>x.id!=o.id);save();d.close();render()})};
+  if(id)$('#del').onclick=()=>{ask('Ištrinti užsakymą '+o.num+' ('+cn(o.clientId)+(o.patient?', '+o.patient.trim():'')+')?',()=>{db.orders=db.orders.filter(x=>x.id!=o.id);save();d.close();render()})};
  };
  window.qpick=pid=>{const p=db.prices.find(x=>x.id==pid);if(!p)return;sync();const st=d.scrollTop;const ex=o.items.find(i=>!i.base&&i.name==p.name&&i.price==p.price);
   if(ex)ex.qty++;else{const e=o.items.find(i=>!i.base&&!String(i.name).trim());if(e){e.name=p.name;e.price=p.price;e.qty=1}else o.items.push({name:p.name,qty:1,price:p.price})}fixBase();draw();d.scrollTop=st};
