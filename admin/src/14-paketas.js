@@ -37,6 +37,7 @@ function zanSheets(m){const D=zanData(m),S=D.S,B=v=>({v,b:1}),cash=i=>isCashInv(
  if(D.nis.length)W.push(`Šį mėnesį atlikti, bet dar neišrašyti darbai: ${sum(D.nis).toFixed(2)} €.`);
  const nr=D.inv.filter(i=>!i.rivNo&&!/LAB\d/.test(i.no||''));if(nr.length)W.push(`Sąskaitų be Rivilės numerio: ${nr.length}.`);
  const un=unmTx().filter(t=>t.d.slice(0,7)==m);if(un.length)W.push(`Įplaukų, nesusietų su sąskaita: ${un.length} (${S(un,t=>t.a).toFixed(2)} €).`);
+ D.tx.filter(t=>t.note&&(bkRule(t)||{}).cat=='Lėšų papildymas (ne pajamos)').forEach(t=>W.push(`${t.d}, ${t.cp}, ${t.a.toFixed(2)} €: ${t.note}`));
  if(W.length){H('Atkreipkite dėmesį');W.forEach(t=>r.push([t]))}
  const tot=(n,v,k)=>{const a=Array(n).fill('');a[0]=B('Iš viso');a[k]=B(v);return a},hd=a=>a.map(B);
  const iv=i=>[i.date||'',i.rivNo||'',cni(i),i.no||'',cash(i)?'Grynaisiais':'Pavedimu',invTot(i),i.paid?i.paidAt||'taip':''],ivH=hd(['Data','Rivilės Nr.','Klinika','Pavadinimas programoje','Būdas','Suma','Apmokėta']),ivW=[12,14,38,52,13,13,13];
@@ -47,7 +48,7 @@ function zanSheets(m){const D=zanData(m),S=D.S,B=v=>({v,b:1}),cash=i=>isCashInv(
   {n:'Klinikų skolos',w:ivW,fz:1,rows:[ivH,...D.opn.map(iv),tot(7,S(D.opn,invTot),5)]},
   {n:'Tiekėjų sąskaitos',w:axW,fz:1,rows:[axH,...D.ap.map(ax),tot(10,S(D.ap,a=>a.total),7)]},
   {n:'Skolos tiekėjams',w:axW,fz:1,rows:[axH,...D.apO.map(ax),tot(10,S(D.apO,a=>a.total),7)]},
-  {n:'Bankas',w:[12,13,40,30,70],fz:1,rows:[hd(['Data','Suma','Gavėjas / mokėtojas','Rūšis','Paskirtis']),...D.tx.map(t=>[t.d,t.a,t.cp||'',(bkRule(t)||{}).cat||'Nepriskirta',t.r||'']),[B('Iš viso'),B(S(D.tx,t=>t.a))]]}];
+  {n:'Bankas',w:[12,13,40,30,70,60],fz:1,rows:[hd(['Data','Suma','Gavėjas / mokėtojas','Rūšis','Paskirtis','Pastaba']),...D.tx.map(t=>[t.d,t.a,t.cp||'',(bkRule(t)||{}).cat||'Nepriskirta',t.r||'',t.note||'']),[B('Iš viso'),B(S(D.tx,t=>t.a))]]}];
  if(m>=balStart){const b=balCalc(m),Z=ZAN_BAL[m],C=[['open','Pradžioje'],['sub','Įnešta'],['inc','Gauta'],['exp','Išlaidos'],['mat','Medžiagos'],['vis','Bendros'],['bal','Balansas'],['isimta','Išimta'],['pct','Mokesčiai 32 %'],['lik','Po mokesčių']];
   out.push({n:'Dalininkų balansas',w:[18,...C.map(()=>14)],fz:1,rows:[hd(['Dalininkas',...C.map(c=>c[1])]),...BAL_P.map(n=>[n,...C.map(c=>+((b[c[0]]||{})[n])||0)]),[B('Iš viso'),...C.map(c=>B(S(BAL_P,n=>(b[c[0]]||{})[n])))],[],[Z?'Šį mėnesį Žaneta jau patvirtino – čia rodomas programos skaičiavimas.':'Programos skaičiavimas, Žaneta dar netvirtino.']]})}
  return out}

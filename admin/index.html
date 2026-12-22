@@ -1978,14 +1978,18 @@ function limData(y){
  /* Sąskaita su Rivilės nr., mažesniu už didžiausią jau įtrauktą į Žanetos sumą (pvz. vėliau įvesta spalio sąskaita), jau yra Rivilėje – nepridedama antrą kartą */
  const labN=i=>+(((i.rivNo||'')+' '+(i.no||'')).match(/LAB\d{2}\/(\d+)/)||[])[1]||0,maxIn=Math.max(0,...I.filter(i=>inc.has(i.id)).map(labN));
  const after=C?I.filter(i=>!inc.has(i.id)&&!(labN(i)&&labN(i)<=maxIn)):[],A=db.fin.add[y]||[],P=db.fin.plan[y]||[],wipOn=!!db.fin.wip[y];
- const N=db.orders.filter(o=>!o.invoiceId&&done(o.status)&&(o.doneAt||'').slice(0,4)==y),W=db.orders.filter(o=>!o.invoiceId&&!done(o.status));
+ /* fin.limIn[y] – vadovo sprendimas, kurioms klinikoms šiais metais dar bus išrašyta; kitų baigti darbai rodomi atskirai kaip perkeliami (nedingsta) */
+ const In=(db.fin.limIn||{})[y],N0=db.orders.filter(o=>!o.invoiceId&&done(o.status)&&(o.doneAt||'').slice(0,4)<=y),N=In?N0.filter(o=>In.c.includes(o.clientId)):N0,NX=In?N0.filter(o=>!In.c.includes(o.clientId)):[],W=db.orders.filter(o=>!o.invoiceId&&!done(o.status));
  const now=(C?+C.amt||0:0)+A.reduce((s,a)=>s+(+a.amt||0),0)+after.reduce((s,i)=>s+invTot(i),0);
  const nis=sum(N),wip=sum(W),plan=P.reduce((s,p)=>s+(+p.amt||0),0);
  /* Darbai, atlikti šiais metais, bet sąskaita išrašyta kitų metų data: į sąskaitų sumą nepatenka, todėl rodomi atskirai */
  const fwL=db.invoices.filter(i=>(i.date||'')>y+'-12-31').map(i=>({i,v:rnd(sum(invOrders(i.id).filter(o=>(o.doneAt||'').slice(0,4)==y)))})).filter(x=>x.v>0.004),fw=rnd(fwL.reduce((a,x)=>a+x.v,0));
- return {C,I,after,A,N,W,P,wipOn,now,nis,wip,plan,fwL,fw,exp:now+nis+plan+(wipOn?wip:0)}}
+ return {In,N0,NX,nx:rnd(sum(NX)),C,I,after,A,N,W,P,wipOn,now,nis,wip,plan,fwL,fw,exp:now+nis+plan+(wipOn?wip:0)}}
 /* Įspėjimas apie šių metų darbus su kitų metų sąskaitos data */
-function fwHtml(D,y){if(!D.fw)return '';const t=rnd(D.exp+D.fw);return `<div class="alrt"><b>Šių metų darbai su ${+y+1} m. sąskaitos data: ${eur(D.fw)}</b><br>${D.fwL.map(x=>esc(x.i.no)+' ('+esc(x.i.date)+') – '+eur(x.v)).join('; ')}.<br>Aukščiau esančiose sumose jų <b>nėra</b>. Pelno mokesčiui pajamos paprastai priskiriamos metams, kada darbas atliktas, o ne kada išrašyta sąskaita. Jei taip, metų suma būtų <b class="${t>LIM?'red':''}">${eur(t)}</b>. Pasitikslinkite su Žaneta iki metų pabaigos.</div>`}
+function limInTog(y,c,on){const D=limData(y),all=[...new Set(D.N0.map(o=>o.clientId))],S=new Set(D.In?D.In.c:all);on?S.add(c):S.delete(c);db.fin.limIn=db.fin.limIn||{};db.fin.limIn[y]={c:[...S],at:today()};
+ logAct('Pajamų riba: kam dar bus išrašyta '+y+' m.',[...S].map(cn).join(', ')||'niekam');save();render()}
+function fwHtml(D,y){if(D.In){const v=rnd(D.nx+D.fw);return v>0?`<p class="note" style="margin:10px 0 0">Išrašoma ${+y+1} m. (vadovo sprendimas ${esc(D.In.at)}): <b>${eur(v)}</b> jau baigtų darbų${D.fw?`, iš jų ${eur(D.fw)} jau su ${+y+1} m. sąskaitos data`:''}. Į ${y} m. sumą neįtraukta. Jei būtų priskirta ${y} m., metų suma būtų ${eur(rnd(D.exp+v))}.</p>`:''}
+ if(!D.fw)return '';const t=rnd(D.exp+D.fw);return `<div class="alrt"><b>Šių metų darbai su ${+y+1} m. sąskaitos data: ${eur(D.fw)}</b><br>${D.fwL.map(x=>esc(x.i.no)+' ('+esc(x.i.date)+') – '+eur(x.v)).join('; ')}.<br>Aukščiau esančiose sumose jų <b>nėra</b>. Pelno mokesčiui pajamos paprastai priskiriamos metams, kada darbas atliktas, o ne kada išrašyta sąskaita. Jei taip, metų suma būtų <b class="${t>LIM?'red':''}">${eur(t)}</b>. Pasitikslinkite su Žaneta iki metų pabaigos.</div>`}
 const lrow=(sign,label,amt,act,cls)=>`<tr class="${cls||''}"><td class="lsg">${sign}</td><td class="w">${label}</td><td class="r nw">${eur(amt)}</td><td class="r nw">${act||''}</td></tr>`;
 const ltot=(label,amt,cls)=>`<tr class="ltot"><td class="lsg">=</td><td><b>${label}</b></td><td class="r nw"><b class="${cls||''}">${eur(amt)}</b></td><td></td></tr>`;
 function limHtml(y){const D=limData(y);
@@ -2010,6 +2014,7 @@ function limHtml(y){const D=limData(y);
   <div class="wrap"><table class="led">${lrow('','Šių metų pajamos dabar',D.now)}
   ${Object.values(G).sort((a,b)=>sum(b)-sum(a)).map(L=>{const o=L[0];return lrow('+',esc(cno(o))+` <span class="mu">· atlikta, sąskaita dar neišrašyta (${L.length} užs.)</span>`,sum(L),`<button class="g" onclick="tab='bill';ic='${o.clientId}';isub='${o.subK||''}';im='';ipay='${o.pay||'inv'}';sel.clear();render()">Išrašyti</button>`)}).join('')}
   ${[...D.P].sort((a,b)=>(a.m||'').localeCompare(b.m||'')).map(p=>lrow('+',esc(p.name||cn(p.cid))+` <span class="mu">· planuojama${p.m?', '+esc(mLabel(p.m)):''}</span>`+(p.note?'<br><small class="mu">'+esc(p.note)+'</small>':''),p.amt,`<button class="g" onclick="planEdit('${y}','${p.id}')">Keisti</button> <button class="d" onclick="planDel('${y}','${p.id}')" title="Ištrinti">×</button>`)).join('')}
+  ${[...new Set(D.N0.map(o=>o.clientId))].length?`<tr><td></td><td colspan="3"><b>Kam šiais metais dar bus išrašyta?</b> <small class="mu">Nepažymėtų klinikų baigti darbai rodomi kaip perkeliami į kitus metus.</small><div style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px">${[...new Set(D.N0.map(o=>o.clientId))].map(c=>`<label style="display:flex;gap:6px;align-items:center;margin:0;color:inherit"><input type="checkbox" style="width:auto;margin:0" ${!D.In||D.In.c.includes(c)?'checked':''} onchange="limInTog('${y}','${c}',this.checked)">${esc(cn(c))} · ${eur(sum(D.N0.filter(o=>o.clientId==c)))}</label>`).join('')}</div></td></tr>`:''}
   ${D.wip?lrow(D.wipOn?'+':'',`<label style="display:flex;gap:8px;align-items:center;margin:0;color:inherit;font-size:inherit"><input type="checkbox" style="width:auto;margin:0" ${D.wipOn?'checked':''} onchange="db.fin.wip['${y}']=this.checked;save();render()"> Dabar gaminami darbai</label><small class="mu">Pažymėkite, jei jie bus baigti ir išrašyti iki metų pabaigos.</small>`,D.wip,'',D.wipOn?'':'mu'):''}
   ${ltot('Numatoma metų pabaigoje',D.exp,D.exp>LIM?'red':'')}
   ${lrow('',res<0?'<b class="red">Viršys ribą</b>':'Liks iki ribos',Math.abs(res),'',res<0?'red':'')}</table></div>
@@ -2163,7 +2168,7 @@ const BK_DEF=[
 const REF_KEYS=["HIST_INV", "ZAN_BAL", "PLANNED", "DIV", "FUEL_SEED", "TEL_SEED", "SUP0", "AP_OPEN", "AP_SEED1", "AP_SEED2", "AP_SEED3", "AP_SEED4", "AP_SEED5", "AP_SEED6", "AP_SEED7", "AP_SEED8", "AP_SEED9", "ZAN_OLD", "ZAN_IN", "ZAN_SPLITS"];
 let REFOK=false,REFV;
 /* Programos versija: atidarius iš interneto, kas 30 min. ir grįžus į langą tikrinama, ar nėra naujesnės; jei yra – siūloma atnaujinti (be automatinio perkrovimo, kad nedingtų neišsaugoti įvedimai) */
-const ADMV='2026-12-22j';
+const ADMV='2026-12-22k';
 /* Įdiegimas kaip programa (atskiras langas, danties piktograma darbalaukyje): Chrome / Edge pasiūlo, kai puslapis atidarytas iš interneto */
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.className='g';b.textContent='⬇ Įdiegti kaip programą';b.title='Atsidarys atskirame lange su danties piktograma darbalaukyje';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9998;box-shadow:0 2px 10px rgba(0,0,0,.2)';b.onclick=()=>{instEv.prompt();instEv.userChoice.finally(()=>{b.remove();instEv=null})};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{const b=document.getElementById('instb');if(b)b.remove()});
@@ -3070,7 +3075,7 @@ function bankState(){const t=(db.bank.tx||[]).reduce((m,x)=>x.d>m?x.d:m,'');if(!
  return {v:B.v,d:B.d,days,old:days>3,inn:rnd(L.reduce((a,i)=>a+invTot(i),0))}}
 /* Kas prašosi vadovo sprendimo: tik tai, ką reikia nuspręsti ar padaryti, svarbiausia viršuje */
 function decisions(){const out=[],y=today().slice(0,4),add=(c,t,s,go,l)=>out.push({c,t,s,go,l}),B=hSafe(bankState),D=hSafe(()=>limData(y)),P=hSafe(()=>homePay(dstr(new Date(Date.now()+7*864e5)))),C=hSafe(()=>cashFlow(30));
- if(D&&D.C){const t=rnd(D.exp+D.fw);if(t>LIM)add('late',D.now>LIM?`Metų pajamų riba viršyta ${eur(rnd(D.now-LIM))}`:`Metų pajamos gali viršyti 300 000 €`,`Jau išrašyta ${eur(D.now)}, atlikta ir dar neišrašyta ${eur(D.nis)}${D.fw?`, su ${+y+1} m. data išrašyta ${eur(D.fw)}`:''} – iš viso ${eur(t)}. Viršijus pelno mokestis 17 % vietoj 7 %. Nuspręskite su Žaneta iki gruodžio 31 d.`,"hGo('inc')",'Skaičiavimas')}
+ if(D&&D.C){const t=rnd(D.exp+(D.In?0:D.fw));if(t>LIM)add('late',D.now>LIM?`Metų pajamų riba viršyta ${eur(rnd(D.now-LIM))}`:`Metų pajamos gali viršyti 300 000 €`,`Jau išrašyta ${eur(D.now)}, atlikta ir dar neišrašyta ${eur(D.nis)}${D.fw&&!D.In?`, su ${+y+1} m. data išrašyta ${eur(D.fw)}`:''} – iš viso ${eur(t)}. Viršijus pelno mokestis 17 % vietoj 7 %. Nuspręskite su Žaneta iki gruodžio 31 d.`,"hGo('inc')",'Skaičiavimas')}
  if(B&&B.old)add('pay',`Banko išrašas ${B.days} d. senumo`,`Likutis ${eur(B.v)} buvo ${B.d}.${B.inn?` Po to klinikos sumokėjo ${eur(B.inn)}, bet išlaidų programa dar nemato.`:''} Kol neįkeltas naujas, likutis ir mokėjimų eilė netikslūs.`,"hGo('bank')",'Įkelti išrašą');
  if(C&&C.min.v<0)add('late',`Banke gali pritrūkti ${eur(-C.min.v)}`,`Prognozė ${C.min.d}, jei būtų apmokėtos visos sąskaitos, taip pat pradelstos. Nuspręskite, ką mokėti pirmiausia.`,"hGo('plan')",'Prognozė');
  if(P&&P.osum)add('pay',`Pradelsta mokėjimų: ${eur(P.osum)}`,`${pl3(P.od.length,'mokėjimas','mokėjimai','mokėjimų')}, seniausias nuo ${P.od[0].d}.`,"hGo('ap')",'Sąskaitos');
@@ -3297,7 +3302,7 @@ function coHtml(){try{const td=today(),cm=td.slice(0,7),B=bankState(),L=limData(
  const LT=A.filter(late).sort((a,b)=>a.due<b.due?-1:1);
  const U=planData(cm).map(u=>({n:u.M.name.split(' ')[0],fc:u.fc,be:u.be||null}));
  return `${decHtml(decisions().map(x=>({...x,go:'',l:''}))).replace(/<span class="dl">[^<]*<\/span>/g,'')}
- <h3>Pinigai</h3><div class="cogrid">${k('bank','Banke',B?eur(B.v):'—',B?(B.old?`<b class="red">${B.d}, ${B.days} d. senumo</b>`:B.d):'','bank')}${k('in','Klinikos skolingos',eur(rs),rf?`iš jų su būsima data ${e0(rf)}`:pl3(rc.length,'sąskaita','sąskaitos','sąskaitų'),'in')}${k('cal','Mokėti per 7 d.',eur(P.sum),P.osum?`<b class="red">ir pradelsta ${e0(P.osum)}</b>`:'','pay')}${k('limit','Metų pajamos',eur(L.now),`riba 300 000 €, numatoma ${e0(L.exp+L.fw)}`,'lim')}</div>
+ <h3>Pinigai</h3><div class="cogrid">${k('bank','Banke',B?eur(B.v):'—',B?(B.old?`<b class="red">${B.d}, ${B.days} d. senumo</b>`:B.d):'','bank')}${k('in','Klinikos skolingos',eur(rs),rf?`iš jų su būsima data ${e0(rf)}`:pl3(rc.length,'sąskaita','sąskaitos','sąskaitų'),'in')}${k('cal','Mokėti per 7 d.',eur(P.sum),P.osum?`<b class="red">ir pradelsta ${e0(P.osum)}</b>`:'','pay')}${k('limit','Metų pajamos',eur(L.now),`riba 300 000 €, numatoma ${e0(L.exp+(L.In?0:L.fw))}`,'lim')}</div>
  <h3>Gamyba dabar</h3><table class="st cot"><tr><th>Technikas</th><th class="r">Laborat.</th><th class="r">Klinikoje</th><th class="r">Vėluoja</th><th class="r">Neišrašyta</th></tr>${tech.map(x=>`<tr><td>${esc(x.n)}</td><td class="r">${x.lab||'—'}</td><td class="r">${x.cl||'—'}</td><td class="r">${x.lt?`<b class="red">${x.lt}</b>`:'—'}</td><td class="r nw">${x.d?e0(x.d):'—'}</td></tr>`).join('')}<tr><td><b>Iš viso</b></td><td class="r"><b>${S('lab')}</b></td><td class="r"><b>${S('cl')}</b></td><td class="r"><b>${S('lt')}</b></td><td class="r nw"><b>${e0(S('d'))}</b></td></tr></table>
  ${LT.length?`<details><summary>Vėluojantys darbai (${LT.length})</summary><table class="st">${LT.map(o=>`<tr><td><b>${esc(o.num)}</b> ${esc(o.patient)}<br><small class="mu">${esc(clShort(cn(o.clientId)))} · ${esc(tn(o.techId).split(' ')[0])}${o.stage?' · '+esc(o.stage):''}</small></td><td class="r nw red">${esc(o.due.slice(5))}</td></tr>`).join('')}</table></details>`:''}
  <h3>${esc(mLabel(cm))}: ar mėnuo pelningas</h3><table class="st cot"><tr><th>Dalininkas</th><th class="r">Darbų prognozė</th><th class="r">Išlaidos</th><th class="r">Skirtumas</th></tr>${U.map(u=>`<tr><td>${esc(u.n)}</td><td class="r nw">${e0(u.fc)}</td><td class="r nw">${u.be==null?'—':e0(u.be)}</td><td class="r nw">${u.be==null?'—':`<b class="${u.fc<u.be?'red':''}">${e0(u.fc-u.be)}</b>`}</td></tr>`).join('')}</table><p class="note">Darbų vertė su darbuotojais ir vidutinės mėnesio išlaidos (be išmokų sau).</p>
@@ -3463,6 +3468,7 @@ function zanSheets(m){const D=zanData(m),S=D.S,B=v=>({v,b:1}),cash=i=>isCashInv(
  if(D.nis.length)W.push(`Šį mėnesį atlikti, bet dar neišrašyti darbai: ${sum(D.nis).toFixed(2)} €.`);
  const nr=D.inv.filter(i=>!i.rivNo&&!/LAB\d/.test(i.no||''));if(nr.length)W.push(`Sąskaitų be Rivilės numerio: ${nr.length}.`);
  const un=unmTx().filter(t=>t.d.slice(0,7)==m);if(un.length)W.push(`Įplaukų, nesusietų su sąskaita: ${un.length} (${S(un,t=>t.a).toFixed(2)} €).`);
+ D.tx.filter(t=>t.note&&(bkRule(t)||{}).cat=='Lėšų papildymas (ne pajamos)').forEach(t=>W.push(`${t.d}, ${t.cp}, ${t.a.toFixed(2)} €: ${t.note}`));
  if(W.length){H('Atkreipkite dėmesį');W.forEach(t=>r.push([t]))}
  const tot=(n,v,k)=>{const a=Array(n).fill('');a[0]=B('Iš viso');a[k]=B(v);return a},hd=a=>a.map(B);
  const iv=i=>[i.date||'',i.rivNo||'',cni(i),i.no||'',cash(i)?'Grynaisiais':'Pavedimu',invTot(i),i.paid?i.paidAt||'taip':''],ivH=hd(['Data','Rivilės Nr.','Klinika','Pavadinimas programoje','Būdas','Suma','Apmokėta']),ivW=[12,14,38,52,13,13,13];
@@ -3473,7 +3479,7 @@ function zanSheets(m){const D=zanData(m),S=D.S,B=v=>({v,b:1}),cash=i=>isCashInv(
   {n:'Klinikų skolos',w:ivW,fz:1,rows:[ivH,...D.opn.map(iv),tot(7,S(D.opn,invTot),5)]},
   {n:'Tiekėjų sąskaitos',w:axW,fz:1,rows:[axH,...D.ap.map(ax),tot(10,S(D.ap,a=>a.total),7)]},
   {n:'Skolos tiekėjams',w:axW,fz:1,rows:[axH,...D.apO.map(ax),tot(10,S(D.apO,a=>a.total),7)]},
-  {n:'Bankas',w:[12,13,40,30,70],fz:1,rows:[hd(['Data','Suma','Gavėjas / mokėtojas','Rūšis','Paskirtis']),...D.tx.map(t=>[t.d,t.a,t.cp||'',(bkRule(t)||{}).cat||'Nepriskirta',t.r||'']),[B('Iš viso'),B(S(D.tx,t=>t.a))]]}];
+  {n:'Bankas',w:[12,13,40,30,70,60],fz:1,rows:[hd(['Data','Suma','Gavėjas / mokėtojas','Rūšis','Paskirtis','Pastaba']),...D.tx.map(t=>[t.d,t.a,t.cp||'',(bkRule(t)||{}).cat||'Nepriskirta',t.r||'',t.note||'']),[B('Iš viso'),B(S(D.tx,t=>t.a))]]}];
  if(m>=balStart){const b=balCalc(m),Z=ZAN_BAL[m],C=[['open','Pradžioje'],['sub','Įnešta'],['inc','Gauta'],['exp','Išlaidos'],['mat','Medžiagos'],['vis','Bendros'],['bal','Balansas'],['isimta','Išimta'],['pct','Mokesčiai 32 %'],['lik','Po mokesčių']];
   out.push({n:'Dalininkų balansas',w:[18,...C.map(()=>14)],fz:1,rows:[hd(['Dalininkas',...C.map(c=>c[1])]),...BAL_P.map(n=>[n,...C.map(c=>+((b[c[0]]||{})[n])||0)]),[B('Iš viso'),...C.map(c=>B(S(BAL_P,n=>(b[c[0]]||{})[n])))],[],[Z?'Šį mėnesį Žaneta jau patvirtino – čia rodomas programos skaičiavimas.':'Programos skaičiavimas, Žaneta dar netvirtino.']]})}
  return out}
