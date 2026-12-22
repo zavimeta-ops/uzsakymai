@@ -177,7 +177,7 @@ function makePdf(imgs){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
 function repBlob(){const imgs=repPages().map(cv=>{const b=atob(cv.toDataURL('image/jpeg',.92).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return{d:u,w:cv.width,h:cv.height}});return makePdf(imgs)}
 function repPdf(){download(repMeta.title.replace(/\.+$/,'')+'.pdf','application/pdf',repBlob())}
 /* Kompiuteryje – naujas Gmail laiškas (naršyklė failo į laišką pati įdėti neleidžia, todėl PDF atsisiunčiamas ir įtempiamas); telefone – dalijimosi langas su PDF */
-const gmailUrl=(to,su,body)=>{const p=new URLSearchParams({view:'cm',fs:'1',to,su,body}),me=(CL.user||{}).email;return 'https://mail.google.com/mail/?'+(/@gmail\.com$/i.test(me||'')?'authuser='+encodeURIComponent(me)+'&':'')+p.toString().replace(/\+/g,'%20')};
+const gmailUrl=(to,su,body)=>{const p=new URLSearchParams({view:'cm',fs:'1',to,su,body}),me='zavimeta'+'@gmail.com';return 'https://mail.google.com/mail/?'+'authuser='+encodeURIComponent(me)+'&'+p.toString().replace(/\+/g,'%20')};
 async function repMail(){const m=repMeta,name=m.title.replace(/\.+$/,'')+'.pdf',mob=/Android|iPhone|iPad/i.test(navigator.userAgent);
  const url=gmailUrl(m.email,m.subj,`Laba diena,\n\nsiunčiame: ${m.subj.replace(/\.+$/,'')}. Ataskaita pridedama PDF formatu.\n\nPagarbiai\n${db.lab.name||''}`);
  if(mob){const file=new File([repBlob()],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:m.subj,text:m.subj});return}catch(e){if(e&&e.name=='AbortError')return}}}
