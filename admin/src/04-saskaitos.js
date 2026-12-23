@@ -336,8 +336,23 @@ function openInv(id){
  <div class="wrap"><table><tr><th>Nr.</th><th>Pacientas</th><th>Technikas</th><th class="r">Suma</th></tr>${os.map(o=>`<tr><td>${esc(o.num)}</td><td>${esc(o.patient)}</td><td>${tnH(o.techId)}</td><td class="r">${eur(total(o))}</td></tr>`).join('')}<tr><th colspan="3">Iš viso</th><th class="r">${eur(sum(os))}</th></tr></table></div>
  <p style="margin:14px 0 6px;color:var(--mu);font-size:13px">Technikų ataskaita</p><div class="wrap">${techReport(os)}</div>
  <p style="margin:14px 0 6px;color:var(--mu);font-size:13px">Meistro ataskaita: darbuotojų darbai</p><div class="wrap">${masterReport(os)}</div>
- <div class="bt"><button class="d" onclick="unissue('${id}')">${i.manual?'Ištrinti sąskaitą':'Grąžinti į užsakymus'}</button>${i.manual?`<button onclick="manualInv('${id}')">Keisti sumas</button>`:''}${cashBtn(i)}<span style="flex:1"></span><button class="g" onclick="repShow('t',invOrders('${id}'),inv('${id}').clientId)">Technikų ataskaita</button><button class="g" onclick="repShow('m',invOrders('${id}'),inv('${id}').clientId)">Meistro ataskaita</button><button class="g" onclick="closeRep('${id}')">Darbų sąrašas klinikai</button><button onclick="$('#dlg').close()">Uždaryti</button></div>`;
+ <div class="bt"><button class="d" onclick="unissue('${id}')">${i.manual?'Ištrinti sąskaitą':'Grąžinti į užsakymus'}</button>${i.manual?`<button onclick="manualInv('${id}')">Keisti sumas</button>`:''}${i.manual||i.paid?'':`<button onclick="invAdd('${id}')">Pridėti darbą</button>`}${cashBtn(i)}<span style="flex:1"></span><button class="g" onclick="repShow('t',invOrders('${id}'),inv('${id}').clientId)">Technikų ataskaita</button><button class="g" onclick="repShow('m',invOrders('${id}'),inv('${id}').clientId)">Meistro ataskaita</button><button class="g" onclick="closeRep('${id}')">Darbų sąrašas klinikai</button><button onclick="$('#dlg').close()">Uždaryti</button></div>`;
  d.onclose=()=>{d.onclose=null;render()};if(!d.open)d.showModal();
+}
+/* Darbo įtraukimas į jau suformuotą sąskaitą: numeris, data ir pavadinimas lieka. Apmokėtoms ir be darbų – negalima */
+const invAddList=i=>db.orders.filter(o=>!o.invoiceId&&o.clientId==i.clientId&&(!subsOf(i.clientId).length||o.subK==i.subK)&&(!payOpt(i.clientId)||!i.payType||o.pay==i.payType)).sort((a,b)=>(b.doneAt||b.date)>(a.doneAt||a.date)?1:-1);
+function invAdd(id){
+ const i=inv(id);if(!i||i.paid||i.manual)return;const L=invAddList(i),d=$('#dlg');
+ d.innerHTML=`<h3>Pridėti darbą į sąskaitą</h3><p class="mu" style="margin-top:0">${esc(i.no)}, ${i.date}. Rodomi tik šio kliento neišrašyti darbai.</p>
+ ${L.length?`<div class="wrap"><table><tr><th></th><th>Nr.</th><th>Pacientas</th><th>Technikas</th><th>Darbai</th><th>Būsena</th><th class="r">Suma</th></tr>${L.map(o=>`<tr><td><input type="checkbox" class="ia" value="${o.id}" style="width:auto"></td><td class="nw">${esc(clinNo(o)||o.num)}</td><td class="w">${esc(o.patient)}</td><td>${tnH(o.techId)}</td><td class="w">${esc(o.items.map(x=>(x.qty>1?x.qty+'× ':'')+x.name).join(', '))}</td><td>${esc(o.status)}</td><td class="r nw">${eur(total(o))}</td></tr>`).join('')}</table></div>`:'<p>Tinkamų darbų nėra. Pirmiausia įveskite užsakymą šiam klientui (ir tam pačiam gydytojui bei apmokėjimo būdui).</p>'}
+ <div class="bt"><button class="g" onclick="openInv('${id}')">Atgal</button>${L.length?`<button onclick="invAddOk('${id}')">Pridėti pažymėtus</button>`:''}</div>`;
+}
+function invAddOk(id){
+ const i=inv(id);if(!i||i.paid||i.manual)return;const k=new Set([...document.querySelectorAll('#dlg .ia:checked')].map(e=>e.value)),S=invAddList(i).filter(o=>k.has(o.id));
+ if(!S.length)return alert('Pažymėkite bent vieną darbą.');
+ const a=sum(S),was=invTot(i);
+ ask(`Pridėti darbų: ${S.length} (${eur(a)}) į sąskaitą „${i.no}“?\n\nSuma: ${eur(was)} → ${eur(was+a)}. Sąskaitos data lieka ${i.date}, todėl tai ${String(i.date).slice(0,4)} m. pajamos.\nJei darbų sąrašą klinikai jau siuntėte, išsiųskite iš naujo.`,()=>{
+  S.forEach(o=>{o.invoiceId=id;sel.delete(o.id)});logAct('Į sąskaitą pridėti darbai',`${i.no}: ${S.map(o=>o.num).join(', ')}, +${eur(a)}`);save();const n=invMatch();if(n)save();openInv(id);toast('Pridėta: '+eur(a))},'Pridėti');
 }
 function closeRep(id){const i=inv(id);$('#dlg').onclose=null;repShow('c',invOrders(id),i.clientId)}
 function unissue(id){
