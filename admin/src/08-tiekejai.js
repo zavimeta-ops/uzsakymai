@@ -20,6 +20,10 @@ function seedSup(){db.sup=db.sup||[];db.ap=db.ap||[];db.flags=db.flags||{};if(db
 /* Tiekėjas be teisinės formos, kabučių ir raidžių dydžio: „UAB Busturas“ ir UAB "BUSTURAS" – tas pats */
 const supN=n=>nz(String(n||'').replace(/[„“”"']/g,' ')).split(/[^a-z0-9]+/).filter(w=>w&&!['uab','ab','mb','vsi','uadbb'].includes(w)).sort().join(' ');
 const apKey=n=>nz(String(n||'').replace(/\b(uab|ab|mb|vsi|vši|uadbb|se|lietuvos|filialas|fil)\b/gi,' ').replace(/[„“"']/g,' ')).split(/[^a-z0-9]+/).filter(w=>w.length>2)[0]||'';
+/* Ar mokėjimas skirtas šiam tiekėjui. Pirkinio kortele tikrinamas tik parduotuvės pavadinimas (ne miestas ar adresas);
+   parduotuvės pavadinimas gali skirtis nuo sąskaitos tiekėjo (CARD_ALIAS) */
+const CARD_ALIAS={sanitex:'promo cash'};
+const apPaidBy=(k,t)=>{if(/^\s*pirkinys\b/i.test(t.r||'')){const s=nz(String(t.r).split('/')[1]||'');return s.includes(k.slice(0,5))||!!CARD_ALIAS[k]&&s.includes(CARD_ALIAS[k])}return nz(t.cp).includes(k)||nz(t.r).includes(k)};
 const supByName=n=>db.sup.find(x=>nz(x.name)==nz(n))||db.sup.find(x=>apKey(x.name)&&apKey(x.name)==apKey(n));
 const apLate=a=>!a.paid&&a.due&&a.due<today();
 const apDays=a=>a.due?Math.round((new Date(a.due)-new Date(today()))/864e5):null;
@@ -152,7 +156,7 @@ function apMatch(){let n=0;
   if(!t)return;a.bk=t.k;used.add(t.k);n++;t.ov={cat:a.cat||'Kita',kind:'exp',sp:a.sp||'man',...(a.sp=='who'?{who:a.who}:{})};if(a.sp=='man'&&a.split)t.split={...a.split}});
  /* Ranka pažymėtos apmokėtomis (pvz. kortele), bet nesusietos su banku: susiejama pagal sumą ir tiekėjo vardą mokėjimo paskirtyje – kitaip išlaida skaičiuojama du kartus */
  db.ap.filter(a=>a.paid&&!a.bk&&!a.open&&a.sp!='fuel'&&a.pay!='own'&&!a.cash).forEach(a=>{const k=apKey(a.sup);if(!k)return;const d0=a.paidAt||a.date||today();
-  const t=(db.bank.tx||[]).filter(t=>t.a<0&&!used.has(t.k)&&Math.abs(Math.abs(t.a)-(+a.total||0))<0.011&&t.d>=shiftD(d0,-7)&&t.d<=shiftD(d0,10)&&(nz(t.cp).includes(k)||nz(t.r).includes(k))).sort((x,y)=>x.d<y.d?-1:1)[0];
+  const t=(db.bank.tx||[]).filter(t=>t.a<0&&!used.has(t.k)&&Math.abs(Math.abs(t.a)-(+a.total||0))<0.011&&t.d>=shiftD(d0,7)&&t.d<=shiftD(d0,-10)&&apPaidBy(k,t)).sort((x,y)=>x.d<y.d?-1:1)[0];
   if(!t)return;a.bk=t.k;used.add(t.k);n++;if(!t.ov){t.ov={cat:a.cat||'Kita',kind:'exp',sp:a.sp||'man',...(a.sp=='who'?{who:a.who}:{})};if(a.sp=='man'&&a.split)t.split={...a.split}}});
  db.ap.filter(a=>!a.paid&&a.sp!='fuel').sort((x,y)=>(x.date||'').localeCompare(y.date||'')).forEach(a=>{const k=apKey(a.sup),no=nz(a.no||'').replace(/\s+/g,''),from=shiftD(a.date||today(),5);
   const t=(db.bank.tx||[]).filter(t=>t.a<0&&!used.has(t.k)&&Math.abs(Math.abs(t.a)-(+a.total||0))<0.011&&t.d>=from&&((k&&nz(t.cp).includes(k))||(no.length>3&&nz(t.r).replace(/\s+/g,'').includes(no)))&&!apRefBad(a,t)).sort((x,y)=>x.d<y.d?-1:1)[0];
