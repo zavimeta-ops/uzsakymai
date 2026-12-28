@@ -315,7 +315,7 @@ function recHtml(r){const R=recCalc(),A=apDue(),un=plannedRows().filter(x=>!x.pa
  <p class="note" style="margin:6px 0 0">Kai sumokama tiekėjui ar algos, suma iš ② ar ③ dingsta ir sumažėja ① – ④ ir ⑥ nepasikeičia. Kai klinika sumoka sąskaitą, suma iš paskutinio stulpelio pereina į ① ir ④ bei ⑥ padidėja.</p>`}
 /* Banko išmokos dalininkams (algos, atskaitingi). Balanse jos jau įeina į „Išlaidos“ – čia tik detalizacija */
 function payoutHtml(y){BKSAL=null;const T=(db.bank&&db.bank.tx||[]).filter(t=>t.d.startsWith(y)&&(bkRule(t)||{}).kind=='pay');if(!T.length)return '';
- const PO={};T.forEach(t=>{const k=bkWho(t.cp)||'';const o=PO[k]=PO[k]||{m:0,out:0,in:0};if(t.a<0)o.out-=t.a;else o.in+=t.a;if(t.d.slice(0,7)==fm)o.m-=t.a});
+ const PO={};/* pagal tai, kam operacija priskirta (kaip balanse), o ne kas pervedė */T.forEach(t=>Object.entries(bkAlloc(t)).forEach(([k,v])=>{const o=PO[k]=PO[k]||{m:0,out:0,in:0};if(t.a<0)o.out+=v;else o.in+=v;if(t.d.slice(0,7)==fm)o.m+=t.a<0?v:-v}));
  const K=Object.keys(PO).sort((a,b)=>bkKey(a).localeCompare(bkKey(b),'lt')),S=f=>K.reduce((a,k)=>a+f(PO[k]),0);
  return `<h3 style="margin:20px 0 8px">Išmokėta dalininkams per banką, ${y} m.</h3><div class="wrap"><table><tr><th>Dalininkas</th><th class="r">${esc(mLabel(fm))}</th><th class="r">Išmokėta per metus</th><th class="r">Įnešta atgal</th><th class="r">Iš viso paimta</th></tr>
  ${K.map(k=>{const o=PO[k];return `<tr><td>${esc(bkKey(k))}</td><td class="r nw">${o.m?eur(o.m):'—'}</td><td class="r nw">${eur(o.out)}</td><td class="r nw">${o.in?eur(o.in):'—'}</td><td class="r nw"><b>${eur(o.out-o.in)}</b></td></tr>`}).join('')}
