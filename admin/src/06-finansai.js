@@ -189,6 +189,10 @@ function balCalc(m){const K=BAL_P.map(n=>[n,bkWho(n)]),z={},E=()=>Object.fromEnt
  else{BAL_P.forEach(n=>r.open[n]=ZAN_BAL[prev]?ZAN_BAL[prev].bal[n]:P.bal[n])}
  /* pajamos: pavedimu apmokėtos sąskaitos; grynaisiais – į „Išimta“ */
  const cashM={};db.invoices.filter(i=>i.paid&&(i.paidAt||'').slice(0,7)==m).forEach(i=>{const S=invSplit(i);Object.entries(S).forEach(([k,v])=>{if(pmK(i)=='cash'){const n=nm(k);if(n)cashM[n]=(cashM[n]||0)+v}else add(r.inc,k,v)})});
+ /* Grynųjų atidėjimas, atiduotas kitam dalininkui vietoj įnešimo į banką (cashSplit eilutė su to/kept):
+    kieno atidėjimas – įskaitoma kaip įnešta (32 % jau „sumokėti“), kas paėmė – nurašoma nuo balanso kaip išlaida. */
+ r.move=E();r.moves=[];db.invoices.filter(i=>i.paid&&pmK(i)=='cash'&&(i.paidAt||'').slice(0,7)==m&&i.cashSplit).forEach(i=>Object.entries(i.cashSplit.rows||{}).forEach(([k,x])=>{if(!x.to||!(x.kept>0)||!nm(k)||!nm(x.to))return;
+  add(r.sub,k,x.kept);add(r.exp,x.to,x.kept);add(r.move,k,x.kept);add(r.move,x.to,-x.kept);r.moves.push({from:nm(k),to:nm(x.to),v:x.kept,no:i.no,d:i.paidAt,share:x.v,out:x.out})}));
  /* banko operacijos */
  BKSAL=null;(db.bank&&db.bank.tx||[]).filter(t=>t.d.slice(0,7)==m).forEach(t=>{const R=bkRule(t);
   if(t.a>0){if(!R||R.cat=='Klinikų apmokėjimai'||(R.kind=='inc'&&R.sp=='none'))return;if(R.sp=='none'){r.un=Math.round((r.un+t.a)*100)/100;return}const o=bkAlloc(t);Object.entries(o).forEach(([k,v])=>add(r.sub,k,v));return}
@@ -475,28 +479,35 @@ function cashCalc(v,pct,step,mode){const ex=v*pct/100;if(!(pct>0))return{ex:0,ba
 function cashSplit(id){const i=inv(id);if(!i)return;const S=invSplit(i),d=$('#dlg'),P=i.cashSplit||{};
  let step=P.step||10,mode=P.mode||'up';const pct={};Object.keys(S).forEach(k=>{pct[k]=P.rows&&P.rows[k]?P.rows[k].pct:(+(db.techs.find(t=>t.id==k)||{}).cashPct||0)});
  const K=Object.keys(S).filter(k=>S[k]>0);
- const draw=()=>{let tb=0,to=0;const rows=K.map(k=>{const c=cashCalc(S[k],k?pct[k]:0,step,mode);tb+=c.bank;to+=c.out;
-   return `<tr><td>${esc(pName(k))}</td><td class="r">${eur(S[k])}</td><td class="r">${k?`<input data-k="${k}" type="number" min="0" max="100" step="1" style="width:70px;text-align:right" value="${pct[k]}"> %`:'—'}</td><td class="r mu">${c.ex?eur(c.ex):''}</td><td class="r"><b>${eur(c.bank)}</b></td><td class="r"><b>${eur(c.out)}</b></td></tr>`}).join('');
+ /* kam atitenka atidėjimas: '' – į banką (įprasta); dalininko id – tas pasiima grynais */
+ const HS=BAL_P.map(n=>bkWho(n)),giv={},own={};K.forEach(k=>{const x=P.rows&&P.rows[k];if(x&&x.to){giv[k]=x.to;own[k]=x.out}});
+ const calc=k=>{const c=cashCalc(S[k],k?pct[k]:0,step,mode);if(!giv[k]||!(pct[k]>0))return c;const out=Math.round(Math.max(0,Math.min(S[k],own[k]==null?c.out:own[k]))*100)/100;return {ex:c.ex,bank:0,out,to:giv[k],kept:Math.round((S[k]-out)*100)/100}};
+ const draw=()=>{let tb=0,to=0,tk=0;const rows=K.map(k=>{const c=calc(k);tb+=c.bank;to+=c.out;tk+=c.kept||0;
+   const sel=HS.includes(k)&&pct[k]>0?`<br><select data-g="${k}" style="margin-top:4px;width:auto" title="Kam atitenka atidėjimas"><option value="">atidėjimas į banką</option>${HS.filter(h=>h&&h!=k).map(h=>`<option value="${h}" ${giv[k]==h?'selected':''}>atiduoti: ${esc(pName(h))}</option>`).join('')}</select>`:'';
+   return `<tr><td>${esc(pName(k))}${sel}</td><td class="r">${eur(S[k])}</td><td class="r">${k?`<input data-k="${k}" type="number" min="0" max="100" step="1" style="width:70px;text-align:right" value="${pct[k]}"> %`:'—'}</td><td class="r mu">${c.ex?eur(c.ex):''}</td><td class="r"><b>${eur(c.bank)}</b>${c.kept?`<br><small class="nw">atiduodama ${eur(c.kept)}</small>`:''}</td><td class="r">${c.to?`<input data-o="${k}" type="number" min="0" max="${S[k]}" step="1" style="width:90px;text-align:right" value="${c.out}">`:`<b>${eur(c.out)}</b>`}</td></tr>`}).join('');
   d.innerHTML=`<h3>Grynųjų paskirstymas: ${esc(i.no)}</h3><p class="note" style="margin-top:-6px">Gauta grynaisiais ${eur(invTot(i))} (${i.paidAt||''}). Nuo dalies atidedama mokesčiams ir įnešama į banką, likutis išmokamas iš kasos.${i.vf&&vfTot(i)?' Vitoldo dalis nuo kitų technikų darbų ('+eur(vfTot(i))+') jau priskirta jam.':''}</p>
   <div class="bar"><label>Apvalinti iki <select id="c_st"><option value="5" ${step==5?'selected':''}>5 €</option><option value="10" ${step==10?'selected':''}>10 €</option></select></label>
   <label><select id="c_md"><option value="up" ${mode=='up'?'selected':''}>į didesnę pusę (skola nesikaupia)</option><option value="near" ${mode=='near'?'selected':''}>iki artimiausio</option></select></label></div>
   <div class="wrap"><table><tr><th>Dalis</th><th class="r">Grynųjų dalis</th><th class="r">Atidėti</th><th class="r">Tiksliai</th><th class="r">Įnešti į banką</th><th class="r">Išmokėti</th></tr>${rows}
   <tr class="tot"><th>Iš viso</th><th class="r">${eur(invTot(i))}</th><th></th><th></th><th class="r">${eur(tb)}</th><th class="r">${eur(to)}</th></tr></table></div>
+  ${tk?`<p class="note" style="margin:8px 0 0">${eur(tk)} ne į banką, o dalininkui: kieno atidėjimas – jam įskaitoma kaip įnešta, kas paima – nurašoma nuo jo balanso.</p>`:''}
   ${S['']>0?'<p class="note red" style="margin:8px 0 0">Dalis sumos dar nepaskirstyta technikams. Pirmiausia paskirstykite ją („Keisti sumas“).</p>':''}
   <p class="note" style="margin:8px 0 0">Išmokėjimą iš kasos ir įnešimą į banką įforminkite kasos išlaidų orderiais, kad kasos likutis atitiktų tikrovę.</p>
   <div class="bt"><button class="g" onclick="$('#dlg').close()">Atšaukti</button><button id="c_ok">Išsaugoti</button></div>`;
   $('#c_st').onchange=e=>{step=+e.target.value;draw()};$('#c_md').onchange=e=>{mode=e.target.value;draw()};
   d.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>{pct[e.dataset.k]=Math.max(0,Math.min(100,+e.value||0));draw()});
-  $('#c_ok').onclick=()=>{const rows={};K.forEach(k=>{const c=cashCalc(S[k],k?pct[k]:0,step,mode);rows[k]={v:S[k],pct:k?pct[k]:0,bank:c.bank,out:c.out}});
-   i.cashSplit={step,mode,rows};save();d.close();render();toast('Išsaugota: į banką '+eur(Object.values(rows).reduce((a,r)=>a+r.bank,0))+', išmokėti '+eur(Object.values(rows).reduce((a,r)=>a+r.out,0))+'.')}};
- d.onclose=null;draw();if(!d.open)d.showModal()}
+  d.querySelectorAll('[data-g]').forEach(e=>e.onchange=()=>{const k=e.dataset.g;if(e.value)giv[k]=e.value;else{delete giv[k];delete own[k]}draw()});
+  d.querySelectorAll('[data-o]').forEach(e=>e.onchange=()=>{own[e.dataset.o]=+e.value||0;draw()});
+  $('#c_ok').onclick=()=>{const rows={};K.forEach(k=>{const c=calc(k);rows[k]={v:S[k],pct:k?pct[k]:0,bank:c.bank,out:c.out};if(c.kept>0)Object.assign(rows[k],{to:c.to,kept:c.kept})});
+   i.cashSplit={step,mode,rows};logAct('Grynųjų paskirstymas',`${i.no}: ${Object.entries(rows).map(([k,x])=>pName(k)+' '+eur(x.out)+(x.bank?', į banką '+eur(x.bank):'')+(x.kept?', atiduota ('+pName(x.to)+') '+eur(x.kept):'')).join('; ')}`);save();d.close();render();toast('Išsaugota: į banką '+eur(Object.values(rows).reduce((a,r)=>a+r.bank,0))+', išmokėti '+eur(Object.values(rows).reduce((a,r)=>a+r.out,0))+'.')}};
+ d.style.width=d.style.maxWidth='min(880px,96vw)';d.onclose=()=>{d.style.width=d.style.maxWidth=''};draw();if(!d.open)d.showModal()}
 function cashMonthHtml(){const L=db.invoices.filter(i=>i.paid&&i.payMethod=='cash'&&(i.paidAt||'').slice(0,7)==fm).sort((a,b)=>a.paidAt>b.paidAt?1:-1);if(!L.length)return '';
- const T={};let rows='';
+ const T={},G=[];let rows='';
  L.forEach(i=>{const R=i.cashSplit&&i.cashSplit.rows;if(!R){rows+=`<tr><td class="nw">${i.paidAt}</td><td class="w">${esc(i.no)}</td><td colspan="3" class="red">Grynųjų paskirstymas dar neįvestas</td><td class="r">${eur(invTot(i))}</td><td class="r"><button class="g" onclick="cashSplit('${i.id}')">Paskirstyti</button></td></tr>`;return}
-  Object.entries(R).forEach(([k,r])=>{const t=T[k]=T[k]||{v:0,bank:0,out:0};t.v+=r.v;t.bank+=r.bank;t.out+=r.out;
-   rows+=`<tr><td class="nw">${i.paidAt}</td><td class="w">${esc(i.no)}</td><td>${esc(pName(k))}</td><td class="r">${eur(r.v)}</td><td class="r">${eur(r.bank)}</td><td class="r">${eur(r.out)}</td><td class="r"><button class="g" onclick="cashSplit('${i.id}')">Keisti</button></td></tr>`})});
+  Object.entries(R).forEach(([k,r])=>{const t=T[k]=T[k]||{v:0,bank:0,out:0};t.v+=r.v;t.bank+=r.bank;t.out+=r.out;if(r.kept>0)G.push({k,to:r.to,v:r.kept,d:i.paidAt});
+   rows+=`<tr><td class="nw">${i.paidAt}</td><td class="w">${esc(i.no)}</td><td>${esc(pName(k))}</td><td class="r">${eur(r.v)}</td><td class="r">${eur(r.bank)}${r.kept?`<br><small>atiduota (${esc(pName(r.to))}) ${eur(r.kept)}</small>`:''}</td><td class="r">${eur(r.out)}</td><td class="r"><button class="g" onclick="cashSplit('${i.id}')">Keisti</button></td></tr>`})});
  const tb=Object.values(T).reduce((a,t)=>a+t.bank,0),to=Object.values(T).reduce((a,t)=>a+t.out,0);
  return `<h3 style="margin:20px 0 8px">Grynieji pinigai, ${fm}: įnešti į banką ir išmokėti</h3>
  <div class="cards"><div><b>${eur(tb)}</b><span>Įnešti į banką (mokesčiams)</span></div><div><b>${eur(to)}</b><span>Išmokėta iš kasos</span></div>${Object.entries(T).map(([k,t])=>`<div><b>${eur(t.out)}</b><span>${esc(pName(k))}: išmokėta${t.bank?', į banką '+eur(t.bank):''}</span></div>`).join('')}</div>
- <div class="wrap"><table><tr><th>Data</th><th>Dokumentas</th><th>Dalis</th><th class="r">Grynųjų dalis</th><th class="r">Į banką</th><th class="r">Išmokėta</th><th></th></tr>${rows}<tr class="tot"><th colspan="4">Iš viso</th><th class="r">${eur(tb)}</th><th class="r">${eur(to)}</th><th></th></tr></table></div>`}
+ <div class="wrap"><table><tr><th>Data</th><th>Dokumentas</th><th>Dalis</th><th class="r">Grynųjų dalis</th><th class="r">Į banką</th><th class="r">Išmokėta</th><th></th></tr>${rows}<tr class="tot"><th colspan="4">Iš viso</th><th class="r">${eur(tb)}</th><th class="r">${eur(to)}</th><th></th></tr></table></div>${G.map(g=>`<p class="note" style="margin:6px 0 0">${g.d}: ${esc(pName(g.k))} atidėjimas ${eur(g.v)} ne į banką – paėmė ${esc(pName(g.to))}. ${esc(pName(g.k))}: įskaityta kaip įnešta; ${esc(pName(g.to))}: nurašyta nuo balanso.</p>`).join('')}`}
 
